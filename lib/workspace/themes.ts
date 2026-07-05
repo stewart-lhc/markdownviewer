@@ -5,10 +5,13 @@ export type WorkspaceTheme =
   | "sepia"
   | "porcelain"
   | "aurora"
+  | "blueprint"
+  | "zine"
   | "night"
   | "graphite"
   | "evergreen"
-  | "terminal";
+  | "terminal"
+  | "signal";
 
 export type WorkspaceColorScheme = "light" | "dark";
 
@@ -48,7 +51,7 @@ export const workspaceThemeStorageKeys = {
   theme: "markdownviewer.workspace.theme"
 } as const;
 
-const darkWorkspaceThemes = new Set<WorkspaceTheme>(["night", "graphite", "evergreen", "terminal"]);
+const darkWorkspaceThemes = new Set<WorkspaceTheme>(["night", "graphite", "evergreen", "terminal", "signal"]);
 
 export const workspaceThemeOptions: Array<{
   description: string;
@@ -231,6 +234,66 @@ export const workspaceThemeOptions: Array<{
     }
   },
   {
+    id: "blueprint",
+    label: "Blueprint",
+    description: "Measured grid drafting",
+    export: {
+      accent: "#2457d6",
+      background:
+        "linear-gradient(135deg, rgba(36, 87, 214, 0.12) 0%, transparent 44%), linear-gradient(180deg, #f7fbff 0%, #dce8fb 100%)",
+      bodyFont: "\"IBM Plex Mono\", \"SFMono-Regular\", Consolas, monospace",
+      bodySize: "15px",
+      border: "rgba(36, 87, 214, 0.22)",
+      codeBackground: "#061a35",
+      codeChrome: "#0d274c",
+      codeText: "#d9ebff",
+      heading: "#071f46",
+      headingFont: "\"IBM Plex Mono\", \"SFMono-Regular\", Consolas, monospace",
+      lineHeight: "1.72",
+      link: "#2457d6",
+      maxWidth: "1040px",
+      muted: "#436386",
+      quoteBackground: "rgba(36, 87, 214, 0.07)",
+      quoteBorder: "rgba(36, 87, 214, 0.46)",
+      radius: "12px",
+      shadow: "0 0 0 1px rgba(36, 87, 214, 0.08), 0 28px 80px rgba(20, 54, 116, 0.12)",
+      surface: "rgba(248, 252, 255, 0.94)",
+      tableHeader: "rgba(36, 87, 214, 0.1)",
+      tableStripe: "rgba(36, 87, 214, 0.045)",
+      text: "#153153"
+    }
+  },
+  {
+    id: "zine",
+    label: "Zine",
+    description: "Cut-paper poster energy",
+    export: {
+      accent: "#e0472f",
+      background:
+        "radial-gradient(circle at 12px 12px, rgba(23, 23, 26, 0.08) 0 1px, transparent 1px 18px), linear-gradient(180deg, #fff6d8 0%, #f2df9a 100%)",
+      bodyFont: "\"Arial\", \"Helvetica Neue\", sans-serif",
+      bodySize: "17px",
+      border: "rgba(23, 23, 26, 0.28)",
+      codeBackground: "#18181a",
+      codeChrome: "#2a2926",
+      codeText: "#fff6d8",
+      heading: "#17171a",
+      headingFont: "\"Arial Black\", Impact, \"Helvetica Neue\", sans-serif",
+      lineHeight: "1.65",
+      link: "#c43121",
+      maxWidth: "940px",
+      muted: "#5e5141",
+      quoteBackground: "rgba(224, 71, 47, 0.11)",
+      quoteBorder: "#e0472f",
+      radius: "4px",
+      shadow: "8px 8px 0 rgba(23, 23, 26, 0.92), 0 28px 80px rgba(82, 57, 13, 0.18)",
+      surface: "rgba(255, 248, 220, 0.96)",
+      tableHeader: "rgba(224, 71, 47, 0.16)",
+      tableStripe: "rgba(23, 23, 26, 0.045)",
+      text: "#27231c"
+    }
+  },
+  {
     id: "night",
     label: "Night",
     description: "Balanced dark reading",
@@ -343,6 +406,36 @@ export const workspaceThemeOptions: Array<{
       surface: "#071018",
       tableHeader: "rgba(53, 231, 165, 0.09)",
       tableStripe: "rgba(53, 231, 165, 0.035)",
+      text: "#d8fff1"
+    }
+  },
+  {
+    id: "signal",
+    label: "Signal",
+    description: "Scanner glass console",
+    export: {
+      accent: "#44efab",
+      background:
+        "radial-gradient(circle at 18% 8%, rgba(68, 239, 171, 0.15), transparent 34%), linear-gradient(180deg, #02070a 0%, #061119 100%)",
+      bodyFont: "\"IBM Plex Mono\", \"SFMono-Regular\", Consolas, monospace",
+      bodySize: "15px",
+      border: "rgba(68, 239, 171, 0.24)",
+      codeBackground: "#02070a",
+      codeChrome: "#07131a",
+      codeText: "#d8fff1",
+      heading: "#b8ffe7",
+      headingFont: "\"IBM Plex Mono\", \"SFMono-Regular\", Consolas, monospace",
+      lineHeight: "1.72",
+      link: "#66f5c1",
+      maxWidth: "1000px",
+      muted: "#89b6a6",
+      quoteBackground: "rgba(68, 239, 171, 0.07)",
+      quoteBorder: "rgba(68, 239, 171, 0.5)",
+      radius: "4px",
+      shadow: "0 0 0 1px rgba(68, 239, 171, 0.12), 0 30px 90px rgba(0, 0, 0, 0.54)",
+      surface: "rgba(4, 13, 18, 0.96)",
+      tableHeader: "rgba(68, 239, 171, 0.11)",
+      tableStripe: "rgba(68, 239, 171, 0.04)",
       text: "#d8fff1"
     }
   }

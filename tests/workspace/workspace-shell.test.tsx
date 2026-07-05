@@ -1756,7 +1756,7 @@ describe("WorkspaceShell interactions", () => {
     await user.click(screen.getByRole("button", { name: /template: paper/i }));
     const themePalette = screen.getByRole("menu", { name: /template palette/i });
 
-    expect(within(themePalette).getAllByRole("menuitemradio")).toHaveLength(10);
+    expect(within(themePalette).getAllByRole("menuitemradio")).toHaveLength(13);
     expect(document.querySelector(".workspace-menu-backdrop")).not.toBeNull();
     fireEvent.click(document.querySelector(".workspace-menu-backdrop") as Element);
     expect(screen.queryByRole("menu", { name: /template palette/i })).not.toBeInTheDocument();

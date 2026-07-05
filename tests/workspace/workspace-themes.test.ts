@@ -12,9 +12,12 @@ describe("workspace theme preference helpers", () => {
     expect(getWorkspaceThemeColorScheme("paper")).toBe("light");
     expect(getWorkspaceThemeColorScheme("primer")).toBe("light");
     expect(getWorkspaceThemeColorScheme("aurora")).toBe("light");
+    expect(getWorkspaceThemeColorScheme("blueprint")).toBe("light");
+    expect(getWorkspaceThemeColorScheme("zine")).toBe("light");
     expect(getWorkspaceThemeColorScheme("night")).toBe("dark");
     expect(getWorkspaceThemeColorScheme("graphite")).toBe("dark");
     expect(getWorkspaceThemeColorScheme("terminal")).toBe("dark");
+    expect(getWorkspaceThemeColorScheme("signal")).toBe("dark");
   });
 
   it("defaults each system color scheme to its matching template family", () => {

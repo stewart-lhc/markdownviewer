@@ -803,6 +803,281 @@ html[data-theme="terminal"] {
   --md-code-line: #d8fff1;
 }
 
+html[data-theme="blueprint"] {
+  --bg: #eef5ff;
+  --bg-strong: #dae8fb;
+  --panel: rgba(247, 251, 255, 0.78);
+  --panel-strong: #f8fcff;
+  --line: rgba(36, 87, 214, 0.16);
+  --ink: #071f46;
+  --muted: #436386;
+  --accent: #2457d6;
+  --accent-ink: #f7fbff;
+  --body-glow-left: rgba(36, 87, 214, 0.18);
+  --body-glow-right: rgba(74, 125, 205, 0.12);
+  --body-gradient-start: #f7fbff;
+  --body-gradient-end: #dce8fb;
+  --workspace-shell-bg: rgba(248, 252, 255, 0.9);
+  --workspace-shell-border: rgba(36, 87, 214, 0.13);
+  --workspace-shell-shadow: 0 18px 54px rgba(20, 54, 116, 0.12);
+  --workspace-card-bg: rgba(247, 251, 255, 0.76);
+  --workspace-card-border: rgba(36, 87, 214, 0.13);
+  --workspace-reader-bg: rgba(248, 252, 255, 0.96);
+  --workspace-reader-border: rgba(36, 87, 214, 0.2);
+  --workspace-reader-text: #153153;
+  --workspace-reader-soft: #2f5278;
+  --workspace-reader-heading: #071f46;
+  --workspace-reader-link: #2457d6;
+  --workspace-reader-table-bg: rgba(36, 87, 214, 0.045);
+  --workspace-reader-table-border: rgba(36, 87, 214, 0.22);
+  --workspace-reader-blockquote: #294d7b;
+  --workspace-scrollbar-color-scheme: light;
+  --workspace-scrollbar-track: rgba(226, 238, 252, 0.95);
+  --workspace-scrollbar-track-border: rgba(36, 87, 214, 0.12);
+  --workspace-scrollbar-thumb: rgba(67, 99, 134, 0.64);
+  --workspace-scrollbar-thumb-hover: rgba(36, 87, 214, 0.78);
+  --workspace-scrollbar-thumb-border: rgba(248, 252, 255, 0.94);
+  --workspace-scrollbar-corner: rgba(226, 238, 252, 0.95);
+  --doc-chip-bg: rgba(36, 87, 214, 0.07);
+  --doc-chip-border: rgba(36, 87, 214, 0.16);
+  --doc-chip-ink: #071f46;
+  --toolbar-button-bg: rgba(36, 87, 214, 0.07);
+  --toolbar-button-hover: rgba(36, 87, 214, 0.12);
+  --toolbar-button-border: rgba(36, 87, 214, 0.14);
+  --toolbar-button-ink: #071f46;
+  --toolbar-button-active-bg: #2457d6;
+  --toolbar-button-active-ink: #f7fbff;
+  --toolbar-group-bg: rgba(36, 87, 214, 0.06);
+  --toolbar-menu-bg: rgba(248, 252, 255, 0.98);
+  --toolbar-menu-border: rgba(36, 87, 214, 0.16);
+  --toolbar-menu-hover: rgba(36, 87, 214, 0.08);
+  --chip-bg: rgba(36, 87, 214, 0.07);
+  --chip-border: rgba(36, 87, 214, 0.14);
+  --chip-ink: #436386;
+  --input-bg: rgba(248, 252, 255, 0.94);
+  --input-border: rgba(36, 87, 214, 0.16);
+  --input-ink: #071f46;
+  --editor-shell-bg: rgba(240, 247, 255, 0.92);
+  --editor-shell-border: rgba(36, 87, 214, 0.16);
+  --editor-surface-text: #153153;
+  --editor-selection: rgba(36, 87, 214, 0.18);
+  --control-button-bg: rgba(36, 87, 214, 0.07);
+  --control-button-border: rgba(36, 87, 214, 0.14);
+  --control-button-ink: #071f46;
+  --control-button-hover: rgba(36, 87, 214, 0.12);
+  --control-button-active-bg: #2457d6;
+  --control-button-active-ink: #f7fbff;
+  --control-toggle-bg: rgba(36, 87, 214, 0.06);
+  --toc-panel-bg: rgba(248, 252, 255, 0.98);
+  --toc-panel-border: rgba(36, 87, 214, 0.16);
+  --toc-title-ink: #071f46;
+  --toc-current-bg: rgba(36, 87, 214, 0.12);
+  --toc-current-ink: #2457d6;
+  --outline-ink: #436386;
+  --outline-hover: #071f46;
+  --md-block-text: #153153;
+  --md-heading-text: #071f46;
+  --md-heading-accent: #2457d6;
+  --md-syntax: rgba(67, 99, 134, 0.88);
+  --md-text: #153153;
+  --md-emphasis: #2457d6;
+  --md-strike: rgba(67, 99, 134, 0.7);
+  --md-code-bg: rgba(36, 87, 214, 0.08);
+  --md-code-ink: #073c8f;
+  --md-link: #2457d6;
+  --md-quote: #294d7b;
+  --md-quote-border: rgba(36, 87, 214, 0.34);
+  --md-table-bg: rgba(36, 87, 214, 0.045);
+  --md-table-border: rgba(36, 87, 214, 0.18);
+  --md-table-pipe: rgba(36, 87, 214, 0.58);
+  --md-table-divider: rgba(36, 87, 214, 0.72);
+  --md-code-line: #153153;
+}
+
+html[data-theme="zine"] {
+  --bg: #fff2bc;
+  --bg-strong: #f0dc8a;
+  --panel: rgba(255, 247, 211, 0.82);
+  --panel-strong: #fff8dc;
+  --line: rgba(23, 23, 26, 0.24);
+  --ink: #17171a;
+  --muted: #5e5141;
+  --accent: #e0472f;
+  --accent-ink: #fff8dc;
+  --shadow: 8px 8px 0 rgba(23, 23, 26, 0.88);
+  --body-glow-left: rgba(224, 71, 47, 0.22);
+  --body-glow-right: rgba(23, 23, 26, 0.1);
+  --body-gradient-start: #fff6d8;
+  --body-gradient-end: #f2df9a;
+  --workspace-shell-bg: rgba(255, 248, 220, 0.9);
+  --workspace-shell-border: rgba(23, 23, 26, 0.24);
+  --workspace-shell-shadow: 8px 8px 0 rgba(23, 23, 26, 0.82), 0 28px 80px rgba(82, 57, 13, 0.16);
+  --workspace-card-bg: rgba(255, 248, 220, 0.78);
+  --workspace-card-border: rgba(23, 23, 26, 0.24);
+  --workspace-reader-bg: rgba(255, 248, 220, 0.96);
+  --workspace-reader-border: rgba(23, 23, 26, 0.28);
+  --workspace-reader-text: #27231c;
+  --workspace-reader-soft: #40382b;
+  --workspace-reader-heading: #17171a;
+  --workspace-reader-link: #c43121;
+  --workspace-reader-table-bg: rgba(224, 71, 47, 0.08);
+  --workspace-reader-table-border: rgba(23, 23, 26, 0.26);
+  --workspace-reader-blockquote: #40382b;
+  --workspace-scrollbar-color-scheme: light;
+  --workspace-scrollbar-track: rgba(255, 239, 174, 0.96);
+  --workspace-scrollbar-track-border: rgba(23, 23, 26, 0.18);
+  --workspace-scrollbar-thumb: rgba(23, 23, 26, 0.72);
+  --workspace-scrollbar-thumb-hover: rgba(224, 71, 47, 0.86);
+  --workspace-scrollbar-thumb-border: rgba(255, 248, 220, 0.94);
+  --workspace-scrollbar-corner: rgba(255, 239, 174, 0.96);
+  --doc-chip-bg: rgba(255, 248, 220, 0.78);
+  --doc-chip-border: rgba(23, 23, 26, 0.24);
+  --doc-chip-ink: #17171a;
+  --toolbar-button-bg: rgba(255, 248, 220, 0.82);
+  --toolbar-button-hover: rgba(224, 71, 47, 0.12);
+  --toolbar-button-border: rgba(23, 23, 26, 0.24);
+  --toolbar-button-ink: #17171a;
+  --toolbar-button-active-bg: #17171a;
+  --toolbar-button-active-ink: #fff8dc;
+  --toolbar-group-bg: rgba(23, 23, 26, 0.06);
+  --toolbar-menu-bg: #fff8dc;
+  --toolbar-menu-border: rgba(23, 23, 26, 0.28);
+  --toolbar-menu-hover: rgba(224, 71, 47, 0.1);
+  --chip-bg: rgba(255, 248, 220, 0.78);
+  --chip-border: rgba(23, 23, 26, 0.22);
+  --chip-ink: #5e5141;
+  --input-bg: rgba(255, 248, 220, 0.94);
+  --input-border: rgba(23, 23, 26, 0.24);
+  --input-ink: #17171a;
+  --editor-shell-bg: rgba(255, 246, 209, 0.92);
+  --editor-shell-border: rgba(23, 23, 26, 0.24);
+  --editor-surface-text: #27231c;
+  --editor-selection: rgba(224, 71, 47, 0.2);
+  --control-button-bg: rgba(255, 248, 220, 0.82);
+  --control-button-border: rgba(23, 23, 26, 0.24);
+  --control-button-ink: #17171a;
+  --control-button-hover: rgba(224, 71, 47, 0.12);
+  --control-button-active-bg: #17171a;
+  --control-button-active-ink: #fff8dc;
+  --control-toggle-bg: rgba(23, 23, 26, 0.06);
+  --toc-panel-bg: #fff8dc;
+  --toc-panel-border: rgba(23, 23, 26, 0.28);
+  --toc-title-ink: #17171a;
+  --toc-current-bg: rgba(224, 71, 47, 0.14);
+  --toc-current-ink: #c43121;
+  --outline-ink: #5e5141;
+  --outline-hover: #17171a;
+  --md-block-text: #27231c;
+  --md-heading-text: #17171a;
+  --md-heading-accent: #c43121;
+  --md-syntax: rgba(94, 81, 65, 0.82);
+  --md-text: #27231c;
+  --md-emphasis: #c43121;
+  --md-strike: rgba(94, 81, 65, 0.72);
+  --md-code-bg: rgba(23, 23, 26, 0.08);
+  --md-code-ink: #9d271a;
+  --md-link: #c43121;
+  --md-quote: #40382b;
+  --md-quote-border: #e0472f;
+  --md-table-bg: rgba(224, 71, 47, 0.08);
+  --md-table-border: rgba(23, 23, 26, 0.24);
+  --md-table-pipe: rgba(23, 23, 26, 0.72);
+  --md-table-divider: rgba(23, 23, 26, 0.84);
+  --md-code-line: #27231c;
+}
+
+html[data-theme="signal"] {
+  --bg: #02070a;
+  --bg-strong: #061119;
+  --panel: rgba(4, 13, 18, 0.88);
+  --panel-strong: #040d12;
+  --line: rgba(68, 239, 171, 0.18);
+  --ink: #d8fff1;
+  --muted: #89b6a6;
+  --accent: #44efab;
+  --accent-ink: #02100b;
+  --shadow: 0 0 0 1px rgba(68, 239, 171, 0.12), 0 30px 90px rgba(0, 0, 0, 0.54);
+  --body-glow-left: rgba(68, 239, 171, 0.14);
+  --body-glow-right: rgba(45, 112, 129, 0.18);
+  --body-gradient-start: #02070a;
+  --body-gradient-end: #061119;
+  --workspace-shell-bg: rgba(4, 13, 18, 0.92);
+  --workspace-shell-border: rgba(68, 239, 171, 0.16);
+  --workspace-shell-shadow: 0 30px 90px rgba(0, 0, 0, 0.5);
+  --workspace-card-bg: rgba(68, 239, 171, 0.035);
+  --workspace-card-border: rgba(68, 239, 171, 0.16);
+  --workspace-reader-bg: rgba(4, 13, 18, 0.96);
+  --workspace-reader-border: rgba(68, 239, 171, 0.24);
+  --workspace-reader-text: #d8fff1;
+  --workspace-reader-soft: #b6e8d5;
+  --workspace-reader-heading: #b8ffe7;
+  --workspace-reader-link: #66f5c1;
+  --workspace-reader-table-bg: rgba(68, 239, 171, 0.05);
+  --workspace-reader-table-border: rgba(68, 239, 171, 0.17);
+  --workspace-reader-blockquote: #b6e8d5;
+  --workspace-scrollbar-color-scheme: dark;
+  --workspace-scrollbar-track: rgba(2, 7, 10, 0.96);
+  --workspace-scrollbar-track-border: rgba(68, 239, 171, 0.12);
+  --workspace-scrollbar-thumb: rgba(68, 239, 171, 0.62);
+  --workspace-scrollbar-thumb-hover: rgba(102, 245, 193, 0.84);
+  --workspace-scrollbar-thumb-border: rgba(2, 7, 10, 0.96);
+  --workspace-scrollbar-corner: rgba(2, 7, 10, 0.96);
+  --doc-chip-bg: rgba(68, 239, 171, 0.05);
+  --doc-chip-border: rgba(68, 239, 171, 0.16);
+  --doc-chip-ink: #d8fff1;
+  --toolbar-button-bg: rgba(68, 239, 171, 0.05);
+  --toolbar-button-hover: rgba(68, 239, 171, 0.1);
+  --toolbar-button-border: rgba(68, 239, 171, 0.16);
+  --toolbar-button-ink: #d8fff1;
+  --toolbar-button-active-bg: #44efab;
+  --toolbar-button-active-ink: #02100b;
+  --toolbar-group-bg: rgba(68, 239, 171, 0.035);
+  --toolbar-menu-bg: rgba(4, 13, 18, 0.98);
+  --toolbar-menu-border: rgba(68, 239, 171, 0.18);
+  --toolbar-menu-hover: rgba(68, 239, 171, 0.08);
+  --chip-bg: rgba(68, 239, 171, 0.05);
+  --chip-border: rgba(68, 239, 171, 0.16);
+  --chip-ink: rgba(216, 255, 241, 0.82);
+  --input-bg: rgba(68, 239, 171, 0.04);
+  --input-border: rgba(68, 239, 171, 0.16);
+  --input-ink: #d8fff1;
+  --editor-shell-bg: rgba(2, 7, 10, 0.92);
+  --editor-shell-border: rgba(68, 239, 171, 0.16);
+  --editor-surface-text: #d8fff1;
+  --editor-selection: rgba(68, 239, 171, 0.22);
+  --control-button-bg: rgba(68, 239, 171, 0.05);
+  --control-button-border: rgba(68, 239, 171, 0.16);
+  --control-button-ink: #d8fff1;
+  --control-button-hover: rgba(68, 239, 171, 0.09);
+  --control-button-active-bg: #44efab;
+  --control-button-active-ink: #02100b;
+  --control-toggle-bg: rgba(68, 239, 171, 0.04);
+  --toc-panel-bg: rgba(4, 13, 18, 0.98);
+  --toc-panel-border: rgba(68, 239, 171, 0.16);
+  --toc-title-ink: #d8fff1;
+  --toc-current-bg: rgba(68, 239, 171, 0.16);
+  --toc-current-ink: #b8ffe7;
+  --outline-ink: rgba(216, 255, 241, 0.7);
+  --outline-hover: #d8fff1;
+  --md-block-text: #d8fff1;
+  --md-heading-text: #b8ffe7;
+  --md-heading-accent: #91dcbc;
+  --md-syntax: #557d72;
+  --md-text: #d8fff1;
+  --md-emphasis: #b8ffe7;
+  --md-strike: rgba(216, 255, 241, 0.62);
+  --md-code-bg: rgba(68, 239, 171, 0.08);
+  --md-code-ink: #7dffd0;
+  --md-link: #66f5c1;
+  --md-quote: #b6e8d5;
+  --md-quote-border: rgba(68, 239, 171, 0.34);
+  --md-table-bg: rgba(68, 239, 171, 0.035);
+  --md-table-border: rgba(68, 239, 171, 0.14);
+  --md-table-pipe: rgba(137, 182, 166, 0.86);
+  --md-table-divider: rgba(184, 255, 231, 0.78);
+  --md-code-line: #d8fff1;
+}
+
 a {
   color: inherit;
   text-decoration: none;
@@ -908,7 +1183,7 @@ button {
   }
 }
 
-:is(html[data-theme="night"], html[data-theme="graphite"], html[data-theme="evergreen"], html[data-theme="terminal"]) .landing {
+:is(html[data-theme="night"], html[data-theme="graphite"], html[data-theme="evergreen"], html[data-theme="terminal"], html[data-theme="signal"]) .landing {
   color-scheme: dark;
   --bg: #101114;
   --bg-strong: #17191e;
@@ -4093,6 +4368,36 @@ button {
     linear-gradient(160deg, #071018 0%, #02070a 100%);
 }
 
+.theme-option__swatch[data-theme-id="blueprint"] {
+  background:
+    linear-gradient(90deg, rgba(36, 87, 214, 0.18) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(36, 87, 214, 0.18) 1px, transparent 1px),
+    radial-gradient(circle at 24% 20%, rgba(36, 87, 214, 0.28), transparent 42%),
+    linear-gradient(160deg, #f8fcff 0%, #dce8fb 100%);
+  background-size:
+    9px 9px,
+    9px 9px,
+    auto,
+    auto;
+}
+
+.theme-option__swatch[data-theme-id="zine"] {
+  background:
+    radial-gradient(circle at 7px 7px, rgba(23, 23, 26, 0.22) 0 1px, transparent 1px 8px),
+    linear-gradient(135deg, #fff8dc 0 48%, #e0472f 48% 64%, #17171a 64% 100%);
+}
+
+.theme-option__swatch[data-theme-id="signal"] {
+  background:
+    linear-gradient(0deg, rgba(68, 239, 171, 0.12) 1px, transparent 1px),
+    radial-gradient(circle at 24% 20%, rgba(68, 239, 171, 0.38), transparent 42%),
+    linear-gradient(160deg, #07131a 0%, #02070a 100%);
+  background-size:
+    auto,
+    auto,
+    auto;
+}
+
 .theme-option__meta {
   display: grid;
   gap: 2px;
@@ -4680,6 +4985,300 @@ html[data-theme="terminal"] .workspace-reader-body .markdown-body h3,
 html[data-theme="terminal"] .workspace-reader-body .markdown-body h4 {
   font-family: var(--mono);
   letter-spacing: 0;
+}
+
+html[data-theme="blueprint"] .workspace-reader-body {
+  border: 1px solid var(--workspace-reader-border);
+  background:
+    linear-gradient(180deg, rgba(248, 252, 255, 0.92), rgba(248, 252, 255, 0.96)),
+    linear-gradient(90deg, rgba(36, 87, 214, 0.12) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(36, 87, 214, 0.12) 1px, transparent 1px),
+    var(--workspace-reader-bg);
+  background-size:
+    auto,
+    24px 24px,
+    24px 24px,
+    auto;
+  box-shadow:
+    inset 0 0 0 1px rgba(36, 87, 214, 0.06),
+    0 24px 70px rgba(20, 54, 116, 0.1);
+}
+
+html[data-theme="blueprint"] .workspace-reader-body .markdown-body {
+  max-width: 1040px;
+  margin: 0 auto;
+  font-family: var(--mono);
+  gap: 0.86rem;
+}
+
+html[data-theme="blueprint"] .workspace-reader-body .markdown-body h1,
+html[data-theme="blueprint"] .workspace-reader-body .markdown-body h2,
+html[data-theme="blueprint"] .workspace-reader-body .markdown-body h3,
+html[data-theme="blueprint"] .workspace-reader-body .markdown-body h4 {
+  font-family: var(--mono);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+html[data-theme="blueprint"] .workspace-reader-body .markdown-body h1 {
+  padding: 0.72rem 0.9rem;
+  border: 1px solid rgba(36, 87, 214, 0.28);
+  background:
+    linear-gradient(90deg, rgba(36, 87, 214, 0.12), transparent 46%),
+    rgba(248, 252, 255, 0.72);
+}
+
+html[data-theme="blueprint"] .workspace-reader-body .markdown-body h2 {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: center;
+  gap: 0.7rem;
+}
+
+html[data-theme="blueprint"] .workspace-reader-body .markdown-body h2::before {
+  content: "";
+  width: 38px;
+  height: 2px;
+  background: var(--workspace-reader-link);
+}
+
+html[data-theme="blueprint"] .workspace-reader-body .markdown-body blockquote {
+  border: 1px dashed rgba(36, 87, 214, 0.38);
+  border-left-width: 5px;
+  background: rgba(36, 87, 214, 0.055);
+  padding: 0.8rem 0.95rem;
+}
+
+html[data-theme="blueprint"] .workspace-reader-body .markdown-table-scroll,
+html[data-theme="blueprint"] .workspace-reader-body .code-frame,
+html[data-theme="blueprint"] .workspace-reader-body .mermaid-frame {
+  border-radius: 8px;
+  border-color: rgba(36, 87, 214, 0.24);
+}
+
+html[data-theme="blueprint"] .workspace-editor-surface,
+html[data-theme="blueprint"] .workspace-editor-input {
+  background:
+    linear-gradient(90deg, rgba(36, 87, 214, 0.08) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(36, 87, 214, 0.08) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+html[data-theme="blueprint"] .md-block--heading[data-depth="1"] .md-token--heading-text,
+html[data-theme="blueprint"] .md-block--heading[data-depth="2"] .md-token--heading-text {
+  font-family: var(--mono);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+html[data-theme="zine"] .workspace-reader-body {
+  border: 2px solid var(--workspace-reader-border);
+  background:
+    radial-gradient(circle at 8px 8px, rgba(23, 23, 26, 0.1) 0 1px, transparent 1px 14px),
+    linear-gradient(180deg, rgba(255, 248, 220, 0.94), rgba(255, 246, 204, 0.98));
+  box-shadow:
+    8px 8px 0 rgba(23, 23, 26, 0.82),
+    0 26px 76px rgba(82, 57, 13, 0.18);
+}
+
+html[data-theme="zine"] .workspace-reader-body .markdown-body {
+  max-width: 940px;
+  margin: 0 auto;
+  font-family: "Arial", "Helvetica Neue", sans-serif;
+  gap: 0.82rem;
+}
+
+html[data-theme="zine"] .workspace-reader-body .markdown-body h1,
+html[data-theme="zine"] .workspace-reader-body .markdown-body h2,
+html[data-theme="zine"] .workspace-reader-body .markdown-body h3,
+html[data-theme="zine"] .workspace-reader-body .markdown-body h4 {
+  font-family: "Arial Black", Impact, "Helvetica Neue", sans-serif;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 0.98;
+  text-transform: uppercase;
+}
+
+html[data-theme="zine"] .workspace-reader-body .markdown-body h1 {
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.7rem 0.85rem;
+  border: 3px solid #17171a;
+  background: #fff8dc;
+  box-shadow: 7px 7px 0 var(--workspace-reader-link);
+  transform: rotate(-0.4deg);
+}
+
+html[data-theme="zine"] .workspace-reader-body .markdown-body h2 {
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.18rem 0.4rem;
+  background: #17171a;
+  color: #fff8dc;
+}
+
+html[data-theme="zine"] .workspace-reader-body .markdown-body blockquote {
+  border: 2px solid #17171a;
+  border-left-width: 8px;
+  background: rgba(224, 71, 47, 0.11);
+  box-shadow: 5px 5px 0 rgba(23, 23, 26, 0.86);
+  padding: 0.85rem 1rem;
+}
+
+html[data-theme="zine"] .workspace-reader-body .markdown-table-scroll,
+html[data-theme="zine"] .workspace-reader-body .code-frame,
+html[data-theme="zine"] .workspace-reader-body .mermaid-frame {
+  border: 2px solid #17171a;
+  border-radius: 4px;
+  box-shadow: 5px 5px 0 rgba(23, 23, 26, 0.86);
+}
+
+html[data-theme="zine"] .workspace-reader-body .markdown-body th {
+  color: #17171a;
+  font-family: "Arial Black", Impact, "Helvetica Neue", sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+html[data-theme="zine"] .workspace-editor-shell {
+  border: 2px solid rgba(23, 23, 26, 0.28);
+  box-shadow: 5px 5px 0 rgba(23, 23, 26, 0.8);
+}
+
+html[data-theme="zine"] .md-block--heading[data-depth="1"] .md-token--heading-text,
+html[data-theme="zine"] .md-block--heading[data-depth="2"] .md-token--heading-text {
+  font-family: "Arial Black", Impact, "Helvetica Neue", sans-serif;
+  text-transform: uppercase;
+}
+
+html[data-theme="signal"] .workspace-reader-body {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid var(--workspace-reader-border);
+  background:
+    linear-gradient(180deg, rgba(4, 13, 18, 0.76), rgba(4, 13, 18, 0.97)),
+    linear-gradient(90deg, rgba(68, 239, 171, 0.06) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(68, 239, 171, 0.07) 1px, transparent 1px),
+    var(--workspace-reader-bg);
+  background-size:
+    auto,
+    28px 28px,
+    28px 28px,
+    auto;
+  box-shadow:
+    inset 0 0 0 1px rgba(68, 239, 171, 0.08),
+    inset 0 0 42px rgba(68, 239, 171, 0.035),
+    0 30px 90px rgba(0, 0, 0, 0.5);
+}
+
+html[data-theme="signal"] .workspace-reader-body::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(180deg, transparent 0%, rgba(68, 239, 171, 0.16) 48%, transparent 100%),
+    repeating-linear-gradient(180deg, rgba(216, 255, 241, 0.04) 0 1px, transparent 1px 5px);
+  opacity: 0.5;
+  pointer-events: none;
+  transform: translateY(-100%);
+  animation: workspace-signal-scan 7s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+@keyframes workspace-signal-scan {
+  0%,
+  18% {
+    transform: translateY(-100%);
+  }
+
+  58%,
+  100% {
+    transform: translateY(100%);
+  }
+}
+
+html[data-theme="signal"] .workspace-reader-body .markdown-body {
+  position: relative;
+  z-index: 1;
+  max-width: 1000px;
+  margin: 0 auto;
+  font-family: var(--mono);
+  font-size: 0.92rem;
+  line-height: 1.72;
+}
+
+html[data-theme="signal"] .workspace-reader-body .markdown-body h1,
+html[data-theme="signal"] .workspace-reader-body .markdown-body h2,
+html[data-theme="signal"] .workspace-reader-body .markdown-body h3,
+html[data-theme="signal"] .workspace-reader-body .markdown-body h4 {
+  font-family: var(--mono);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+html[data-theme="signal"] .workspace-reader-body .markdown-body h1 {
+  padding-bottom: 0.62rem;
+  border-bottom: 1px solid rgba(68, 239, 171, 0.32);
+  text-shadow: 0 0 18px rgba(68, 239, 171, 0.26);
+}
+
+html[data-theme="signal"] .workspace-reader-body .markdown-body h2 {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.7rem;
+}
+
+html[data-theme="signal"] .workspace-reader-body .markdown-body h2::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--workspace-reader-link);
+  border-radius: 999px;
+  background: rgba(68, 239, 171, 0.18);
+  box-shadow: 0 0 18px rgba(68, 239, 171, 0.22);
+}
+
+html[data-theme="signal"] .workspace-reader-body .markdown-body blockquote {
+  border: 1px solid rgba(68, 239, 171, 0.28);
+  border-left-width: 4px;
+  background:
+    linear-gradient(90deg, rgba(68, 239, 171, 0.08), transparent 62%),
+    rgba(68, 239, 171, 0.025);
+  padding: 0.85rem 1rem;
+}
+
+html[data-theme="signal"] .workspace-reader-body .markdown-table-scroll,
+html[data-theme="signal"] .workspace-reader-body .code-frame,
+html[data-theme="signal"] .workspace-reader-body .mermaid-frame {
+  border-radius: 6px;
+  border-color: rgba(68, 239, 171, 0.24);
+  box-shadow:
+    inset 0 0 0 1px rgba(68, 239, 171, 0.08),
+    0 0 32px rgba(68, 239, 171, 0.055);
+}
+
+html[data-theme="signal"] .workspace-editor-surface,
+html[data-theme="signal"] .workspace-editor-input {
+  background:
+    repeating-linear-gradient(180deg, rgba(216, 255, 241, 0.03) 0 1px, transparent 1px 5px),
+    transparent;
+}
+
+html[data-theme="signal"] .md-block--heading[data-depth="1"] .md-token--heading-text,
+html[data-theme="signal"] .md-block--heading[data-depth="2"] .md-token--heading-text {
+  font-family: var(--mono);
+  text-transform: uppercase;
+  text-shadow: 0 0 14px rgba(68, 239, 171, 0.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="signal"] .workspace-reader-body::before {
+    animation: none;
+    transform: none;
+  }
 }
 
 .md-block {
@@ -5339,6 +5938,36 @@ html[data-theme] .workspace-reader-body .markdown-body h4,
 
 .workspace-reader-body .markdown-body h3 {
   font-size: 1.14em;
+}
+
+html[data-theme="blueprint"] .workspace-reader-body .markdown-body h1,
+html[data-theme="blueprint"] .workspace-reader-body .markdown-body h2,
+html[data-theme="blueprint"] .workspace-reader-body .markdown-body h3,
+html[data-theme="blueprint"] .workspace-reader-body .markdown-body h4 {
+  font-family: var(--mono);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+html[data-theme="zine"] .workspace-reader-body .markdown-body h1,
+html[data-theme="zine"] .workspace-reader-body .markdown-body h2,
+html[data-theme="zine"] .workspace-reader-body .markdown-body h3,
+html[data-theme="zine"] .workspace-reader-body .markdown-body h4 {
+  font-family: "Arial Black", Impact, "Helvetica Neue", sans-serif;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 0.98;
+  text-transform: uppercase;
+}
+
+html[data-theme="signal"] .workspace-reader-body .markdown-body h1,
+html[data-theme="signal"] .workspace-reader-body .markdown-body h2,
+html[data-theme="signal"] .workspace-reader-body .markdown-body h3,
+html[data-theme="signal"] .workspace-reader-body .markdown-body h4 {
+  font-family: var(--mono);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
 }
 
 .workspace-reader-body .markdown-body p,

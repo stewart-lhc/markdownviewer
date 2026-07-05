@@ -11,7 +11,7 @@ function getRule(selector: string) {
 describe("landing hero layout styles", () => {
   it("keeps both light and dark landing palettes readable", () => {
     const landingRule = getRule(".landing");
-    const darkThemeRule = getRule(':is\\(html\\[data-theme="night"\\], html\\[data-theme="graphite"\\], html\\[data-theme="evergreen"\\], html\\[data-theme="terminal"\\]\\) .landing');
+    const darkThemeRule = getRule(':is\\(html\\[data-theme="night"\\], html\\[data-theme="graphite"\\], html\\[data-theme="evergreen"\\], html\\[data-theme="terminal"\\], html\\[data-theme="signal"\\]\\) .landing');
 
     expect(landingRule).toContain("color-scheme: light;");
     expect(landingRule).toContain("--ink: #17171a;");
@@ -26,7 +26,7 @@ describe("landing hero layout styles", () => {
     expect(landingRule).toContain("linear-gradient(180deg, var(--body-gradient-start), var(--body-gradient-end));");
     expect(css).toContain(":root:not([data-theme]) .landing");
     expect(css).toContain(
-      ':is(html[data-theme="night"], html[data-theme="graphite"], html[data-theme="evergreen"], html[data-theme="terminal"]) .landing'
+      ':is(html[data-theme="night"], html[data-theme="graphite"], html[data-theme="evergreen"], html[data-theme="terminal"], html[data-theme="signal"]) .landing'
     );
     expect(darkThemeRule).toContain("color-scheme: dark;");
     expect(darkThemeRule).toContain("--ink: #f6f0e8;");

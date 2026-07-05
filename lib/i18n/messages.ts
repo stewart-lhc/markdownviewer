@@ -677,10 +677,13 @@ export const messages: Record<Locale, Messages> = {
           sepia: { label: "Sepia", description: "Soft amber e-reader calm" },
           porcelain: { label: "Porcelain", description: "Cool magazine clarity" },
           aurora: { label: "Aurora", description: "Polished color-forward notes" },
+          blueprint: { label: "Blueprint", description: "Measured grid drafting" },
+          zine: { label: "Zine", description: "Cut-paper poster energy" },
           night: { label: "Night", description: "Balanced dark reading" },
           graphite: { label: "Graphite", description: "Blue-black studio contrast" },
           evergreen: { label: "Evergreen", description: "Forest low-glare focus" },
-          terminal: { label: "Terminal", description: "Mono hacker logbook" }
+          terminal: { label: "Terminal", description: "Mono hacker logbook" },
+          signal: { label: "Signal", description: "Scanner glass console" }
         },
         typography: "Preview typography"
       }
@@ -1135,10 +1138,13 @@ export const messages: Record<Locale, Messages> = {
           sepia: { label: "棕褐", description: "柔和的电子书阅读感" },
           porcelain: { label: "瓷白", description: "冷调杂志式清晰感" },
           aurora: { label: "极光", description: "色彩更突出的精致笔记" },
+          blueprint: { label: "蓝图", description: "带网格结构的制图感" },
+          zine: { label: "剪贴", description: "海报式拼贴能量" },
           night: { label: "夜间", description: "均衡的深色阅读" },
           graphite: { label: "石墨", description: "蓝黑工作室对比度" },
           evergreen: { label: "常青", description: "低眩光森林专注感" },
-          terminal: { label: "终端", description: "等宽黑客日志风格" }
+          terminal: { label: "终端", description: "等宽黑客日志风格" },
+          signal: { label: "信号", description: "扫描玻璃控制台" }
         },
         typography: "预览排版"
       }

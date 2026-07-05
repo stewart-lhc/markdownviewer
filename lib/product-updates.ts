@@ -15,6 +15,30 @@ export type ProductUpdate = {
 
 export const productUpdates: ProductUpdate[] = [
   {
+    version: "26.705",
+    date: "2026-07-05",
+    en: {
+      title: "Bolder workspace reader templates",
+      summary:
+        "Markdownviewer now gives the workspace three more expressive reader templates: Blueprint, Zine, and Signal, each with distinct HTML texture, export styling, and localized controls.",
+      highlights: [
+        "Added Blueprint, Zine, and Signal reader templates with blueprint grids, collage paper, scanlines, terminal panels, and template-specific Markdown treatments.",
+        "Extended workspace theme memory, share readers, preview controls, swatches, and HTML export so the new templates behave like first-class reading modes.",
+        "Added English and Chinese theme labels plus focused tests for template classification, export HTML, workspace rendering, night-mode CSS, and landing style coverage."
+      ]
+    },
+    "zh-CN": {
+      title: "更大胆的 workspace 阅读模板",
+      summary:
+        "Markdownviewer 为 workspace 新增 Blueprint、Zine 和 Signal 三套更有表现力的阅读模板，带有独立 HTML 纹理、导出样式和本地化控制。",
+      highlights: [
+        "新增 Blueprint、Zine、Signal 阅读模板，覆盖蓝图网格、拼贴纸张、扫描线、终端面板和模板专属 Markdown 表现。",
+        "扩展 workspace 模板记忆、分享阅读器、预览控制、色板和 HTML 导出，让新模板成为完整的一等阅读模式。",
+        "新增英文和中文主题文案，并补充模板分类、HTML 导出、workspace 渲染、夜间模式 CSS 和首页样式测试。"
+      ]
+    }
+  },
+  {
     version: "26.630",
     date: "2026-06-30",
     en: {

@@ -13,16 +13,25 @@ describe("workspace theme styles", () => {
     expect(css).toContain('html[data-theme="sepia"]');
     expect(css).toContain('html[data-theme="porcelain"]');
     expect(css).toContain('html[data-theme="aurora"]');
+    expect(css).toContain('html[data-theme="blueprint"]');
+    expect(css).toContain('html[data-theme="zine"]');
     expect(css).toContain('html[data-theme="graphite"]');
     expect(css).toContain('html[data-theme="evergreen"]');
     expect(css).toContain('html[data-theme="terminal"]');
+    expect(css).toContain('html[data-theme="signal"]');
     expect(css).toContain("--workspace-reader-bg:");
     expect(css).toContain("--workspace-reader-heading:");
     expect(css).toContain(".theme-menu");
     expect(css).toContain('.theme-option__swatch[data-theme-id="primer"]');
     expect(css).toContain('.theme-option__swatch[data-theme-id="aurora"]');
+    expect(css).toContain('.theme-option__swatch[data-theme-id="blueprint"]');
+    expect(css).toContain('.theme-option__swatch[data-theme-id="zine"]');
     expect(css).toContain('.theme-option__swatch[data-theme-id="evergreen"]');
     expect(css).toContain('.theme-option__swatch[data-theme-id="terminal"]');
+    expect(css).toContain('.theme-option__swatch[data-theme-id="signal"]');
+    expect(css).toContain("@keyframes workspace-signal-scan");
+    expect(css).toContain('html[data-theme="zine"] .workspace-reader-body .markdown-body h1');
+    expect(css).toContain('html[data-theme="blueprint"] .workspace-editor-surface');
   });
 
   it("keeps the mobile PWA install prompt readable in dark workspace themes", () => {
@@ -30,6 +39,7 @@ describe("workspace theme styles", () => {
     expect(pwaCss).toContain("--pwa-install-action-ink:");
     expect(pwaCss).toContain('html[data-theme="night"]');
     expect(pwaCss).toContain('html[data-theme="terminal"]');
+    expect(pwaCss).toContain('html[data-theme="signal"]');
     expect(pwaCss).toContain(".prompt {");
     expect(pwaCss).toContain(".action {");
     expect(pwaCss).toContain("background: var(--pwa-install-action-bg);");

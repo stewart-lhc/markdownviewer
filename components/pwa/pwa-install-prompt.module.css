@@ -37,7 +37,8 @@
           html[data-theme="night"],
           html[data-theme="graphite"],
           html[data-theme="evergreen"],
-          html[data-theme="terminal"]
+          html[data-theme="terminal"],
+          html[data-theme="signal"]
         )
     )
     .prompt {

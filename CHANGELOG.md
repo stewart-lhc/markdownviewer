@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented in this file.
 
+## 26.705 - 2026-07-05
+
+### Added
+
+- Added three bolder workspace reader templates: Blueprint, Zine, and Signal.
+- Added template-specific reader, editor, preview-control, swatch, share-reader, and HTML export styling for blueprint grids, collage paper, scanlines, and terminal panels.
+- Added English and Chinese labels and descriptions for the new templates.
+- Added focused coverage for template classification, workspace rendering, night-mode styling, export HTML, and landing style guards.
+
+### Changed
+
+- Expanded the workspace theme system beyond conventional document skins so reader templates can carry more distinct visual texture and motion while still exporting clean HTML.
+- Classified Signal as a dark workspace template so it participates in the saved dark-template preference flow.
+
 ## 26.630 - 2026-06-30
 
 ### Fixed

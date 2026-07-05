@@ -250,6 +250,109 @@ export function buildMarkdownHtmlDocument(
         background: #fff;
       }
 
+      .markdown-export-shell[data-template="blueprint"] .markdown-body {
+        background:
+          linear-gradient(180deg, rgba(248, 252, 255, 0.92), rgba(248, 252, 255, 0.96)),
+          linear-gradient(90deg, rgba(36, 87, 214, 0.12) 1px, transparent 1px),
+          linear-gradient(0deg, rgba(36, 87, 214, 0.12) 1px, transparent 1px),
+          var(--mv-surface);
+        background-size: auto, 24px 24px, 24px 24px, auto;
+      }
+
+      .markdown-export-shell[data-template="blueprint"] .markdown-body h1,
+      .markdown-export-shell[data-template="blueprint"] .markdown-body h2,
+      .markdown-export-shell[data-template="blueprint"] .markdown-body h3 {
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .markdown-export-shell[data-template="blueprint"] .markdown-body h1 {
+        padding: 0.72rem 0.9rem;
+        border: 1px solid rgba(36, 87, 214, 0.28);
+        background: rgba(248, 252, 255, 0.72);
+      }
+
+      .markdown-export-shell[data-template="zine"] .markdown-body {
+        border-width: 2px;
+        background:
+          radial-gradient(circle at 8px 8px, rgba(23, 23, 26, 0.1) 0 1px, transparent 1px 14px),
+          var(--mv-surface);
+      }
+
+      .markdown-export-shell[data-template="zine"] .markdown-body h1,
+      .markdown-export-shell[data-template="zine"] .markdown-body h2,
+      .markdown-export-shell[data-template="zine"] .markdown-body h3 {
+        font-family: var(--mv-heading-font);
+        letter-spacing: 0.02em;
+        line-height: 0.98;
+        text-transform: uppercase;
+      }
+
+      .markdown-export-shell[data-template="zine"] .markdown-body h1 {
+        width: fit-content;
+        max-width: 100%;
+        padding: 0.7rem 0.85rem;
+        border: 3px solid #17171a;
+        background: #fff8dc;
+        box-shadow: 7px 7px 0 var(--mv-link);
+        transform: rotate(-0.4deg);
+      }
+
+      .markdown-export-shell[data-template="signal"] .markdown-body {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        background:
+          linear-gradient(180deg, rgba(4, 13, 18, 0.76), rgba(4, 13, 18, 0.97)),
+          linear-gradient(90deg, rgba(68, 239, 171, 0.06) 1px, transparent 1px),
+          linear-gradient(0deg, rgba(68, 239, 171, 0.07) 1px, transparent 1px),
+          var(--mv-surface);
+        background-size: auto, 28px 28px, 28px 28px, auto;
+      }
+
+      .markdown-export-shell[data-template="signal"] .markdown-body::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        border-radius: inherit;
+        background:
+          linear-gradient(180deg, transparent 0%, rgba(68, 239, 171, 0.16) 48%, transparent 100%),
+          repeating-linear-gradient(180deg, rgba(216, 255, 241, 0.04) 0 1px, transparent 1px 5px);
+        opacity: 0.5;
+        pointer-events: none;
+        transform: translateY(-100%);
+        animation: mv-signal-scan 7s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+      }
+
+      .markdown-export-shell[data-template="signal"] .markdown-body > * {
+        position: relative;
+        z-index: 1;
+      }
+
+      .markdown-export-shell[data-template="signal"] .markdown-body h1,
+      .markdown-export-shell[data-template="signal"] .markdown-body h2,
+      .markdown-export-shell[data-template="signal"] .markdown-body h3 {
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+      }
+
+      .markdown-export-shell[data-template="signal"] .markdown-body h1 {
+        text-shadow: 0 0 18px rgba(68, 239, 171, 0.26);
+      }
+
+      @keyframes mv-signal-scan {
+        0%,
+        18% {
+          transform: translateY(-100%);
+        }
+
+        58%,
+        100% {
+          transform: translateY(100%);
+        }
+      }
+
       .katex-display {
         overflow-x: auto;
         overflow-y: hidden;
@@ -264,6 +367,13 @@ export function buildMarkdownHtmlDocument(
 
         .markdown-body {
           padding: 22px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .markdown-export-shell[data-template="signal"] .markdown-body::before {
+          animation: none;
+          transform: none;
         }
       }
 

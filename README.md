@@ -11,7 +11,7 @@
 
 [Live Markdown Viewer](https://markdownviewer.run/) - [Open the Workspace](https://markdownviewer.run/workspace) - [Changelog](https://markdownviewer.run/changelog) - [Star the Project](https://github.com/stewart-lhc/markdownviewer)
 
-Current product update: **26.630**. Current package release: **v0.2.0**. See [CHANGELOG.md](CHANGELOG.md) and the live [Changelog](https://markdownviewer.run/changelog) for release notes and update history.
+Current product update: **26.705**. Current package release: **v0.2.0**. See [CHANGELOG.md](CHANGELOG.md) and the live [Changelog](https://markdownviewer.run/changelog) for release notes and update history.
 
 </div>
 
@@ -54,6 +54,7 @@ It is designed to be more than a plain textarea preview. Markdownviewer gives RE
 - **Early-access waitlists** - collect verified email interest for future Share Pro and Converter API workflows without putting the free workspace behind a paywall.
 - **Full share-page reader** - shared documents keep the logo, table of contents, typography controls, themes, font size controls, preview margin controls, and open-in-workspace behavior.
 - **Immersive reading** - open workspace previews and shared documents in a book-style reader with text, typography controls, navigation, and a thin progress bar.
+- **Bold workspace templates** - switch between classic reading skins and more expressive Blueprint, Zine, and Signal templates with grids, collage paper, scanlines, and export-ready HTML effects.
 - **Platform-aware keyboard shortcuts** - use desktop shortcuts for workspace, reading, editor, sharing, export, and navigation actions, with Mac/Windows labels in tooltips and a dedicated shortcut help popup.
 - **Installable PWA** - install Markdownviewer from supported browsers, use the mobile install prompt, and open `.md` files with it on compatible desktop Chromium browsers.
 - **Export** - export polished HTML or print/PDF from the preview workspace.
@@ -66,6 +67,7 @@ It is designed to be more than a plain textarea preview. Markdownviewer gives RE
 
 | Version | Date | Product update |
 | --- | --- | --- |
+| **26.705** | 2026-07-05 | Added three bolder workspace reader templates: Blueprint, Zine, and Signal, with blueprint grids, collage paper, scanlines, terminal panels, localized labels, first-class preview/share/export styling, and focused theme coverage. |
 | **26.630** | 2026-06-30 | Added browser-extension crash protection for the workspace and share readers when translation or writing-assistant extensions rewrite React-managed Markdown DOM during file opening or tab changes. |
 | **26.620** | 2026-06-20 | Added platform-aware keyboard shortcuts across the workspace, editor, preview reader, and share reader; surfaced Mac and Windows shortcut hints in tooltips and a dedicated help popup; and fixed editor-only HTML export so shortcut-triggered exports wait for the preview before downloading. |
 | **26.619** | 2026-06-19 | Polished the workspace reader chrome with icon-only preview and share controls, steadier left-sidebar resizing with drag-to-collapse, mobile tab and contents panels that dismiss predictably, stable Mermaid rendering during scroll, richer default editing in split/editor mode, and a tighter full-width mobile preview control bar. |
@@ -271,6 +273,7 @@ MIT License. See [LICENSE](LICENSE).
 - **本地 Recent / Continue** - 最近创建的分享、从分享打开的副本/模板和转换后的文档会保存在浏览器本地，并出现在首页和工作区。
 - **完整分享页阅读器** - 分享文档保留 LOGO、目录、排版控制、主题、字号、预览留白控制，以及在 workspace 中打开的入口。
 - **沉浸式阅读** - 将 workspace 预览和分享文档打开为书本式阅读层，只保留正文、排版控制、导航和一条细进度条。
+- **大胆 workspace 模板** - 在经典阅读皮肤之外，新增 Blueprint、Zine 和 Signal 模板，提供蓝图网格、拼贴纸张、扫描线和可导出的 HTML 视觉效果。
 - **平台感知快捷键** - 为 workspace、阅读、编辑、分享、导出和导航动作提供桌面快捷键，并在 tooltip 与独立快捷键弹窗中区分 Mac / Windows。
 - **可安装 PWA** - 可从支持的浏览器安装 Markdownviewer，移动端提供安装提示；兼容的桌面 Chromium 浏览器还可以通过系统文件打开 `.md`。
 - **导出能力** - 可以从预览工作区导出 HTML，或打印/保存 PDF。
@@ -283,6 +286,7 @@ MIT License. See [LICENSE](LICENSE).
 
 | 版本 | 日期 | 产品更新 |
 | --- | --- | --- |
+| **26.705** | 2026-07-05 | 新增 Blueprint、Zine、Signal 三套更大胆的 workspace 阅读模板，包含蓝图网格、拼贴纸张、扫描线、终端面板、本地化文案、完整预览/分享/导出样式和聚焦主题测试。 |
 | **26.630** | 2026-06-30 | 新增浏览器扩展崩溃防护：当翻译或写作助手类扩展在打开文件、切换 tab 时改写 React 管理的 Markdown DOM，workspace 和分享阅读器不再被拖进错误页。 |
 | **26.620** | 2026-06-20 | 新增覆盖 workspace、编辑器、预览阅读器和分享阅读器的平台感知快捷键；tooltip 与专门快捷键弹窗会区分 Mac / Windows；并修复 editor-only 模式下快捷键导出 HTML 时可能导出空内容的问题。 |
 | **26.619** | 2026-06-19 | 优化 workspace 阅读控制层：预览和分享控制全部改为图标，左侧 sidebar 拖拽不再抖动并支持向左拖到阈值后自动收起，移动端 tab 与目录面板点击外部会稳定关闭，Mermaid 滚动时不再闪烁，split/editor 默认回到 rich 编辑，并压低移动端底部预览控制栏让按钮等宽铺满。 |

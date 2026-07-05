@@ -25,8 +25,8 @@ describe("homepage", () => {
     expect(container.querySelector(".topbar-actions > .ghost-link.ghost-link--primary")).not.toBeNull();
     expect(container.querySelector(".topbar-actions > .ghost-link.ghost-link--primary + .topbar-breadcrumbs")).not.toBeNull();
     expect(screen.getByRole("heading", { level: 2, name: /recent features/i })).toBeInTheDocument();
-    expect(screen.getByText("26.619")).toBeInTheDocument();
-    expect(screen.getAllByText(/workspace chrome, reader controls, and mermaid stability/i).length).toBeGreaterThan(0);
+    expect(screen.getByText("26.705")).toBeInTheDocument();
+    expect(screen.getAllByText(/bolder workspace reader templates/i).length).toBeGreaterThan(0);
     expect(container.querySelector(".workflow-link-bar")).not.toBeInTheDocument();
     expect(container.querySelector(".site-footer__workflows")).toBeInTheDocument();
     expect(within(container.querySelector(".site-footer__workflows") as HTMLElement).getByRole("link", { name: /readme viewer online/i })).toHaveAttribute(
@@ -94,5 +94,7 @@ describe("homepage", () => {
     expect(screen.getAllByRole("link", { name: /定价/i }).some((link) => link.getAttribute("href") === "/zh-CN/pricing")).toBe(true);
     expect(screen.getAllByRole("group", { name: /颜色模式/i }).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: /^打开$/i })).toBeInTheDocument();
+    expect(screen.getByText("26.705")).toBeInTheDocument();
+    expect(screen.getByText(/更大胆的 workspace 阅读模板/i)).toBeInTheDocument();
   });
 });
