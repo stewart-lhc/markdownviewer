@@ -776,7 +776,7 @@ describe("WorkspaceShell interactions", () => {
     expect(await findPreviewHeading("Guide", { level: 1 })).toBeInTheDocument();
   });
 
-  it("keeps the tabs toggle in the rail when open and moves it into the document toolbar when collapsed", async () => {
+  it("keeps the tabs toggle at the workspace left edge when the split view sidebar is collapsed", async () => {
     const user = userEvent.setup();
 
     const { container } = render(<WorkspaceShell markdown="# First draft" sourceInput="" />);
@@ -791,8 +791,10 @@ describe("WorkspaceShell interactions", () => {
     expect(container.querySelector(".workspace-header-title")).not.toBeInTheDocument();
     expect(container.querySelector(".workspace-page")).toHaveAttribute("data-tabs-collapsed", "true");
     expect(container.querySelector(".workspace-tabs-rail")).not.toBeInTheDocument();
+    const editorHeader = container.querySelector(".workspace-pane-header--editor") as HTMLElement;
     const previewHeader = container.querySelector(".workspace-pane-header--preview") as HTMLElement;
-    expect(within(previewHeader).getByRole("button", { name: /expand tabs sidebar/i })).toBeInTheDocument();
+    expect(within(editorHeader).getByRole("button", { name: /expand tabs sidebar/i })).toBeInTheDocument();
+    expect(within(previewHeader).queryByRole("button", { name: /expand tabs sidebar/i })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/markdownviewer home/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("complementary", { name: /open tabs/i })).not.toBeInTheDocument();
 

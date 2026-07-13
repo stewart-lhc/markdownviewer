@@ -3823,7 +3823,7 @@ export function WorkspaceShell({
               editorPresentationMode={editorPresentationMode}
               editorRef={editorRef}
               headerEnd={!compactWorkspace && currentMode === "editor" ? renderDocumentHeaderTrailing() : undefined}
-              headerStart={!compactWorkspace && currentMode === "editor" && tabsCollapsed ? renderDocumentHeaderLeading() : undefined}
+              headerStart={!compactWorkspace && tabsCollapsed ? renderDocumentHeaderLeading() : undefined}
               markdown={currentMarkdown}
               messages={messages.editor}
               onEditorPresentationModeChange={setEditorPresentationMode}
@@ -3864,7 +3864,7 @@ export function WorkspaceShell({
               {!compactWorkspace ? (
                 <div className="workspace-pane-header workspace-pane-header--preview">
                   <div className="workspace-current-document-left">
-                    {tabsCollapsed ? renderTabsToggleButton() : null}
+                    {tabsCollapsed && currentMode === "preview" ? renderTabsToggleButton() : null}
                     <div className="workspace-preview-header-controls">
                       <button
                         aria-label={messages.preview.immersiveReader}
