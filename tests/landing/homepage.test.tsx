@@ -37,6 +37,28 @@ describe("homepage", () => {
       "href",
       "/workspace?intent=share&entry=home"
     );
+    expect(container.querySelector(".intent-grid--jobs")?.querySelectorAll(".intent-card")).toHaveLength(3);
+    expect(container.querySelector(".intent-grid--directory")?.querySelectorAll(".intent-card")).toHaveLength(7);
+    const faqHeading = screen.getByRole("heading", { level: 2, name: "FAQ" });
+    const faqSection = faqHeading.closest("section");
+    expect(faqSection).not.toBeNull();
+    expect(within(faqSection as HTMLElement).getAllByRole("article")).toHaveLength(6);
+    expect(
+      within(faqSection as HTMLElement).getByRole("heading", {
+        level: 3,
+        name: /preview a readme file online/i
+      })
+    ).toBeInTheDocument();
+    expect(
+      within(faqSection as HTMLElement).getByRole("heading", {
+        level: 3,
+        name: /support mermaid diagrams/i
+      })
+    ).toBeInTheDocument();
+    const faqJsonLd = Array.from(container.querySelectorAll('script[type="application/ld+json"]'))
+      .map((script) => JSON.parse(script.textContent ?? "{}") as { "@type"?: string; mainEntity?: unknown[] })
+      .find((entry) => entry["@type"] === "FAQPage");
+    expect(faqJsonLd?.mainEntity).toHaveLength(6);
     expect(container.querySelector(".workflow-link-bar")).not.toBeInTheDocument();
     expect(container.querySelector(".site-footer__workflows")).toBeInTheDocument();
     expect(within(container.querySelector(".site-footer__workflows") as HTMLElement).getByRole("link", { name: /readme viewer online/i })).toHaveAttribute(
@@ -93,6 +115,8 @@ describe("homepage", () => {
     expect(screen.getAllByRole("group", { name: /颜色模式/i }).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: /^打开$/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: /预览、转换或分享/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "常见问题" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3, name: /如何在线预览 readme 文件/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /预览并检查 markdown/i })).toHaveAttribute(
       "href",
       "/zh-CN/workspace?intent=preview&entry=home"

@@ -2032,15 +2032,13 @@ button {
 }
 
 .intent-grid {
-  grid-template-columns: repeat(5, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   align-items: stretch;
-  overflow-x: auto;
-  padding-bottom: 4px;
-  scroll-snap-type: x proximity;
 }
 
 .faq-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  counter-reset: faq-card;
 }
 
 .surface-card {
@@ -2071,9 +2069,12 @@ button {
 }
 
 .intent-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
   min-height: 230px;
+  flex-direction: column;
   border-radius: 22px;
-  scroll-snap-align: start;
   box-shadow: none;
 }
 
@@ -2085,10 +2086,85 @@ button {
   max-width: 13ch;
 }
 
+.intent-grid--jobs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.intent-grid--directory {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+.intent-grid--directory .intent-card {
+  grid-column: span 3;
+  min-height: 250px;
+}
+
+.intent-grid--directory .intent-card:nth-child(n + 5) {
+  grid-column: span 4;
+}
+
+.intent-card--directory h3 {
+  max-width: none;
+}
+
+.intent-card__index {
+  display: inline-flex;
+  width: fit-content;
+  margin-bottom: 28px;
+  color: var(--chip-ink);
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+}
+
+.intent-card__index::after {
+  width: 34px;
+  height: 1px;
+  margin: 0.48em 0 0 10px;
+  background: var(--line);
+  content: "";
+}
+
+.intent-card .button-secondary {
+  width: 100%;
+  max-width: 100%;
+  min-height: 48px;
+  margin-top: auto;
+  padding-inline: 14px;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .faq-card {
+  counter-increment: faq-card;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-content: start;
+  column-gap: 14px;
   border-radius: 18px;
   box-shadow: none;
   background: color-mix(in srgb, var(--landing-surface) 78%, transparent);
+}
+
+.faq-card::before {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  color: var(--chip-ink);
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  content: "Q" counter(faq-card);
+}
+
+.faq-card h3,
+.faq-card p {
+  grid-column: 2;
+}
+
+.section--faq .section-head {
+  max-width: 760px;
 }
 
 .intent-card h3,
@@ -7085,11 +7161,24 @@ html[data-theme="signal"] .workspace-reader-body .markdown-body h4 {
 @media (max-width: 1100px) {
   .hero,
   .update-grid,
-  .faq-grid,
   .site-footer,
   .site-footer__friends-card,
   .site-info-grid {
     grid-template-columns: 1fr;
+  }
+
+  .intent-grid--directory,
+  .faq-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .intent-grid--directory .intent-card,
+  .intent-grid--directory .intent-card:nth-child(n + 5) {
+    grid-column: auto;
+  }
+
+  .intent-grid--directory .intent-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 
   .workspace-grid[data-mode="split"] {
@@ -7435,8 +7524,15 @@ html[data-theme="signal"] .workspace-reader-body .markdown-body h4 {
     min-height: 180px;
   }
 
-  .intent-grid {
-    grid-template-columns: repeat(5, minmax(230px, 82vw));
+  .intent-grid,
+  .intent-grid--jobs,
+  .intent-grid--directory,
+  .faq-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .intent-grid--directory .intent-card:last-child:nth-child(odd) {
+    grid-column: auto;
   }
 
   .site-footer__nav {

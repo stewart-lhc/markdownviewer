@@ -79,7 +79,7 @@ function buildFaqJsonLd(t: Messages) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: t.schema.faq.map((item) => ({
+    mainEntity: t.landing.faq.items.map((item) => ({
       "@type": "Question",
       name: item.question,
       acceptedAnswer: {
@@ -120,9 +120,12 @@ export function HomePageContent({ locale = defaultLocale }: HomePageContentProps
             <h2 className="section-title" id="primary-markdown-jobs">{t.landing.intents.title}</h2>
             <p className="section-copy">{t.landing.intents.copy}</p>
           </div>
-          <div className="intent-grid">
-            {t.landing.intents.cards.map((card) => (
-              <article className="surface-card intent-card" key={card.title}>
+          <div className="intent-grid intent-grid--jobs">
+            {t.landing.intents.cards.map((card, index) => (
+              <article className="surface-card intent-card intent-card--job" key={card.title}>
+                <span className="intent-card__index" aria-hidden="true">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
                 <h3>{card.title}</h3>
                 <p>{card.description}</p>
                 <a className="button-secondary" href={localizeHref(card.href, locale)}>
@@ -138,16 +141,19 @@ export function HomePageContent({ locale = defaultLocale }: HomePageContentProps
         </section>
 
         {locale === defaultLocale ? (
-          <section className="section">
+          <section className="section section--directory">
             <div className="section-head">
               <h2 className="section-title">More focused ways to preview Markdown online.</h2>
               <p className="section-copy">
                 Start from the Markdown task you searched for, then open the same live workspace with the right context.
               </p>
             </div>
-            <div className="intent-grid">
-              {seoLandingPages.map((page) => (
-                <article className="surface-card intent-card" key={page.slug}>
+            <div className="intent-grid intent-grid--directory">
+              {seoLandingPages.map((page, index) => (
+                <article className="surface-card intent-card intent-card--directory" key={page.slug}>
+                  <span className="intent-card__index" aria-hidden="true">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
                   <h3>
                     <a href={page.path}>{page.h1}</a>
                   </h3>
@@ -158,11 +164,13 @@ export function HomePageContent({ locale = defaultLocale }: HomePageContentProps
           </section>
         ) : null}
 
-        <section className="section section--compact" aria-labelledby="markdown-viewer-faq">
+        <section className="section section--compact section--faq" aria-labelledby="markdown-viewer-faq">
           <div className="section-head">
+            <p className="eyebrow">{t.landing.faq.eyebrow}</p>
             <h2 className="section-title" id="markdown-viewer-faq">
               {t.landing.faq.title}
             </h2>
+            <p className="section-copy">{t.landing.faq.copy}</p>
           </div>
           <div className="faq-grid">
             {t.landing.faq.items.map((faq) => (

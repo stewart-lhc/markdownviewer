@@ -27,6 +27,7 @@ export type Messages = {
   };
   landing: {
     faq: {
+      copy: string;
       eyebrow: string;
       items: Array<{ answer: string; question: string }>;
       title: string;
@@ -391,23 +392,40 @@ export const messages: Record<Locale, Messages> = {
         ]
       },
       faq: {
-        eyebrow: "FAQ",
-        title: "Markdown viewer questions.",
+        copy:
+          "Straight answers for the README preview, online viewer, Mermaid, editing, source, and privacy questions that bring people here.",
+        eyebrow: "Before you open a file",
+        title: "FAQ",
         items: [
           {
-            question: "What can I open in this Markdown viewer?",
+            question: "How do I preview a README file online?",
             answer:
-              "Use a local .md file, pasted Markdown, GitHub content, Gists, raw URLs, the built-in sample document, or convert supported DOCX, PPTX, spreadsheet, HTML, data, and text-heavy PDF files into Markdown."
+              "Open a local README.md file, paste its Markdown, or load a GitHub, Gist, or raw URL. You can check headings, tables, code, links, Mermaid diagrams, and math before publishing."
           },
           {
-            question: "Is it only a viewer, or can I edit Markdown too?",
+            question: "Can I use it as an online Markdown viewer without installing anything?",
             answer:
-              "The workspace gives you a source pane and live preview, so you can edit raw Markdown while checking the rendered output."
+              "Yes. The browser workspace opens pasted Markdown, local .md files, and supported URLs with no desktop install required. Installing the PWA is optional."
           },
           {
-            question: "Which long documents benefit most?",
+            question: "Does this Markdown viewer support Mermaid diagrams?",
             answer:
-              "README files, API docs, changelogs, specs, AI-generated reports, lecture notes, converted Office documents, and documents with code, tables, diagrams, or math."
+              "Yes. Mermaid code fences render as diagrams alongside GitHub Flavored Markdown, syntax-highlighted code, tables, and KaTeX math."
+          },
+          {
+            question: "Can I edit Markdown while I preview it?",
+            answer:
+              "Yes. Use the split workspace to edit the Markdown source and inspect the rendered result side by side, or switch to focused editor and preview modes."
+          },
+          {
+            question: "Which Markdown sources can I open?",
+            answer:
+              "Open local .md, .markdown, .mdx, or text files; paste Markdown; browse a local folder in supported desktop browsers; load GitHub, Gist, or raw URLs; or review converted documents."
+          },
+          {
+            question: "Does Markdownviewer upload my local Markdown?",
+            answer:
+              "Local files, pasted Markdown, and folder editing stay in the browser unless you choose a server-backed action such as document conversion or creating a stored share link."
           }
         ]
       },
@@ -859,20 +877,33 @@ export const messages: Record<Locale, Messages> = {
         ]
       },
       faq: {
-        eyebrow: "常见问题",
-        title: "Markdown 查看器问题。",
+        copy: "直接回答 README 预览、在线查看、Mermaid、编辑、来源与隐私这些最常见的问题。",
+        eyebrow: "打开文件之前",
+        title: "常见问题",
         items: [
           {
-            question: "这个 Markdown 查看器能打开什么？",
-            answer: "你可以使用本地 .md 文件、粘贴的 Markdown、GitHub 内容、Gist、原始 URL、内置示例文档，或把支持的 DOCX、PPTX、电子表格、HTML、数据文件和文本型 PDF 转成 Markdown。"
+            question: "如何在线预览 README 文件？",
+            answer: "打开本地 README.md、粘贴 Markdown，或加载 GitHub、Gist 和原始 URL，即可在发布前检查标题、表格、代码、链接、Mermaid 图表和数学公式。"
           },
           {
-            question: "它只是查看器，还是也能编辑 Markdown？",
-            answer: "工作区提供源码面板和实时预览，所以你可以一边编辑原始 Markdown，一边检查渲染效果。"
+            question: "不安装应用也能在线查看 Markdown 吗？",
+            answer: "可以。浏览器工作区可直接打开粘贴内容、本地 .md 文件和支持的 URL；安装 PWA 只是可选项。"
           },
           {
-            question: "哪些长文档最适合使用？",
-            answer: "README 文件、API 文档、更新日志、规格说明、AI 生成报告、课堂笔记、转换后的 Office 文档，以及包含代码、表格、图表或数学公式的文档。"
+            question: "这个 Markdown 查看器支持 Mermaid 图表吗？",
+            answer: "支持。Mermaid 代码围栏会渲染成图表，也支持 GitHub Flavored Markdown、语法高亮代码、表格和 KaTeX 数学公式。"
+          },
+          {
+            question: "可以一边编辑 Markdown 一边预览吗？",
+            answer: "可以。分栏工作区可并排编辑源码和检查渲染结果，也可以切换到专注编辑或预览模式。"
+          },
+          {
+            question: "可以打开哪些 Markdown 来源？",
+            answer: "支持本地 .md、.markdown、.mdx 和文本文件、粘贴内容、桌面浏览器中的本地文件夹、GitHub、Gist、原始 URL，以及转换后的文档。"
+          },
+          {
+            question: "Markdownviewer 会上传我的本地 Markdown 吗？",
+            answer: "本地文件、粘贴内容和文件夹编辑默认留在浏览器中；只有在你主动使用文档转换或创建存储型分享链接时，才会调用服务端功能。"
           }
         ]
       },

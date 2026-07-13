@@ -89,11 +89,13 @@ describe("landing hero layout styles", () => {
     expect(supportPillRule).toContain("font-size: clamp(0.68rem, 0.78vw, 0.78rem);");
   });
 
-  it("uses varied landing section layouts instead of repeated equal card rows", () => {
+  it("uses balanced landing grids and keeps workflow calls to action inside their cards", () => {
     const sectionHeadRule = getRule(".section-head");
     const featureGridRule = getRule(".feature-grid");
     const updateGridRule = getRule(".update-grid");
     const intentGridRule = getRule(".intent-grid");
+    const jobsGridRule = getRule(".intent-grid--jobs");
+    const directoryGridRule = getRule(".intent-grid--directory");
 
     expect(sectionHeadRule).toContain("display: grid;");
     expect(featureGridRule).toContain("grid-template-columns: repeat(6, minmax(0, 1fr));");
@@ -105,8 +107,17 @@ describe("landing hero layout styles", () => {
     expect(css).toContain("object-fit: cover;");
     expect(updateGridRule).toContain("grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);");
     expect(css).toContain(".update-card--lead {");
-    expect(intentGridRule).toContain("grid-template-columns: repeat(5, minmax(210px, 1fr));");
-    expect(intentGridRule).toContain("scroll-snap-type: x proximity;");
+    expect(intentGridRule).toContain("grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));");
+    expect(intentGridRule).not.toContain("overflow-x: auto;");
+    expect(jobsGridRule).toContain("grid-template-columns: repeat(3, minmax(0, 1fr));");
+    expect(directoryGridRule).toContain("grid-template-columns: repeat(12, minmax(0, 1fr));");
+    expect(css).toContain(".intent-grid--directory .intent-card:nth-child(n + 5) {");
+    expect(css).toContain("grid-column: span 4;");
+    expect(css).toContain(".intent-card .button-secondary {");
+    expect(css).toContain("white-space: normal;");
+    expect(css).toContain("overflow-wrap: anywhere;");
+    expect(css).toContain(".faq-card::before {");
+    expect(css).toContain('content: "Q" counter(faq-card);');
   });
 
   it("styles the landing preview scrollbar as a dark control without arrow buttons", () => {
