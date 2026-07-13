@@ -7,6 +7,8 @@ describe("changelog page", () => {
     render(<ChangelogPage />);
 
     expect(screen.getByRole("heading", { level: 1, name: /markdownviewer changelog/i })).toBeInTheDocument();
+    expect(screen.getByText("26.713")).toBeInTheDocument();
+    expect(screen.getByText(/task-first landing and anchored workspace navigation/i)).toBeInTheDocument();
     expect(screen.getByText("26.705")).toBeInTheDocument();
     expect(screen.getByText(/bolder workspace reader templates/i)).toBeInTheDocument();
     expect(screen.getByText("26.619")).toBeInTheDocument();
@@ -30,6 +32,8 @@ describe("changelog page", () => {
     render(<ChineseChangelogPage />);
 
     expect(screen.getByRole("heading", { level: 1, name: /markdownviewer 更新日志/i })).toBeInTheDocument();
+    expect(screen.getByText("26.713")).toBeInTheDocument();
+    expect(screen.getByText(/任务优先的首页与稳定的 workspace 导航/i)).toBeInTheDocument();
     expect(screen.getByText("26.705")).toBeInTheDocument();
     expect(screen.getByText(/更大胆的 workspace 阅读模板/i)).toBeInTheDocument();
     expect(screen.getByText("26.619")).toBeInTheDocument();

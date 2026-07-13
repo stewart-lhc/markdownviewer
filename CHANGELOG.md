@@ -2,6 +2,25 @@
 
 All notable changes to this project are documented in this file.
 
+## 26.713 - 2026-07-13
+
+### Added
+
+- Added a task-first landing flow for previewing, converting, and sharing Markdown, with direct file, folder, paste, GitHub/Gist, raw URL, share, and export entry paths.
+- Added a six-question FAQ covering README preview, online Markdown viewing, Mermaid support, live editing, supported sources, and local-file privacy, with matching FAQ structured data.
+- Added privacy-safe product funnel events, stronger workspace session restoration, and a complete store-submission asset and policy package.
+
+### Changed
+
+- Rebalanced the focused Markdown directory into a responsive four-card first row and three-card second row.
+- Tightened workspace and PWA behavior around importing, session continuity, mobile installation, sharing, and performance.
+
+### Fixed
+
+- Fixed landing workflow actions that could overflow their cards at desktop widths.
+- Fixed uneven landing-card geometry and expanded the FAQ beyond the previous three-item block.
+- Fixed the collapsed tabs-sidebar button so it stays at the workspace upper-left edge in split, editor, and preview modes.
+
 ## 26.709 - 2026-07-09
 
 ### Added

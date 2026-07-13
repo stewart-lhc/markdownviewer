@@ -15,6 +15,34 @@ export type ProductUpdate = {
 
 export const productUpdates: ProductUpdate[] = [
   {
+    version: "26.713",
+    date: "2026-07-13",
+    en: {
+      title: "Task-first landing and anchored workspace navigation",
+      summary:
+        "Markdownviewer now leads with the job users need to finish, keeps workspace navigation anchored at the upper-left edge, and gives README, online viewer, Mermaid, editing, source, and privacy questions clearer answers.",
+      highlights: [
+        "Reframed the landing page around preview, conversion, and sharing workflows with direct import paths and clearer local-first guidance.",
+        "Balanced the focused Markdown directory into a responsive 4 + 3 layout and expanded the FAQ with synchronized structured data.",
+        "Kept the collapsed tabs-sidebar toggle at the workspace upper-left edge in split, editor, and preview modes.",
+        "Added privacy-safe product funnel events, stronger workspace session handling, and a complete store-submission asset and policy package.",
+        "Added regression coverage for landing layout, FAQ content, workspace navigation placement, PWA behavior, analytics, and session restoration."
+      ]
+    },
+    "zh-CN": {
+      title: "任务优先的首页与稳定的 workspace 导航",
+      summary:
+        "Markdownviewer 现在优先呈现用户要完成的任务，将 workspace 导航稳定锚定在页面左上角，并更直接地回答 README、在线预览、Mermaid、编辑、来源与隐私问题。",
+      highlights: [
+        "首页按预览、转换和分享三类任务重新组织，补充直接导入路径与更清晰的 local-first 说明。",
+        "将 Markdown 专题目录调整为响应式 4 + 3 布局，并扩充 FAQ，同时同步结构化数据。",
+        "侧栏折叠后，tabs sidebar 按钮在 split、editor 和 preview 模式中始终保持在 workspace 左上角。",
+        "新增隐私安全的产品漏斗事件、更可靠的 workspace session 恢复，以及完整的应用商店提交资产与政策材料。",
+        "补充首页布局、FAQ、workspace 导航位置、PWA 行为、analytics 和 session 恢复的回归测试。"
+      ]
+    }
+  },
+  {
     version: "26.709",
     date: "2026-07-09",
     en: {
