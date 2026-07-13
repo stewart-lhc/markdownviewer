@@ -46,7 +46,12 @@ function takeFirst(value: string | string[] | undefined) {
 export async function WorkspacePageContent({ locale, searchParams }: WorkspacePageContentProps) {
   const resolvedParams = await searchParams;
   const initialDocument = await resolveInitialWorkspaceDocument(resolvedParams, undefined, locale);
-  const hasExplicitDocument = Boolean(takeFirst(resolvedParams.share) || takeFirst(resolvedParams.source));
+  const hasExplicitDocument = Boolean(
+    takeFirst(resolvedParams.share) ||
+      takeFirst(resolvedParams.source) ||
+      takeFirst(resolvedParams.sample) ||
+      takeFirst(resolvedParams.intent)
+  );
 
   return (
     <main lang={locale}>

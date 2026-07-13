@@ -18,6 +18,7 @@ import {
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MutableRefObject,
+  type ReactNode,
   type RefObject,
   useEffect,
   useLayoutEffect,
@@ -35,6 +36,8 @@ export type EditorPresentationMode = "rich" | "raw";
 
 type SourcePanelProps = {
   editorPresentationMode: EditorPresentationMode;
+  headerEnd?: ReactNode;
+  headerStart?: ReactNode;
   editorRef?: RefObject<HTMLElement | null>;
   markdown: string;
   messages: WorkspaceMessages["editor"];
@@ -128,6 +131,8 @@ function normalizeStackeditContent(markdown: string) {
 
 export function SourcePanel({
   editorPresentationMode,
+  headerEnd,
+  headerStart,
   editorRef,
   markdown,
   messages,
@@ -607,6 +612,7 @@ export function SourcePanel({
       data-testid="source-panel"
     >
       <div className="workspace-pane-header workspace-pane-header--editor">
+        {headerStart ? <div className="workspace-pane-header-leading">{headerStart}</div> : null}
         <div className="source-pane-controls">
           <div
             className="workspace-editor-toolbar"
@@ -694,6 +700,7 @@ export function SourcePanel({
             </button>
           </div>
         </div>
+        {headerEnd ? <div className="workspace-pane-header-trailing">{headerEnd}</div> : null}
       </div>
       <div className="workspace-editor-shell" data-editor-view={editorPresentationMode}>
         {editorPresentationMode === "rich" ? (

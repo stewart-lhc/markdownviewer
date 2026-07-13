@@ -68,6 +68,23 @@ const extensionDomMutationGuardScript = `
   } catch (error) {}
 })();
 `;
+const pwaServiceWorkerRegistrationScript = `
+(function () {
+  try {
+    if (!("serviceWorker" in navigator) || !window.isSecureContext) {
+      return;
+    }
+
+    var host = window.location.hostname;
+
+    if (host === "localhost" || host === "127.0.0.1" || host === "::1") {
+      return;
+    }
+
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function () {});
+  } catch (error) {}
+})();
+`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -139,6 +156,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: extensionDomMutationGuardScript }} />
+        <script dangerouslySetInnerHTML={{ __html: pwaServiceWorkerRegistrationScript }} />
         <script dangerouslySetInnerHTML={{ __html: siteThemeInitScript }} />
         <GoogleAnalytics measurementId={gaMeasurementId} />
       </head>

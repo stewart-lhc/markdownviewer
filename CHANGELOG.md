@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented in this file.
 
+## 26.709 - 2026-07-09
+
+### Added
+
+- Added PWABuilder-ready manifest screenshots for desktop and mobile workspace surfaces.
+- Added manifest shortcuts for the workspace, README workflow page, and Markdown feature page.
+- Added a PWA Share Target route that opens shared URLs, text, and Markdown files in the workspace.
+- Added a `web+markdownviewer:` protocol handler that resolves into the existing workspace source import flow.
+- Added orientation, language, text direction, related-application preference, Edge side panel, note-taking, and display override manifest metadata.
+- Added focused tests for the richer manifest, Share Target route, and protocol-handler source parsing.
+
+### Changed
+
+- Moved production service worker registration into an early inline HTML script so PWABuilder and browser scanners can detect it reliably.
+- Bumped the service worker cache name for the updated app shell.
+
 ## 26.705 - 2026-07-05
 
 ### Added

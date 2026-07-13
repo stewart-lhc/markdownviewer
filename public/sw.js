@@ -1,4 +1,4 @@
-const cacheName = "markdownviewer-pwa-v3";
+const cacheName = "markdownviewer-pwa-v4";
 const appShellUrls = [
   "/",
   "/workspace",

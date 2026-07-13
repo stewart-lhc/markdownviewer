@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import HomePage from "@/app/page";
 import ChineseHomePage from "@/app/zh-CN/page";
 
@@ -10,7 +10,7 @@ describe("homepage", () => {
     expect(screen.getByRole("button", { name: /^file$/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /open sample/i })).toHaveAttribute(
       "href",
-      "/workspace?sample=starter"
+      "/workspace?sample=starter&entry=home"
     );
     expect(screen.getByLabelText(/markdown source url/i)).toHaveAttribute("name", "source");
     expect(screen.getByRole("button", { name: /^open$/i })).toBeInTheDocument();
@@ -24,9 +24,19 @@ describe("homepage", () => {
     expect(container.querySelector(".topbar-actions .github-mark")).not.toBeNull();
     expect(container.querySelector(".topbar-actions > .ghost-link.ghost-link--primary")).not.toBeNull();
     expect(container.querySelector(".topbar-actions > .ghost-link.ghost-link--primary + .topbar-breadcrumbs")).not.toBeNull();
-    expect(screen.getByRole("heading", { level: 2, name: /recent features/i })).toBeInTheDocument();
-    expect(screen.getByText("26.705")).toBeInTheDocument();
-    expect(screen.getAllByText(/bolder workspace reader templates/i).length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { level: 2, name: /preview, convert, or share/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /preview and check markdown/i })).toHaveAttribute(
+      "href",
+      "/workspace?intent=preview&entry=home"
+    );
+    expect(screen.getByRole("link", { name: /convert a document/i })).toHaveAttribute(
+      "href",
+      "/workspace?intent=convert&entry=home"
+    );
+    expect(screen.getByRole("link", { name: /create a readable share/i })).toHaveAttribute(
+      "href",
+      "/workspace?intent=share&entry=home"
+    );
     expect(container.querySelector(".workflow-link-bar")).not.toBeInTheDocument();
     expect(container.querySelector(".site-footer__workflows")).toBeInTheDocument();
     expect(within(container.querySelector(".site-footer__workflows") as HTMLElement).getByRole("link", { name: /readme viewer online/i })).toHaveAttribute(
@@ -40,19 +50,7 @@ describe("homepage", () => {
     expect(container.querySelector(".hero-preview .code-frame")).toBeInTheDocument();
     expect(container.querySelector(".hero-preview .mermaid-compact")).toBeInTheDocument();
 
-    const featureScreenshots = Array.from(container.querySelectorAll(".feature-card__media img"));
-    expect(featureScreenshots).toHaveLength(8);
-    expect(featureScreenshots.every((image) => image.getAttribute("loading") === "eager")).toBe(true);
-    expect(featureScreenshots.map((image) => image.getAttribute("src"))).toEqual([
-      "/feature-screenshots/live-preview.webp",
-      "/feature-screenshots/folder-workspace.webp",
-      "/feature-screenshots/pwa-file-open.webp",
-      "/feature-screenshots/persistent-tabs.webp",
-      "/feature-screenshots/document-conversion.webp",
-      "/feature-screenshots/technical-rendering.webp",
-      "/feature-screenshots/share-export.webp",
-      "/feature-screenshots/readme-ai-workspace.webp"
-    ]);
+    expect(container.querySelector(".feature-grid")).not.toBeInTheDocument();
   });
 
   it("renders a formal site footer with company and legal links", () => {
@@ -94,7 +92,44 @@ describe("homepage", () => {
     expect(screen.getAllByRole("link", { name: /定价/i }).some((link) => link.getAttribute("href") === "/zh-CN/pricing")).toBe(true);
     expect(screen.getAllByRole("group", { name: /颜色模式/i }).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: /^打开$/i })).toBeInTheDocument();
-    expect(screen.getByText("26.705")).toBeInTheDocument();
-    expect(screen.getByText(/更大胆的 workspace 阅读模板/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: /预览、转换或分享/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /预览并检查 markdown/i })).toHaveAttribute(
+      "href",
+      "/zh-CN/workspace?intent=preview&entry=home"
+    );
+    expect(screen.getByRole("link", { name: /创建可读分享/i })).toHaveAttribute(
+      "href",
+      "/zh-CN/workspace?intent=share&entry=home"
+    );
+  });
+
+  it("records the homepage funnel without document content or file names", async () => {
+    const dataLayer: unknown[] = [];
+
+    Object.defineProperty(window, "dataLayer", {
+      configurable: true,
+      value: dataLayer,
+      writable: true
+    });
+
+    render(<HomePage />);
+
+    await waitFor(() => {
+      expect(dataLayer).toContainEqual({
+        event: "landing_view",
+        locale: "en",
+        page: "home"
+      });
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /^file$/i }));
+
+    expect(dataLayer).toContainEqual({
+      event: "source_selected",
+      locale: "en",
+      source_kind: "file-import",
+      surface: "home"
+    });
+    expect(JSON.stringify(dataLayer)).not.toMatch(/document_title|source_input|share_id/);
   });
 });

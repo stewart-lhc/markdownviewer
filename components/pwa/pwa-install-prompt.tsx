@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Download, Share2, X } from "lucide-react";
 import styles from "./pwa-install-prompt.module.css";
+import { getSuccessfulJobCount, trackProductEvent } from "@/lib/analytics/product-events";
 import { defaultLocale, type Locale } from "@/lib/i18n/locales";
 
 type BeforeInstallPromptEvent = Event & {
@@ -14,6 +15,10 @@ const dismissedStorageKey = "markdownviewer.pwa.installPrompt.dismissed.v1";
 
 function getLocaleFromPathname(pathname: string): Locale {
   return pathname.startsWith("/zh-CN") ? "zh-CN" : defaultLocale;
+}
+
+function isWorkspacePathname(pathname: string) {
+  return pathname === "/workspace" || pathname === "/zh-CN/workspace";
 }
 
 function isStandaloneDisplay() {
@@ -48,21 +53,33 @@ export function PwaInstallPrompt() {
     }
 
     function syncVisibility() {
-      const shouldShow = isMobileViewport() && !isStandaloneDisplay() && !dismissed();
+      const pathname = window.location.pathname;
+      const shouldShow =
+        isMobileViewport() &&
+        !isStandaloneDisplay() &&
+        !dismissed() &&
+        !isWorkspacePathname(pathname) &&
+        getSuccessfulJobCount() >= 2;
       setVisible(shouldShow);
       setIos(isIosDevice());
-      setLocale(getLocaleFromPathname(window.location.pathname));
+      setLocale(getLocaleFromPathname(pathname));
       setSecureContext(window.isSecureContext !== false);
     }
 
     function handleBeforeInstallPrompt(event: Event) {
       event.preventDefault();
       setDeferredPrompt(event as BeforeInstallPromptEvent);
+      trackProductEvent("pwa_install_prompt_available", {
+        locale: getLocaleFromPathname(window.location.pathname)
+      });
       syncVisibility();
     }
 
     function handleInstalled() {
       window.localStorage.setItem(dismissedStorageKey, "true");
+      trackProductEvent("pwa_installed", {
+        locale: getLocaleFromPathname(window.location.pathname)
+      });
       setVisible(false);
       setDeferredPrompt(null);
     }
@@ -86,23 +103,35 @@ export function PwaInstallPrompt() {
 
   function dismissPrompt() {
     window.localStorage.setItem(dismissedStorageKey, "true");
+    trackProductEvent("pwa_install_prompt_dismissed", { locale });
     setVisible(false);
   }
 
   async function handleInstallClick() {
     if (!secureContext) {
+      trackProductEvent("pwa_install_live_site_opened", { locale });
       window.location.assign("https://markdownviewer.run/");
       return;
     }
 
     if (!deferredPrompt) {
+      trackProductEvent("pwa_install_instructions_opened", { locale });
       setInstructionsOpen(true);
       return;
     }
 
+    trackProductEvent("pwa_install_started", { locale });
     await deferredPrompt.prompt();
     const choice = await deferredPrompt.userChoice.catch(() => undefined);
     setDeferredPrompt(null);
+
+    if (choice) {
+      trackProductEvent("pwa_install_choice", {
+        locale,
+        outcome: choice.outcome,
+        platform: choice.platform
+      });
+    }
 
     if (!choice || choice.outcome === "accepted" || choice.outcome === "dismissed") {
       window.localStorage.setItem(dismissedStorageKey, "true");

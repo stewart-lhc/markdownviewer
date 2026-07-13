@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, vi } from "vitest";
 import { MarkdownRenderer } from "@/components/markdown/markdown-renderer";
@@ -32,7 +32,9 @@ Inline math $a^2 + b^2 = c^2$
 `;
 
 afterEach(() => {
+  cleanup();
   document.head.querySelector('link[data-markdownviewer-katex="true"]')?.remove();
+  delete document.documentElement.dataset.theme;
   mermaidMock.initialize.mockReset();
   mermaidMock.render.mockReset();
 });
@@ -110,8 +112,20 @@ describe("MarkdownRenderer", () => {
       expect(screen.getByText(/rendered/i)).toBeInTheDocument();
       expect(screen.getByTestId("rendered-mermaid")).toBeInTheDocument();
     });
+    expect(screen.getByTestId("rendered-mermaid")).toHaveAttribute("height", "40");
+    expect(screen.getByTestId("rendered-mermaid")).toHaveAttribute("preserveAspectRatio", "xMidYMid meet");
+    expect(screen.getByTestId("rendered-mermaid")).toHaveAttribute("width", "100");
+    expect(screen.getByRole("button", { name: /zoom in mermaid diagram/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /zoom out mermaid diagram/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /fit mermaid diagram/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /open large mermaid viewer/i })).toBeInTheDocument();
     expect(mermaidMock.initialize).toHaveBeenCalledWith(
       expect.objectContaining({
+        darkMode: false,
+        flowchart: expect.objectContaining({
+          htmlLabels: false,
+          useMaxWidth: false
+        }),
         securityLevel: "strict",
         startOnLoad: false,
         theme: "neutral"
@@ -123,7 +137,37 @@ describe("MarkdownRenderer", () => {
       expect.any(Function),
       expect.any(HTMLElement)
     );
-    expect(bindFunctions).toHaveBeenCalledWith(container.querySelector(".mermaid-svg"));
+    expect(bindFunctions).toHaveBeenCalledWith(container.querySelector(".mermaid-svg-inner"));
+
+    await user.click(screen.getByRole("button", { name: /open large mermaid viewer/i }));
+
+    expect(screen.getByRole("dialog", { name: /large mermaid viewer/i })).toBeInTheDocument();
+  });
+
+  it("renders mermaid diagrams with the dark Mermaid theme in dark workspace templates", async () => {
+    const user = userEvent.setup();
+
+    document.documentElement.dataset.theme = "terminal";
+    mermaidMock.render.mockImplementation((_id, _chart, callback) => {
+      callback('<svg data-testid="dark-mermaid" viewBox="0 0 120 50"><text>Dark flow</text></svg>');
+      return undefined;
+    });
+
+    render(
+      <MarkdownRenderer markdown={"```mermaid\ngraph TD\n  DarkStart[Dark start] --> DarkEnd[Dark end]\n```"} />
+    );
+
+    await user.click(screen.getByRole("button", { name: /^render$/i }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("dark-mermaid")).toBeInTheDocument();
+    });
+    expect(mermaidMock.initialize).toHaveBeenCalledWith(
+      expect.objectContaining({
+        darkMode: true,
+        theme: "dark"
+      })
+    );
   });
 
   it("keeps a rendered mermaid diagram available across preview remounts", async () => {

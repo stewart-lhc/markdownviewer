@@ -6,12 +6,18 @@
   "start_url": "/workspace",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
+  "lang": "en",
+  "dir": "ltr",
   "launch_handler": {
     "client_mode": ["focus-existing", "navigate-existing"]
   },
   "background_color": "#f6f1e9",
   "theme_color": "#181714",
   "categories": ["productivity", "utilities", "developer"],
+  "prefer_related_applications": false,
+  "related_applications": [],
   "icons": [
     {
       "src": "/markdownviewer-icon-192.png",
@@ -32,6 +38,63 @@
       "purpose": "any maskable"
     }
   ],
+  "screenshots": [
+    {
+      "src": "/feature-screenshots/live-preview.webp",
+      "sizes": "960x540",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Desktop Markdown live preview workspace"
+    },
+    {
+      "src": "/pwa-screenshots/workspace-mobile.png",
+      "sizes": "540x960",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Mobile Markdown preview workspace"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Open Markdown workspace",
+      "short_name": "Workspace",
+      "description": "Open the local Markdown preview workspace.",
+      "url": "/workspace",
+      "icons": [
+        {
+          "src": "/markdownviewer-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Review README files",
+      "short_name": "README",
+      "description": "Open the README viewer workflow page.",
+      "url": "/use-cases/readme-viewer",
+      "icons": [
+        {
+          "src": "/markdownviewer-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "See Markdown features",
+      "short_name": "Features",
+      "description": "Review supported Markdown, Mermaid, math, and export features.",
+      "url": "/features",
+      "icons": [
+        {
+          "src": "/markdownviewer-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
   "file_handlers": [
     {
       "action": "/workspace?launch=file",
@@ -41,5 +104,33 @@
         "text/plain": [".md", ".markdown", ".txt"]
       }
     }
-  ]
+  ],
+  "protocol_handlers": [
+    {
+      "protocol": "web+markdownviewer",
+      "url": "/workspace?source=%s"
+    }
+  ],
+  "share_target": {
+    "action": "/api/share-target",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "files",
+          "accept": ["text/markdown", "text/x-markdown", "text/plain", ".md", ".markdown", ".mdx", ".txt"]
+        }
+      ]
+    }
+  },
+  "edge_side_panel": {
+    "preferred_width": 460
+  },
+  "note_taking": {
+    "new_note_url": "/workspace"
+  }
 }

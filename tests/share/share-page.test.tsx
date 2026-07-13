@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import SharePage from "@/app/share/[id]/page";
 import ChineseSharePage from "@/app/zh-CN/share/[id]/page";
+import { buildShareMetadata } from "@/components/share/share-page-content";
 import { encodeMarkdownShare } from "@/lib/share/share-codec";
 
 describe("share page", () => {
@@ -64,8 +65,8 @@ describe("share page", () => {
     await waitFor(() => {
       expect(dataLayer).toContainEqual({
         event: "share_reader_opened",
-        document_title: "Markdown Feature Atlas",
-        share_id: "starter-doc"
+        locale: "en",
+        source: "share_reader"
       });
     });
 
@@ -73,7 +74,7 @@ describe("share page", () => {
     fireEvent.keyDown(window, { key: "e", code: "KeyE" });
     expect(dataLayer).not.toContainEqual({
       event: "share_reader_edit_copy_clicked",
-      share_id: "starter-doc",
+      locale: "en",
       source: "share_reader"
     });
 
@@ -99,7 +100,7 @@ describe("share page", () => {
 
     expect(dataLayer).toContainEqual({
       event: "share_reader_edit_copy_clicked",
-      share_id: "starter-doc",
+      locale: "en",
       source: "share_reader"
     });
 
@@ -133,6 +134,25 @@ describe("share page", () => {
       "href",
       "/zh-CN/workspace?share=starter-doc&shareAction=template"
     );
+  });
+
+  it("keeps every anonymous share page out of search indexes", async () => {
+    const metadata = await buildShareMetadata({
+      locale: "en",
+      params: Promise.resolve({ id: "starter-doc" })
+    });
+
+    expect(metadata.robots).toMatchObject({
+      index: false,
+      follow: false,
+      googleBot: {
+        index: false,
+        follow: false,
+        noarchive: true,
+        noimageindex: true,
+        nosnippet: true
+      }
+    });
   });
 
   it("renders a generated share link document instead of treating it as a fake id", async () => {

@@ -23,16 +23,17 @@ export async function buildShareMetadata({ locale, params }: SharePageContentPro
     alternates: {
       canonical: path
     },
-    robots:
-      document?.source === "stored"
-        ? {
-            index: true,
-            follow: true
-          }
-        : {
-            index: false,
-            follow: false
-          }
+    robots: {
+      index: false,
+      follow: false,
+      googleBot: {
+        index: false,
+        follow: false,
+        noarchive: true,
+        noimageindex: true,
+        nosnippet: true
+      }
+    }
   };
 }
 

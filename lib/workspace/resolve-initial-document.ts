@@ -14,8 +14,59 @@ type ResolvedWorkspaceDocument = {
 
 type ShareWorkspaceAction = "open" | "copy" | "template";
 
+const focusedSamples: Record<string, string> = {
+  math: `# Markdown Math Preview
+
+Use this document to check formulas alongside technical explanations.
+
+Inline math stays readable: $E = mc^2$.
+
+## Display equation
+
+$$
+\\int_0^1 x^2\\,dx = \\frac{1}{3}
+$$
+
+Edit the source, confirm the rendered notation, then export or share the finished document.
+`,
+  mermaid: `# Mermaid Markdown Preview
+
+Review a diagram in the context of the document that explains it.
+
+\`\`\`mermaid
+flowchart LR
+  Source[Markdown source] --> Review[Rendered review]
+  Review --> Deliver[Share or export]
+\`\`\`
+
+Edit the diagram source and confirm the surrounding explanation still reads clearly.
+`
+};
+
+const focusedIntents = new Set(["ai", "convert", "preview", "share"]);
+
 function takeFirst(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
+}
+
+function resolveProtocolSource(value: string | undefined) {
+  if (!value) {
+    return undefined;
+  }
+
+  const protocol = "web+markdownviewer:";
+
+  if (!value.toLowerCase().startsWith(protocol)) {
+    return value;
+  }
+
+  const payload = value.slice(protocol.length);
+
+  try {
+    return decodeURIComponent(payload);
+  } catch {
+    return payload;
+  }
 }
 
 function resolveShareWorkspaceAction(value: string | undefined): ShareWorkspaceAction {
@@ -42,7 +93,9 @@ export async function resolveInitialWorkspaceDocument(
   const messages = getMessages(locale).workspace;
   const shareValue = takeFirst(searchParams.share);
   const shareAction = resolveShareWorkspaceAction(takeFirst(searchParams.shareAction));
-  const sourceValue = takeFirst(searchParams.source);
+  const sourceValue = resolveProtocolSource(takeFirst(searchParams.source));
+  const sampleValue = takeFirst(searchParams.sample);
+  const intentValue = takeFirst(searchParams.intent);
 
   if (shareValue) {
     const sharedDocument = await getSharedDocument(shareValue);
@@ -77,6 +130,20 @@ export async function resolveInitialWorkspaceDocument(
         statusMessage: error instanceof Error ? error.message : messages.status.loadFailed
       };
     }
+  }
+
+  if (sampleValue && focusedSamples[sampleValue]) {
+    return {
+      markdown: focusedSamples[sampleValue],
+      sourceInput: ""
+    };
+  }
+
+  if (intentValue && focusedIntents.has(intentValue)) {
+    return {
+      markdown: "",
+      sourceInput: ""
+    };
   }
 
   return {

@@ -4,12 +4,31 @@ import { describe, expect, it } from "vitest";
 const css = readFileSync("D:/GitHub/markdownviewer/app/globals.css", "utf8");
 
 describe("mermaid diagram styles", () => {
-  it("keeps rendered diagrams responsive without forcing them to fill the card", () => {
+  it("renders Mermaid SVGs inside a zoomable viewer instead of clipping them to card width", () => {
     const svgRuleMatch = css.match(/\.mermaid-svg svg \{([\s\S]*?)\}/);
 
     expect(svgRuleMatch).not.toBeNull();
-    expect(svgRuleMatch?.[1]).toContain("max-width: 100%;");
+    expect(css).toContain(".mermaid-viewer-controls {");
+    expect(css).toContain(".mermaid-svg-inner {");
+    expect(css).toContain(".mermaid-lightbox {");
+    expect(svgRuleMatch?.[1]).toContain("overflow: visible;");
+    expect(svgRuleMatch?.[1]).toContain("max-width: none;");
+    expect(svgRuleMatch?.[1]).toContain("height: 100%;");
     expect(svgRuleMatch?.[1]).not.toContain("min-width: 100%;");
+  });
+
+  it("keeps wheel zoom inside the Mermaid viewer instead of scrolling the reader", () => {
+    const surfaceRuleMatch = css.match(/\.mermaid-svg \{([\s\S]*?)\}/);
+
+    expect(surfaceRuleMatch).not.toBeNull();
+    expect(surfaceRuleMatch?.[1]).toContain("overscroll-behavior: contain;");
+    expect(surfaceRuleMatch?.[1]).toContain("touch-action: none;");
+  });
+
+  it("gives Mermaid diagrams a dedicated dark viewer surface", () => {
+    expect(css).toContain('html[data-theme="terminal"]');
+    expect(css).toContain("--mermaid-viewer-bg: #101217;");
+    expect(css).toContain("--mermaid-viewer-panel: rgba(19, 22, 29, 0.86);");
   });
 
   it("keeps rendered diagrams out of scroll virtualization to avoid repaint flashing", () => {

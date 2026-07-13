@@ -15,6 +15,32 @@ export type ProductUpdate = {
 
 export const productUpdates: ProductUpdate[] = [
   {
+    version: "26.709",
+    date: "2026-07-09",
+    en: {
+      title: "PWABuilder-ready install and sharing metadata",
+      summary:
+        "Markdownviewer now exposes a richer PWA package surface with early service worker registration, install screenshots, workspace shortcuts, Share Target handling, and fuller manifest metadata for PWABuilder validation.",
+      highlights: [
+        "Moved production service worker registration into the initial HTML so PWA scanners can detect the active worker reliably.",
+        "Added desktop and mobile manifest screenshots, orientation, language, direction, display override, related-application preference, Edge side panel, and note-taking metadata.",
+        "Added app shortcuts for the workspace, README workflow, and Markdown feature page.",
+        "Added a Share Target route for shared URLs, text, and Markdown files, plus a web+markdownviewer protocol handler that flows into existing workspace imports."
+      ]
+    },
+    "zh-CN": {
+      title: "面向 PWABuilder 的安装和分享元数据",
+      summary:
+        "Markdownviewer 扩展了 PWA 打包表面：更早注册 service worker，补齐安装截图、workspace 快捷入口、Share Target 和更完整的 manifest 元数据，用于通过 PWABuilder 校验。",
+      highlights: [
+        "将生产环境 service worker 注册提前到首屏 HTML，让 PWA 扫描器可以稳定识别已激活的 worker。",
+        "新增桌面和移动端 manifest 截图，并补齐 orientation、lang、dir、display_override、related application preference、Edge side panel 和 note-taking 元数据。",
+        "新增 workspace、README workflow 和 Markdown feature page 的应用快捷入口。",
+        "新增 Share Target 路由，支持从系统分享 URL、文本和 Markdown 文件，同时加入 web+markdownviewer protocol handler 并复用现有 workspace 导入流程。"
+      ]
+    }
+  },
+  {
     version: "26.705",
     date: "2026-07-05",
     en: {

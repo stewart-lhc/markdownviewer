@@ -1,11 +1,13 @@
 import type { MetadataRoute } from "next";
+import { productUpdates } from "@/lib/product-updates";
 import { seoLandingPages } from "@/lib/seo/landing-pages";
 import { siteInfoPages } from "@/lib/site-info-pages";
 
 const siteUrl = "https://markdownviewer.run";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date("2026-06-11");
+  const latestProductDate = productUpdates[0]?.date ?? "2026-06-11";
+  const lastModified = new Date(`${latestProductDate}T00:00:00.000Z`);
   const homeAlternates = {
     languages: {
       en: siteUrl,

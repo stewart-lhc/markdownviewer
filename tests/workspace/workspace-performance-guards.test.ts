@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const source = readFileSync("D:/GitHub/markdownviewer/components/workspace/workspace-shell.tsx", "utf8");
+const source = readFileSync("D:/GitHub/markdownviewer/components/workspace/workspace-shell.tsx", "utf8").replace(
+  /\r\n?/g,
+  "\n"
+);
 
 describe("workspace performance guards", () => {
   it("keeps preview rendering on deferred markdown", () => {

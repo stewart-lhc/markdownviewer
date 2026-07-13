@@ -91,6 +91,21 @@ type SeoLandingPageContentProps = {
   slug: SeoLandingSlug;
 };
 
+function getFocusedWorkspaceHref(slug: string) {
+  switch (slug) {
+    case "markdown-math-preview":
+      return "/workspace?sample=math&entry=markdown-math-preview";
+    case "mermaid-markdown-viewer":
+      return "/workspace?sample=mermaid&entry=mermaid-markdown-viewer";
+    case "ai-markdown-viewer":
+      return "/workspace?intent=ai&entry=ai-markdown-viewer";
+    case "document-to-markdown-converter":
+      return "/workspace?intent=convert&entry=document-to-markdown-converter";
+    default:
+      return `/workspace?intent=preview&entry=${slug}`;
+  }
+}
+
 export function SeoLandingPageContent({ slug }: SeoLandingPageContentProps) {
   const page = getSeoLandingPage(slug);
   const t = getMessages("en");
@@ -118,10 +133,10 @@ export function SeoLandingPageContent({ slug }: SeoLandingPageContentProps) {
           <h1>{page.h1}</h1>
           <p>{page.intro}</p>
           <div className="hero-actions">
-            <a className="button-primary" href="/workspace">
+            <a className="button-primary" href={getFocusedWorkspaceHref(page.slug)}>
               {page.ctaLabel}
             </a>
-            <a className="button-secondary" href="/workspace?sample=starter">
+            <a className="button-secondary" href={`/workspace?sample=starter&entry=${page.slug}`}>
               Open sample
             </a>
           </div>

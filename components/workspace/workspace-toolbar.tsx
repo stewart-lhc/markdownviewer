@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Clipboard, Columns2, Eye, FileUp, FolderOpen, Link, MoreHorizontal, Pencil, RefreshCw, Save, X } from "lucide-react";
+import { Clipboard, Columns2, Eye, FileUp, FolderOpen, Link, MoreHorizontal, Pencil, Save, X } from "lucide-react";
 import type { SourcePanelMode } from "@/components/workspace/source-panel";
 import type { WorkspaceMessages } from "@/lib/i18n/messages";
 import { convertedDocumentAccept, workspaceFileInputAccept } from "@/lib/workspace/convert-document";
@@ -15,11 +15,14 @@ import {
 
 type WorkspaceToolbarProps = {
   activeImportMode: SourcePanelMode;
+  className?: string;
   compact?: boolean;
   mode: "preview" | "split" | "editor";
   messages: WorkspaceMessages["toolbar"];
   shortcutPlatform?: ShortcutPlatform;
   showImportActions?: boolean;
+  showModeControls?: boolean;
+  showOverflowActions?: boolean;
   sourceValue: string;
   onActiveImportModeChange: (mode: SourcePanelMode) => void;
   onModeChange: (mode: "preview" | "split" | "editor") => void;
@@ -62,11 +65,14 @@ function getModeIcon(mode: WorkspaceToolbarProps["mode"]) {
 
 export function WorkspaceToolbar({
   activeImportMode,
+  className,
   compact = false,
   mode,
   messages,
   shortcutPlatform = "windows",
   showImportActions = true,
+  showModeControls = true,
+  showOverflowActions = true,
   sourceValue,
   onActiveImportModeChange,
   onPasteIntoEditor,
@@ -164,10 +170,12 @@ export function WorkspaceToolbar({
   }
 
   const visibleModes = compact ? modes.filter((entry) => entry !== "split") : modes;
+  const compactTargetMode: WorkspaceToolbarProps["mode"] = mode === "editor" ? "preview" : "editor";
+  const toolbarClassName = ["toolbar", className].filter(Boolean).join(" ");
 
   return (
-    <div className="toolbar" role="toolbar" aria-label={messages.label}>
-      {showImportActions ? (
+    <div className={toolbarClassName} role="toolbar" aria-label={messages.label}>
+      {showImportActions && compact ? (
       <div className="toolbar-compact-imports" ref={importMenuRef}>
         <button
           aria-expanded={importMenuOpen}
@@ -241,7 +249,7 @@ export function WorkspaceToolbar({
         ) : null}
       </div>
       ) : null}
-      {showImportActions ? (
+      {showImportActions && !compact ? (
       <div className="toolbar-cluster toolbar-cluster--imports" role="group" aria-label={messages.importOptions}>
         <button
           className="toolbar-button"
@@ -262,14 +270,6 @@ export function WorkspaceToolbar({
         >
           <FileUp aria-hidden="true" size={16} strokeWidth={2} />
           <span>{messages.file}</span>
-        </button>
-        <button
-          className="toolbar-button"
-          onClick={activateConvertFile}
-          type="button"
-        >
-          <RefreshCw aria-hidden="true" size={16} strokeWidth={2} />
-          <span>{messages.convertFile}</span>
         </button>
         <button
           className="toolbar-button"
@@ -324,43 +324,7 @@ export function WorkspaceToolbar({
           accept={convertedDocumentAccept}
         />
       </div>
-      ) : (
-        <>
-          <input
-            aria-label={messages.uploadLabel}
-            className="sr-only"
-            onChange={(event) => {
-              const file = event.currentTarget.files?.[0];
-
-              if (file) {
-                onActiveImportModeChange("file");
-                onFileImport(file);
-              }
-
-              event.currentTarget.value = "";
-            }}
-            ref={fileInputRef}
-            type="file"
-            accept={workspaceFileInputAccept}
-          />
-          <input
-            aria-label={messages.convertUploadLabel}
-            className="sr-only"
-            onChange={(event) => {
-              const file = event.currentTarget.files?.[0];
-
-              if (file) {
-                onConvertFile(file);
-              }
-
-              event.currentTarget.value = "";
-            }}
-            ref={convertFileInputRef}
-            type="file"
-            accept={convertedDocumentAccept}
-          />
-        </>
-      )}
+      ) : null}
       {showImportActions && activeImportMode === "url" && !compact ? (
         <div className="toolbar-url-row">
           <input
@@ -376,29 +340,43 @@ export function WorkspaceToolbar({
           </button>
         </div>
       ) : null}
-      <div className="toolbar-cluster toolbar-cluster--modes">
-        {visibleModes.map((entry) => (
+      {showModeControls ? (
+      <div className="toolbar-cluster toolbar-cluster--modes" data-compact={compact ? "true" : undefined}>
+        {compact ? (
           <button
-            className="toolbar-button"
+            aria-label={messages.modes[compactTargetMode]}
+            className="toolbar-button toolbar-mode-switch-button"
+            data-mode={mode === "editor" ? "editor" : "preview"}
+            onClick={() => onModeChange(compactTargetMode)}
+            title={getToolbarShortcutTitle(messages.modes[compactTargetMode], modeShortcutIds[compactTargetMode], shortcutPlatform)}
+            type="button"
+          >
+            <span aria-hidden="true" className="toolbar-mode-switch-icon toolbar-mode-switch-icon--preview">
+              <Eye size={18} strokeWidth={2} />
+            </span>
+            <span aria-hidden="true" className="toolbar-mode-switch-icon toolbar-mode-switch-icon--editor">
+              <Pencil size={18} strokeWidth={2} />
+            </span>
+            <span className="sr-only">{messages.modes[compactTargetMode]}</span>
+          </button>
+        ) : visibleModes.map((entry) => (
+          <button
+            aria-label={messages.modes[entry]}
+            className="toolbar-button toolbar-mode-button"
             data-active={entry === mode}
             key={entry}
             onClick={() => onModeChange(entry)}
             title={getToolbarShortcutTitle(messages.modes[entry], modeShortcutIds[entry], shortcutPlatform)}
             type="button"
           >
-            {compact ? (
-              <>
-                <span aria-hidden="true" className="toolbar-mode-icon">
-                  {getModeIcon(entry)}
-                </span>
-                <span className="sr-only">{messages.modes[entry]}</span>
-              </>
-            ) : (
-              messages.modes[entry]
-            )}
+            <span aria-hidden="true" className="toolbar-mode-icon">
+              {getModeIcon(entry)}
+            </span>
+            <span className="sr-only">{messages.modes[entry]}</span>
           </button>
         ))}
       </div>
+      ) : null}
       {compact && showImportActions ? (
         <div className="toolbar-mobile-quick-actions" role="group" aria-label={messages.importOptions}>
           <button aria-label={messages.paste} className="toolbar-button" onClick={activatePaste} title={getToolbarShortcutTitle(messages.paste, "paste-markdown", shortcutPlatform)} type="button">
@@ -415,6 +393,7 @@ export function WorkspaceToolbar({
           </button>
         </div>
       ) : null}
+      {showOverflowActions ? (
       <div className="toolbar-overflow" ref={menuRef}>
         <button
           aria-expanded={menuOpen}
@@ -424,14 +403,8 @@ export function WorkspaceToolbar({
           title={messages.more}
           type="button"
         >
-          {compact ? (
-            <>
-              <MoreHorizontal aria-hidden="true" size={19} strokeWidth={2} />
-              <span className="sr-only">{messages.more}</span>
-            </>
-          ) : (
-            messages.more
-          )}
+          <MoreHorizontal aria-hidden="true" size={18} strokeWidth={2.2} />
+          <span className="sr-only">{messages.more}</span>
         </button>
         {menuOpen ? (
           <>
@@ -500,6 +473,7 @@ export function WorkspaceToolbar({
           </>
         ) : null}
       </div>
+      ) : null}
       {compact && showImportActions && urlDialogOpen ? (
         <div className="toolbar-url-dialog-backdrop" role="presentation" onClick={() => setUrlDialogOpen(false)}>
           <div

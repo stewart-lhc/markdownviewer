@@ -1,7 +1,7 @@
 "use client";
 
 import { FileText, FolderOpen, Plus, RefreshCw, Search, X } from "lucide-react";
-import { type CSSProperties, useMemo } from "react";
+import { type CSSProperties, type ReactNode, useMemo } from "react";
 import type { WorkspaceMessages } from "@/lib/i18n/messages";
 import { getFolderPathDirectory, getFolderPathName } from "@/lib/workspace/folder-paths";
 import type { FolderFileEntry } from "@/lib/workspace/folder-scan";
@@ -9,6 +9,8 @@ import type { FolderFileEntry } from "@/lib/workspace/folder-scan";
 type FolderRailProps = {
   activePath?: string;
   files: FolderFileEntry[];
+  footerSlot?: ReactNode;
+  headerSlot?: ReactNode;
   messages: WorkspaceMessages["folder"];
   partial: boolean;
   rootName: string;
@@ -40,6 +42,8 @@ function compareFiles(a: FolderFileEntry, b: FolderFileEntry) {
 export function FolderRail({
   activePath,
   files,
+  footerSlot,
+  headerSlot,
   messages,
   partial,
   rootName,
@@ -68,6 +72,7 @@ export function FolderRail({
 
   return (
     <aside className="workspace-tabs-rail workspace-folder-rail" aria-label={messages.railLabel}>
+      {headerSlot}
       <div className="workspace-folder-rail-header">
         <div className="workspace-folder-title-row">
           <FolderOpen aria-hidden="true" size={17} strokeWidth={2} />
@@ -128,6 +133,7 @@ export function FolderRail({
           </button>
         ))}
       </div>
+      {footerSlot}
       {searchOpen ? (
         <div className="workspace-folder-search-backdrop" role="presentation" onClick={() => onSearchOpenChange(false)}>
           <div

@@ -166,10 +166,10 @@ export function ShareReader({
 
   useEffect(() => {
     trackProductEvent("share_reader_opened", {
-      document_title: documentTitle,
-      share_id: shareId
+      locale,
+      source: "share_reader"
     });
-  }, [documentTitle, shareId]);
+  }, [locale]);
 
   useEffect(() => {
     function handleShareReaderShortcut(event: KeyboardEvent) {
@@ -318,7 +318,7 @@ export function ShareReader({
 
   function trackShareReaderAction(eventName: string) {
     trackProductEvent(eventName, {
-      share_id: shareId,
+      locale,
       source: "share_reader"
     });
   }

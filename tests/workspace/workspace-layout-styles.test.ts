@@ -15,13 +15,27 @@ describe("workspace core canvas styles", () => {
   });
 
   it("locks the workspace into an app-like fixed-height shell with matched panes", () => {
+    const workspacePageStart = css.indexOf(".workspace-page {");
+    const workspacePageCss = css.slice(workspacePageStart, css.indexOf(".workspace-page[data-tabs-collapsed", workspacePageStart));
+    const workspaceShellCardStart = css.indexOf(".workspace-shell-card {");
+    const workspaceShellCardCss = css.slice(
+      workspaceShellCardStart,
+      css.indexOf(".workspace-page[data-tabs-collapsed=\"true\"] .workspace-shell-card", workspaceShellCardStart)
+    );
+
     expect(css).toContain(".workspace-tabs-rail {");
     expect(css).toContain("grid-template-columns: var(--workspace-tabs-width, 190px) 6px minmax(0, 1fr);");
-    expect(css).toContain("grid-template-rows: auto minmax(0, 1fr);");
+    expect(css).toContain("grid-template-rows: minmax(0, 1fr);");
+    expect(workspacePageCss).toContain("--workspace-control-size: 34px;");
+    expect(workspacePageCss).toContain("--workspace-control-radius: 10px;");
+    expect(workspacePageCss).toContain("padding: 0;");
+    expect(workspacePageCss).toContain("gap: 0;");
+    expect(css).toContain(".workspace-page.page-shell {\n  width: 100vw;\n}");
     expect(css).toContain(".workspace-page[data-tabs-collapsed=\"true\"] {");
     expect(css).toContain(".workspace-page[data-tabs-collapsed=\"true\"] .workspace-shell-card {");
     expect(css).toContain(".workspace-shell-card {");
     expect(css).toContain("grid-column: 3;");
+    expect(workspaceShellCardCss).toContain("padding: 0;");
     expect(css).toContain(".workspace-sidebar-resizer {");
     expect(css).toContain(".workspace-page[data-tabs-resizing=\"true\"] .workspace-sidebar-resizer::before {");
     expect(css).toContain("height: 100%;");
@@ -31,11 +45,17 @@ describe("workspace core canvas styles", () => {
     expect(css).toContain(".workspace-tabs-rail--collapsed {");
     expect(css).toContain(".workspace-tabs-toggle-button {");
     expect(css).toContain("position: static;");
+    expect(css).toContain("width: var(--workspace-control-size);");
+    expect(css).toContain("border-radius: var(--workspace-control-radius);");
     expect(css).toContain(".workspace-pane {");
     expect(css).toContain("height: 100%;");
   });
 
   it("keeps editor and preview controls in pane headers while the toc stays hidden until needed", () => {
+    expect(css).toContain(".workspace-page button svg,\n.workspace-page button svg *,\n.workspace-page button .toolbar-mode-icon,");
+    expect(css).toContain(".workspace-page button .workspace-preview-control-icon,");
+    expect(css).toContain(".workspace-page button .workspace-preview-step-icon {");
+    expect(css).toContain("pointer-events: none;");
     expect(css).toContain(".workspace-editor-shell {");
     expect(css).toContain(".workspace-editor-input {");
     expect(css).toContain(".workspace-editor-surface {");
@@ -46,10 +66,12 @@ describe("workspace core canvas styles", () => {
     expect(css).toContain(".workspace-pane-header--preview {");
     expect(css).toContain("justify-content: space-between;");
     expect(css).toContain("align-items: center;");
-    expect(css).toContain(".workspace-header-tabs-control {");
-    expect(css).toContain("gap: 8px;");
+    expect(css).toContain(".workspace-tabs-nav {");
+    expect(css).toContain(".workspace-tabs-nav {\n  display: block;\n  flex: 0 0 auto;\n  margin: 0 0 4px;\n  padding-bottom: 0;\n  border-bottom: 0;\n}");
+    expect(css).toContain(".workspace-tabs-footer-actions {");
+    expect(css).toContain("margin-top: auto;");
     expect(css).not.toContain(".workspace-header-title {");
-    expect(css).toContain(".workspace-header-language {");
+    expect(css).toContain(".workspace-tabs-nav-language {");
     expect(css).toContain(".workspace-preview-template .theme-menu {");
     expect(css).toContain("left: 0;");
     expect(css).toContain(".workspace-preview-header-controls {");
@@ -61,6 +83,17 @@ describe("workspace core canvas styles", () => {
     expect(css).toContain(".workspace-preview-margin-control {");
     expect(css).toContain(".workspace-page .toolbar-button {");
     expect(css).toContain(".workspace-page .toolbar-button:hover,");
+    expect(css).toContain(".toolbar-button--overflow {\n  width: var(--workspace-control-size);");
+    expect(css).toContain(".workspace-tabs-nav-brand-main {");
+    expect(css).toContain(".workspace-tabs-import-toolbar .toolbar-url-row {");
+    expect(css).toContain(".toolbar.workspace-tabs-import-toolbar {");
+    expect(css).toContain("border: 0;");
+    expect(css).not.toContain(".workspace-tabs-import-toolbar .toolbar-cluster--imports > .toolbar-button:nth-of-type(5) {");
+    expect(css).toContain(".workspace-view-cycle-button {");
+    expect(css).toContain(".workspace-document-overflow-toolbar {");
+    expect(css).toContain(".toolbar-mode-switch-button {");
+    expect(css).toContain(".toolbar-mode-button {");
+    expect(css).toContain(".workspace-preview-immersive-button {");
     expect(css).toContain("transform: none;");
     expect(css).toContain('.workspace-toc[data-open="false"] .workspace-toc-panel {');
     expect(css).toContain(".workspace-toc {");
@@ -71,21 +104,26 @@ describe("workspace core canvas styles", () => {
 
   it("keeps the compact workspace header aligned and fixed on mobile", () => {
     expect(css).toContain("@media (max-width: 720px)");
+    expect(css).toContain("--workspace-control-size: var(--site-nav-mobile-control-height);");
     expect(css).not.toContain('"tabs spacer modes"');
     expect(css).toContain('"tabs spacer modes read share overflow"');
     expect(css).not.toContain("grid-template-columns: auto minmax(0, 1fr) 112px;");
-    expect(css).toContain("grid-template-columns: auto minmax(0, 1fr) 88px 36px 36px 36px !important;");
+    expect(css).not.toContain("width: 112px;");
+    expect(css).not.toContain("min-width: 112px;");
+    expect(css).toContain("grid-template-columns: auto minmax(0, 1fr) 58px 36px 36px 36px !important;");
     expect(css).toContain(".workspace-preview-mobile-immersive-button,");
     expect(css).toContain("grid-area: read !important;");
     expect(css).toContain(".workspace-preview-mobile-share-button {");
     expect(css).toContain("grid-area: share !important;");
     expect(css).toContain('.workspace-page[data-mobile-share-visible="false"] .workspace-header {');
     expect(css).toContain('grid-template-areas: "tabs spacer modes overflow" !important;');
-    expect(css).toContain("grid-template-columns: auto minmax(0, 1fr) 88px 36px !important;");
+    expect(css).toContain("grid-template-columns: auto minmax(0, 1fr) 58px 36px !important;");
     expect(css).not.toContain('"tabs title modes"');
     expect(css).not.toContain('"title"');
     expect(css).not.toContain("grid-template-rows: 48px 44px;");
     expect(css).toContain("grid-template-rows: minmax(0, 1fr) !important;");
+    expect(css).toContain(".toolbar-cluster--modes .toolbar-button:nth-child(2):nth-last-child(2) {");
+    expect(css).toContain(".toolbar-cluster--modes .toolbar-button:not(.toolbar-mode-switch-button):not(:has(.toolbar-mode-icon)) {");
     expect(css).toContain("position: fixed;");
     expect(css).toContain("top: 0 !important;");
     expect(css).toContain("left: 0 !important;");
@@ -101,6 +139,7 @@ describe("workspace core canvas styles", () => {
     expect(css).toContain('.workspace-tabs-rail[data-open="false"] {');
     expect(css).toContain("transform: translateX(-18px) scale(0.98);");
     expect(css).toContain('.workspace-tabs-rail[data-open="true"] {');
+    expect(css).toContain('.workspace-page[data-compact-workspace="false"] .workspace-tabs-rail {');
     expect(css).toContain('.workspace-page[data-tabs-collapsed="false"] .workspace-header {');
     expect(css).toContain("z-index: 92 !important;");
     expect(css).toContain(".workspace-tabs-backdrop {");
@@ -128,10 +167,13 @@ describe("workspace core canvas styles", () => {
     expect(css).toContain(".workspace-preview-mobile-share-button {");
     expect(css).toContain("grid-area: share !important;");
     expect(css).toContain(".workspace-preview-bottom-toggle {");
+    expect(css).toContain("bottom: calc(76px + env(safe-area-inset-bottom, 0px));");
     expect(css).toContain(".workspace-preview-bottom-toggle[aria-expanded=\"true\"] {");
-    expect(css).toContain("top: 50%;\n    right: max(12px, env(safe-area-inset-right, 0px));\n    bottom: auto;");
+    expect(css).toContain("top: 50%;\n    right: max(6px, env(safe-area-inset-right, 0px));\n    bottom: auto;");
     expect(css).toContain("z-index: 74;");
-    expect(css).toContain("width: min(300px, calc(100vw - 84px));");
+    expect(css).toContain(".workspace-toc-trigger {\n    width: 40px;\n    height: 40px;");
+    expect(css).toContain(".workspace-toc-trigger-icon {\n    width: 18px;\n    height: 18px;");
+    expect(css).toContain("width: min(292px, calc(100vw - 58px));");
     expect(css).toContain("max-height: min(64vh, 480px);");
     expect(css).not.toContain(".workspace-page[data-preview-controls-open=\"true\"] .workspace-toc {");
     expect(css).toContain('.workspace-toc[data-open="false"] .workspace-toc-panel {\n    transform: translate(8px, -50%);');
@@ -213,7 +255,8 @@ describe("workspace core canvas styles", () => {
     expect(css).toContain(".immersive-reader-toc {");
     expect(css).toContain(".immersive-reader-scroll {");
     expect(css).toContain("height: 100dvh;");
-    expect(css).toContain("padding-inline: clamp(12px, var(--workspace-preview-inline-margin), 72px);");
+    expect(css).toContain("padding-inline: var(--workspace-preview-inline-margin);");
+    expect(css).toContain("html[data-theme] .immersive-reader-scroll {");
     expect(css).toContain(".immersive-reader-document {");
     expect(css).toContain("max-width: 100%;");
   });

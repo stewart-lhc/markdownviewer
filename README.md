@@ -11,7 +11,7 @@
 
 [Live Markdown Viewer](https://markdownviewer.run/) - [Open the Workspace](https://markdownviewer.run/workspace) - [Changelog](https://markdownviewer.run/changelog) - [Star the Project](https://github.com/stewart-lhc/markdownviewer)
 
-Current product update: **26.705**. Current package release: **v0.2.0**. See [CHANGELOG.md](CHANGELOG.md) and the live [Changelog](https://markdownviewer.run/changelog) for release notes and update history.
+Current product update: **26.709**. Current package release: **v0.2.0**. See [CHANGELOG.md](CHANGELOG.md) and the live [Changelog](https://markdownviewer.run/changelog) for release notes and update history.
 
 </div>
 
@@ -56,7 +56,7 @@ It is designed to be more than a plain textarea preview. Markdownviewer gives RE
 - **Immersive reading** - open workspace previews and shared documents in a book-style reader with text, typography controls, navigation, and a thin progress bar.
 - **Bold workspace templates** - switch between classic reading skins and more expressive Blueprint, Zine, and Signal templates with grids, collage paper, scanlines, and export-ready HTML effects.
 - **Platform-aware keyboard shortcuts** - use desktop shortcuts for workspace, reading, editor, sharing, export, and navigation actions, with Mac/Windows labels in tooltips and a dedicated shortcut help popup.
-- **Installable PWA** - install Markdownviewer from supported browsers, use the mobile install prompt, and open `.md` files with it on compatible desktop Chromium browsers.
+- **Installable PWA** - install Markdownviewer from supported browsers, use the mobile install prompt, open `.md` files from compatible desktop Chromium browsers, receive shared Markdown from the OS share tray, and launch key workspace pages from app shortcuts.
 - **Export** - export polished HTML or print/PDF from the preview workspace.
 - **Chinese localization** - use localized landing and workspace routes at `/zh-CN`.
 - **Mobile app-style workspace** - refined mobile navigation, focused tab selection, auto-hiding top chrome, and a collapsible preview control bar.
@@ -67,6 +67,7 @@ It is designed to be more than a plain textarea preview. Markdownviewer gives RE
 
 | Version | Date | Product update |
 | --- | --- | --- |
+| **26.709** | 2026-07-09 | Upgraded the PWA package surface with earlier service worker registration, manifest screenshots, workspace shortcuts, Share Target handling, a custom protocol handler, Edge side panel metadata, note-taking metadata, and fuller install metadata for PWABuilder validation. |
 | **26.705** | 2026-07-05 | Added three bolder workspace reader templates: Blueprint, Zine, and Signal, with blueprint grids, collage paper, scanlines, terminal panels, localized labels, first-class preview/share/export styling, and focused theme coverage. |
 | **26.630** | 2026-06-30 | Added browser-extension crash protection for the workspace and share readers when translation or writing-assistant extensions rewrite React-managed Markdown DOM during file opening or tab changes. |
 | **26.620** | 2026-06-20 | Added platform-aware keyboard shortcuts across the workspace, editor, preview reader, and share reader; surfaced Mac and Windows shortcut hints in tooltips and a dedicated help popup; and fixed editor-only HTML export so shortcut-triggered exports wait for the preview before downloading. |

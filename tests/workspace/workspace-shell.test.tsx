@@ -74,6 +74,42 @@ async function findWorkspaceTabButton(name: RegExp) {
   return getWorkspaceTabButton(name);
 }
 
+function findPreviewHeading(name: string | RegExp, options: { level?: number } = {}) {
+  return within(screen.getByTestId("preview-panel")).findByRole(
+    "heading",
+    {
+      ...options,
+      name
+    },
+    { timeout: 5000 }
+  );
+}
+
+type WorkspaceShellTestMode = "preview" | "split" | "editor";
+
+async function switchWorkspaceMode(user: ReturnType<typeof userEvent.setup>, mode: WorkspaceShellTestMode) {
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    if (screen.getByTestId("workspace-grid").getAttribute("data-mode") === mode) {
+      return;
+    }
+
+    const modeButton =
+      document.querySelector<HTMLButtonElement>(".workspace-view-cycle-button") ??
+      screen.queryByRole("button", { name: new RegExp(`^${mode}$`, "i") });
+
+    if (!modeButton) {
+      throw new Error(`Unable to find workspace mode control for ${mode}`);
+    }
+
+    await user.click(modeButton);
+    await act(async () => undefined);
+  }
+
+  await waitFor(() => {
+    expect(screen.getByTestId("workspace-grid")).toHaveAttribute("data-mode", mode);
+  });
+}
+
 type FakeFolderEntry = FakeDirectoryHandle | FakeFileHandle;
 
 class FakeFileHandle {
@@ -258,18 +294,24 @@ function mockSystemColorScheme(scheme: "light" | "dark") {
 afterEach(() => {
   Reflect.deleteProperty(window, "showDirectoryPicker");
   Reflect.deleteProperty(window, "matchMedia");
-  window.localStorage.removeItem(workspaceModeStorageKey);
-  window.localStorage.removeItem(workspaceTabsWidthStorageKey);
+  window.localStorage.clear();
+  window.sessionStorage.clear();
   mockedConvertDocumentToMarkdown.mockReset();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
 describe("WorkspaceShell interactions", () => {
-  it("shows a dedicated document conversion entry in the import controls", () => {
+  it("uses the file import control for Markdown and convertible documents", () => {
     render(<WorkspaceShell markdown="" sourceInput="" />);
 
-    expect(screen.getByRole("button", { name: /convert/i })).toBeInTheDocument();
+    const importToolbar = document.querySelector(".workspace-tabs-import-toolbar") as HTMLElement;
+    const fileInput = screen.getByLabelText(/upload markdown or convertible document/i) as HTMLInputElement;
+
+    expect(importToolbar).not.toBeNull();
+    expect(within(importToolbar).queryByRole("button", { name: /convert/i })).not.toBeInTheDocument();
+    expect(fileInput.accept).toContain(".md");
+    expect(fileInput.accept).toContain(".docx");
   });
 
   it("defaults to split mode, renders a syntax-visible rich editor, and updates the live preview while editing", async () => {
@@ -279,7 +321,9 @@ describe("WorkspaceShell interactions", () => {
     expect(screen.getByTitle("First draft")).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("button", { name: /new tab/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /new tab/i }).closest(".workspace-tabs-list-actions")).not.toBeNull();
-    expect(screen.getByLabelText(/markdownviewer home/i).closest(".workspace-header-tabs-control")).not.toBeNull();
+    expect(screen.getByLabelText(/markdownviewer home/i).closest(".workspace-tabs-nav")).not.toBeNull();
+    expect(screen.getByRole("button", { name: /collapse tabs sidebar/i }).closest(".workspace-tabs-nav")).not.toBeNull();
+    expect(screen.getByRole("button", { name: /split/i }).closest(".workspace-tabs-footer-actions")).not.toBeNull();
     expect(screen.queryByText(/^tabs$/i)).not.toBeInTheDocument();
     const sourcePanel = screen.getByTestId("source-panel");
     const richEditor = screen.getByTestId("editor-rich-surface");
@@ -317,7 +361,7 @@ describe("WorkspaceShell interactions", () => {
         .querySelector(".workspace-preview-share-label-full")
     ).toBeNull();
     expect(within(screen.getByTestId("preview-panel")).getByRole("button", { name: /share link/i })).toHaveTextContent("");
-    expect(screen.queryByRole("button", { name: /^url$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^url$/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /contents/i }).closest(".workspace-toc")).not.toBeNull();
     expect(
       within(sourcePanel).getByRole("toolbar", { name: /markdown formatting/i }).closest(".workspace-pane-header--editor")
@@ -373,7 +417,7 @@ describe("WorkspaceShell interactions", () => {
     expect(screen.getByTestId("source-panel")).toBeInTheDocument();
     expect(screen.queryByTestId("preview-panel")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /preview/i }));
+    await switchWorkspaceMode(user, "preview");
 
     await waitFor(() => {
       expect(window.localStorage.getItem(workspaceModeStorageKey)).toBe("preview");
@@ -487,12 +531,7 @@ describe("WorkspaceShell interactions", () => {
     await user.click(within(dialog).getByRole("button", { name: /paste/i }));
 
     expect(await findWorkspaceTabButton(/second draft/i)).toHaveAttribute("aria-current", "page");
-    expect(
-      await within(screen.getByTestId("preview-panel")).findByRole("heading", {
-        level: 1,
-        name: "Second draft"
-      })
-    ).toBeInTheDocument();
+    expect(await findPreviewHeading("Second draft", { level: 1 })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 1, name: "First draft" })).not.toBeInTheDocument();
 
     await user.click(getWorkspaceTabButton(/first draft/i));
@@ -600,12 +639,7 @@ describe("WorkspaceShell interactions", () => {
       expect(loadSource).toHaveBeenCalledWith(pastedUrl);
     });
     expect(getWorkspaceTabButton(/builderpulse 2026-06-09/i)).toHaveAttribute("aria-current", "page");
-    expect(
-      await within(screen.getByTestId("preview-panel")).findByRole("heading", {
-        level: 1,
-        name: "BuilderPulse 2026-06-09"
-      })
-    ).toBeInTheDocument();
+    expect(await findPreviewHeading("BuilderPulse 2026-06-09", { level: 1 })).toBeInTheDocument();
   });
 
   it("shows a localized folder fallback when the browser does not support directory access", async () => {
@@ -633,12 +667,7 @@ describe("WorkspaceShell interactions", () => {
 
     await user.click(await screen.findByRole("treeitem", { name: "README.md" }));
 
-    expect(
-      await within(screen.getByTestId("preview-panel")).findByRole("heading", {
-        level: 1,
-        name: "Home"
-      })
-    ).toBeInTheDocument();
+    expect(await findPreviewHeading("Home", { level: 1 })).toBeInTheDocument();
     expect(screen.queryByTestId("source-panel")).not.toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByRole("treeitem", { name: "README.md" })).toHaveAttribute("aria-selected", "true");
@@ -646,12 +675,7 @@ describe("WorkspaceShell interactions", () => {
 
     await user.click(screen.getByRole("treeitem", { name: "guide.md" }));
 
-    expect(
-      await within(screen.getByTestId("preview-panel")).findByRole("heading", {
-        level: 1,
-        name: "Guide"
-      })
-    ).toBeInTheDocument();
+    expect(await findPreviewHeading("Guide", { level: 1 })).toBeInTheDocument();
   });
 
   it("writes the active folder file back to disk with Ctrl+S", async () => {
@@ -663,20 +687,15 @@ describe("WorkspaceShell interactions", () => {
 
     await user.click(screen.getByRole("button", { name: /^folder$/i }));
     await user.click(await screen.findByRole("treeitem", { name: "README.md" }));
-    await user.click(screen.getByRole("button", { name: /editor/i }));
+    await switchWorkspaceMode(user, "editor");
     await user.click(screen.getByRole("button", { name: /raw/i }));
 
     fireEvent.change(screen.getByLabelText(/markdown editor/i), {
       target: { value: "# Saved locally" }
     });
-    await user.click(screen.getByRole("button", { name: /split/i }));
+    await switchWorkspaceMode(user, "split");
 
-    expect(
-      await within(screen.getByTestId("preview-panel")).findByRole("heading", {
-        level: 1,
-        name: "Saved locally"
-      })
-    ).toBeInTheDocument();
+    expect(await findPreviewHeading("Saved locally", { level: 1 })).toBeInTheDocument();
 
     fireEvent.keyDown(window, {
       ctrlKey: true,
@@ -699,14 +718,14 @@ describe("WorkspaceShell interactions", () => {
 
     await user.click(screen.getByRole("button", { name: /^folder$/i }));
     await user.click(await screen.findByRole("treeitem", { name: "README.md" }));
-    await user.click(screen.getByRole("button", { name: /editor/i }));
+    await switchWorkspaceMode(user, "editor");
     await user.click(screen.getByRole("button", { name: /raw/i }));
 
     fireEvent.change(screen.getByLabelText(/markdown editor/i), {
       target: { value: "# Keep me" }
     });
-    await user.click(screen.getByRole("button", { name: /split/i }));
-    expect(await within(screen.getByTestId("preview-panel")).findByRole("heading", { name: "Keep me" })).toBeInTheDocument();
+    await switchWorkspaceMode(user, "split");
+    expect(await findPreviewHeading("Keep me")).toBeInTheDocument();
 
     await user.click(screen.getByRole("treeitem", { name: "guide.md" }));
 
@@ -731,12 +750,7 @@ describe("WorkspaceShell interactions", () => {
 
     expect(await screen.findByRole("treeitem", { name: "Untitled 2.md" })).toBeInTheDocument();
     expect(root.children.get("Untitled 2.md")).toBeInstanceOf(FakeFileHandle);
-    expect(
-      await within(screen.getByTestId("preview-panel")).findByRole("heading", {
-        level: 1,
-        name: "Untitled"
-      })
-    ).toBeInTheDocument();
+    expect(await findPreviewHeading("Untitled", { level: 1 })).toBeInTheDocument();
   });
 
   it("opens local Markdown links and reports missing folder links without navigating away", async () => {
@@ -759,30 +773,27 @@ describe("WorkspaceShell interactions", () => {
 
     await user.click(within(refreshedPreviewPanel).getByRole("link", { name: "Guide" }));
 
-    expect(
-      await within(refreshedPreviewPanel).findByRole("heading", {
-        level: 1,
-        name: "Guide"
-      })
-    ).toBeInTheDocument();
+    expect(await findPreviewHeading("Guide", { level: 1 })).toBeInTheDocument();
   });
 
-  it("collapses the tabs sidebar into the workspace header without leaving a side rail", async () => {
+  it("keeps the tabs toggle in the rail when open and moves it into the document toolbar when collapsed", async () => {
     const user = userEvent.setup();
 
     const { container } = render(<WorkspaceShell markdown="# First draft" sourceInput="" />);
 
     expect(container.querySelector(".workspace-header-title")).not.toBeInTheDocument();
-    expect(screen.getByLabelText(/markdownviewer home/i).closest(".workspace-header-tabs-control")).not.toBeNull();
+    expect(screen.getByLabelText(/markdownviewer home/i).closest(".workspace-tabs-nav")).not.toBeNull();
+    expect(screen.getByRole("button", { name: /collapse tabs sidebar/i }).closest(".workspace-tabs-nav")).not.toBeNull();
+    expect(screen.getByRole("button", { name: /split/i }).closest(".workspace-tabs-footer-actions")).not.toBeNull();
 
     await user.click(screen.getByRole("button", { name: /collapse tabs sidebar/i }));
 
     expect(container.querySelector(".workspace-header-title")).not.toBeInTheDocument();
     expect(container.querySelector(".workspace-page")).toHaveAttribute("data-tabs-collapsed", "true");
     expect(container.querySelector(".workspace-tabs-rail")).not.toBeInTheDocument();
-    const header = container.querySelector(".workspace-header") as HTMLElement;
-    expect(within(header).getByRole("button", { name: /expand tabs sidebar/i })).toBeInTheDocument();
-    expect(within(header).getByLabelText(/markdownviewer home/i)).toBeInTheDocument();
+    const previewHeader = container.querySelector(".workspace-pane-header--preview") as HTMLElement;
+    expect(within(previewHeader).getByRole("button", { name: /expand tabs sidebar/i })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/markdownviewer home/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("complementary", { name: /open tabs/i })).not.toBeInTheDocument();
 
     await waitFor(() => {
@@ -792,6 +803,8 @@ describe("WorkspaceShell interactions", () => {
     await user.click(screen.getByRole("button", { name: /expand tabs sidebar/i }));
 
     expect(screen.getByRole("complementary", { name: /open tabs/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /collapse tabs sidebar/i }).closest(".workspace-tabs-nav")).not.toBeNull();
+    expect(screen.getByRole("button", { name: /split/i }).closest(".workspace-tabs-footer-actions")).not.toBeNull();
     await waitFor(() => {
       expect(window.localStorage.getItem("markdownviewer.workspace.tabs.collapsed")).toBe("false");
     });
@@ -852,7 +865,7 @@ describe("WorkspaceShell interactions", () => {
     });
 
     await user.click(screen.getByRole("button", { name: /new tab/i }));
-    await user.click(screen.getByRole("button", { name: /^paste$/i }));
+    await user.click(within(screen.getByRole("dialog", { name: /new tab/i })).getByRole("button", { name: /^paste$/i }));
 
     await waitFor(() => {
       expect(screen.queryByText("Mobile pasted tab", { selector: ".workspace-header-title" })).not.toBeInTheDocument();
@@ -867,6 +880,24 @@ describe("WorkspaceShell interactions", () => {
       expect(screen.queryByText("First tab", { selector: ".workspace-header-title" })).not.toBeInTheDocument();
       expect(page).toHaveAttribute("data-tabs-collapsed", "true");
     });
+  });
+
+  it("starts mobile rendering in compact chrome without the desktop split mode flash", () => {
+    mockCompactWorkspace();
+
+    const { container } = render(<WorkspaceShell markdown="# First tab" sourceInput="" />);
+    const page = container.querySelector(".workspace-page");
+    const header = container.querySelector(".workspace-header") as HTMLElement;
+    const modeButtons = Array.from(header.querySelectorAll(".toolbar-cluster--modes .toolbar-button"));
+
+    expect(page).toHaveAttribute("data-compact-workspace", "true");
+    expect(page).toHaveAttribute("data-tabs-collapsed", "true");
+    expect(page).toHaveAttribute("data-mobile-share-visible", "true");
+    expect(modeButtons).toHaveLength(1);
+    expect(modeButtons[0]).toHaveClass("toolbar-mode-switch-button");
+    expect(within(header).queryByTitle(/split/i)).not.toBeInTheDocument();
+    expect(container.querySelector(".workspace-tabs-rail")).toHaveAttribute("aria-hidden", "true");
+    expect(container.querySelector(".workspace-tabs-rail")).toHaveAttribute("data-open", "false");
   });
 
   it("hides the mobile top bar while scrolling down and shows it when scrolling up", async () => {
@@ -908,7 +939,7 @@ describe("WorkspaceShell interactions", () => {
     });
     expect(container.querySelector(".workspace-preview-mobile-share-button")).toBeNull();
 
-    await user.click(screen.getByRole("button", { name: /preview/i }));
+    await switchWorkspaceMode(user, "preview");
 
     await waitFor(() => {
       expect(page).toHaveAttribute("data-mobile-share-visible", "true");
@@ -1767,13 +1798,12 @@ describe("WorkspaceShell interactions", () => {
     expect(document.documentElement.dataset.theme).toBe("graphite");
     expect(screen.getByRole("button", { name: /template: graphite/i })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /more/i }));
-    expect(within(screen.getByRole("menu")).queryByRole("button", { name: /template:/i })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /export html/i }));
+    await user.click(within(screen.getByTestId("preview-panel")).getByRole("button", { name: /^more$/i }));
+    await user.click(within(screen.getByRole("menu")).getByRole("button", { name: /export html/i }));
     expect(createObjectURL).toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: /more/i }));
-    await user.click(screen.getByRole("button", { name: /export pdf/i }));
+    await user.click(within(screen.getByTestId("preview-panel")).getByRole("button", { name: /^more$/i }));
+    await user.click(within(screen.getByRole("menu")).getByRole("button", { name: /export pdf/i }));
     expect(print).toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: /share link/i }));
@@ -1784,9 +1814,15 @@ describe("WorkspaceShell interactions", () => {
     await waitFor(() => {
       expect(dataLayer).toContainEqual({
         event: "share_created",
-        document_title: "Imported from URL",
-        share_id: "imported-from-url-ab12cd34",
-        source_input: "https://example.com/readme.md",
+        content_size_bucket: "under_1k",
+        locale: "en",
+        source_kind: "remote-url"
+      });
+      expect(dataLayer).toContainEqual({
+        event: "successful_job",
+        job: "share",
+        content_size_bucket: "under_1k",
+        locale: "en",
         source_kind: "remote-url"
       });
     });
@@ -1893,8 +1929,9 @@ describe("WorkspaceShell interactions", () => {
     await waitFor(() => {
       expect(dataLayer).toContainEqual({
         event: "workspace_share_source_opened",
+        locale: "en",
         share_action: "copy",
-        share_id: "reader-copy"
+        source_kind: "share"
       });
     });
     expect(readStoredRecentActivityItems()).toEqual(
@@ -1924,8 +1961,9 @@ describe("WorkspaceShell interactions", () => {
     await waitFor(() => {
       expect(dataLayer).toContainEqual({
         event: "workspace_share_source_opened",
+        locale: "en",
         share_action: "template",
-        share_id: "reader-template"
+        source_kind: "share"
       });
     });
     expect(readStoredRecentActivityItems()).toEqual(
@@ -1983,11 +2021,11 @@ describe("WorkspaceShell interactions", () => {
     });
     expect(screen.queryByTestId("source-panel")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /^preview$/i }));
+    await switchWorkspaceMode(user, "preview");
     expect(screen.getByTestId("preview-panel")).toBeInTheDocument();
     expect(screen.queryByTestId("source-panel")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /editor/i }));
+    await switchWorkspaceMode(user, "editor");
     expect(screen.getByTestId("source-panel")).toBeInTheDocument();
     expect(screen.queryByTestId("preview-panel")).not.toBeInTheDocument();
   });
@@ -2268,11 +2306,7 @@ describe("WorkspaceShell interactions", () => {
     await waitFor(() => {
       expect(getWorkspaceTabButton(/converted drop/i)).toHaveAttribute("aria-current", "page");
     });
-    await waitFor(() => {
-      expect(
-        within(screen.getByTestId("preview-panel")).getByRole("heading", { name: "Converted Drop" })
-      ).toBeInTheDocument();
-    });
+    expect(await findPreviewHeading("Converted Drop")).toBeInTheDocument();
   });
 
   it("converts a supported document and opens the Markdown in a new workspace tab", async () => {
@@ -2297,11 +2331,7 @@ describe("WorkspaceShell interactions", () => {
     await waitFor(() => {
       expect(getWorkspaceTabButton(/converted brief/i)).toHaveAttribute("aria-current", "page");
     });
-    await waitFor(() => {
-      expect(
-        within(screen.getByTestId("preview-panel")).getByRole("heading", { name: "Converted Brief" })
-      ).toBeInTheDocument();
-    });
+    expect(await findPreviewHeading("Converted Brief")).toBeInTheDocument();
     expect(screen.queryByTestId("source-panel")).not.toBeInTheDocument();
     expect(screen.getAllByText("brief.docx").length).toBeGreaterThan(0);
     expect(screen.getByText("Converted brief.docx to Markdown.")).toBeInTheDocument();
@@ -2381,14 +2411,7 @@ describe("WorkspaceShell interactions", () => {
     try {
       render(<WorkspaceShell markdown="# Starter" sourceInput="" />);
 
-      await waitFor(() => {
-        expect(
-          within(screen.getByTestId("preview-panel")).getByRole("heading", {
-            level: 1,
-            name: "Homepage file"
-          })
-        ).toBeInTheDocument();
-      });
+      expect(await findPreviewHeading("Homepage file", { level: 1 })).toBeInTheDocument();
 
       expect(getWorkspaceTabButton(/homepage file/i)).toHaveAttribute("aria-current", "page");
       expect(screen.queryByTestId("source-panel")).not.toBeInTheDocument();
@@ -2432,13 +2455,8 @@ describe("WorkspaceShell interactions", () => {
         expect(getWorkspaceTabButton(/system file/i)).toBeInTheDocument();
       });
 
+      expect(await findPreviewHeading("Follow-up file", { level: 1 })).toBeInTheDocument();
       await waitFor(() => {
-        expect(
-          within(screen.getByTestId("preview-panel")).getByRole("heading", {
-            level: 1,
-            name: "Follow-up file"
-          })
-        ).toBeInTheDocument();
         expect(getWorkspaceTabButton(/follow-up file/i)).toHaveAttribute("aria-current", "page");
         expect(screen.queryByTestId("source-panel")).not.toBeInTheDocument();
       });
@@ -2667,7 +2685,7 @@ describe("WorkspaceShell interactions", () => {
     expect(screen.getByTestId("workspace-grid")).toHaveAttribute("data-mode", "preview");
     expect(screen.queryByTestId("source-panel")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /editor/i }));
+    await switchWorkspaceMode(user, "editor");
 
     expect(screen.getByTestId("workspace-grid")).toHaveAttribute("data-mode", "editor");
     expect(screen.getByTestId("source-panel")).toHaveAttribute("data-editor-view", "rich");
@@ -2677,8 +2695,8 @@ describe("WorkspaceShell interactions", () => {
     await user.click(screen.getByRole("button", { name: /raw/i }));
     expect(screen.getByTestId("source-panel")).toHaveAttribute("data-editor-view", "raw");
 
-    await user.click(screen.getByRole("button", { name: /preview/i }));
-    await user.click(screen.getByRole("button", { name: /split/i }));
+    await switchWorkspaceMode(user, "preview");
+    await switchWorkspaceMode(user, "split");
 
     expect(screen.getByTestId("workspace-grid")).toHaveAttribute("data-mode", "split");
     expect(screen.getByTestId("source-panel")).toHaveAttribute("data-editor-view", "rich");

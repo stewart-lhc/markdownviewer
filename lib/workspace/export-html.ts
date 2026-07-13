@@ -250,6 +250,17 @@ export function buildMarkdownHtmlDocument(
         background: #fff;
       }
 
+      .mermaid-viewer-controls,
+      .mermaid-viewer-pan-hint,
+      .mermaid-lightbox {
+        display: none;
+      }
+
+      .mermaid-svg svg {
+        width: auto;
+        max-width: none;
+      }
+
       .markdown-export-shell[data-template="blueprint"] .markdown-body {
         background:
           linear-gradient(180deg, rgba(248, 252, 255, 0.92), rgba(248, 252, 255, 0.96)),

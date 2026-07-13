@@ -59,7 +59,7 @@ export type Messages = {
       uploadLabel: string;
     };
     intents: {
-      cards: LandingCard[];
+      cards: Array<LandingCard & { action: string; href: string }>;
       copy: string;
       eyebrow: string;
       title: string;
@@ -297,9 +297,9 @@ export const messages: Record<Locale, Messages> = {
       },
       hero: {
         body:
-          "Paste, convert, open, and share Markdown in a polished workspace built for technical documents.",
+          "Open a README, AI output, or technical Markdown; check the rendering, keep editing, then export or share it in under two minutes.",
         dropFile: "Drop a file",
-        eyebrow: "Markdown without the utility-site look",
+        eyebrow: "Finish the Markdown you already have",
         loadedFile: (fileName) => `Loaded ${fileName}.`,
         openMarkdown: "Open Markdown Now",
         openSample: "Open sample",
@@ -307,7 +307,7 @@ export const messages: Record<Locale, Messages> = {
         sampleRibbon: "Live preview sample",
         sourceUrlLabel: "Markdown source URL",
         sourceUrlPlaceholder: "Paste a GitHub, Gist, or Markdown URL",
-        title: "Markdown Viewer Online",
+        title: "Markdown Viewer Online for documents you can review and send",
         uploadLabel: "Upload markdown file from homepage"
       },
       sources: {
@@ -363,34 +363,30 @@ export const messages: Record<Locale, Messages> = {
       },
       intents: {
         copy:
-          "Use markdownviewer.run when you need a fast Markdown preview online, a GitHub Flavored Markdown viewer, or a clean reader for AI-generated Markdown.",
-        eyebrow: "Search-ready workflows",
-        title: "Built around the Markdown jobs people actually search for.",
+          "Start with the outcome you need. Every path opens the same local-first workspace and keeps your Markdown under your control.",
+        eyebrow: "Choose the job",
+        title: "Preview, convert, or share — without rebuilding a docs site.",
         cards: [
           {
-            title: "Markdown preview online",
+            action: "Preview and check Markdown",
+            href: "/workspace?intent=preview&entry=home",
+            title: "Preview and check",
             description:
-              "Paste Markdown and check the rendered document in a live preview before publishing notes, docs, or blog drafts."
+              "Open a README, AI output, file, folder, or URL and verify headings, tables, code, Mermaid, and math before publishing."
           },
           {
-            title: "GitHub Flavored Markdown viewer",
+            action: "Convert a document",
+            href: "/workspace?intent=convert&entry=home",
+            title: "Convert to Markdown",
             description:
-              "Review README.md files, tables, task lists, fenced code blocks, and technical documentation with GitHub-style expectations."
+              "Turn DOCX, PPTX, spreadsheets, HTML, data files, and text-heavy PDFs into editable Markdown, then review the result."
           },
           {
-            title: "Markdown viewer with Mermaid and math",
+            action: "Create a readable share",
+            href: "/workspace?intent=share&entry=home",
+            title: "Share or export",
             description:
-              "Render Mermaid diagrams, KaTeX equations, and syntax-highlighted code without setting up a docs site."
-          },
-          {
-            title: "AI Markdown output reader",
-            description:
-              "Turn Markdown from ChatGPT, Claude, Cursor, or coding agents into a clean reading view for review and sharing."
-          },
-          {
-            title: "Document to Markdown converter",
-            description:
-              "Convert Word, PowerPoint, spreadsheet, HTML, JSON, XML, CSV, and text-heavy PDF files into Markdown, then review the converted tab."
+              "Turn the finished document into a clean reader link, HTML file, or PDF for review and delivery."
           }
         ]
       },
@@ -783,9 +779,9 @@ export const messages: Record<Locale, Messages> = {
       },
       hero: {
         body:
-          "在一个适合技术文档的精致工作区里，粘贴、转换、打开并分享 Markdown。",
+          "打开 README、AI 输出或技术 Markdown，检查渲染、继续编辑，并在两分钟内完成导出或分享。",
         dropFile: "选择文件",
-        eyebrow: "不止是工具站的 Markdown 体验",
+        eyebrow: "完成你已经拥有的 Markdown",
         loadedFile: (fileName) => `已加载 ${fileName}。`,
         openMarkdown: "立即打开 Markdown",
         openSample: "打开示例",
@@ -793,7 +789,7 @@ export const messages: Record<Locale, Messages> = {
         sampleRibbon: "实时预览示例",
         sourceUrlLabel: "Markdown 来源 URL",
         sourceUrlPlaceholder: "粘贴 GitHub、Gist 或 Markdown URL",
-        title: "在线 Markdown 查看器",
+        title: "在线 Markdown 查看器：把内容变成可检查、可发送的文档",
         uploadLabel: "从首页上传 Markdown 文件"
       },
       sources: {
@@ -838,23 +834,27 @@ export const messages: Record<Locale, Messages> = {
       },
       intents: {
         copy:
-          "当你需要快速在线预览 Markdown、查看 GitHub Flavored Markdown，或阅读 AI 生成的 Markdown 时，可以直接使用 markdownviewer.run。",
-        eyebrow: "覆盖常见搜索场景",
-        title: "围绕大家真正会搜索的 Markdown 任务打造。",
+          "从你要完成的结果开始。每条路径都会进入同一个本地优先工作区，Markdown 仍由你掌控。",
+        eyebrow: "选择任务",
+        title: "预览、转换或分享，不必重新搭建文档站。",
         cards: [
-          { title: "在线 Markdown 预览", description: "发布笔记、文档或博客草稿前，粘贴 Markdown 并检查实时渲染效果。" },
           {
-            title: "GitHub Flavored Markdown 查看器",
-            description: "按 GitHub 风格审阅 README.md、表格、任务列表、代码围栏和技术文档。"
-          },
-          { title: "支持 Mermaid 和数学公式", description: "不用搭建文档站，也能渲染 Mermaid 图表、KaTeX 方程和高亮代码。" },
-          {
-            title: "AI Markdown 输出阅读器",
-            description: "把 ChatGPT、Claude、Cursor 或编码助手生成的 Markdown 变成干净的阅读视图，便于审阅和分享。"
+            action: "预览并检查 Markdown",
+            href: "/workspace?intent=preview&entry=home",
+            title: "预览与检查",
+            description: "打开 README、AI 输出、文件、文件夹或 URL，发布前检查标题、表格、代码、Mermaid 和公式。"
           },
           {
-            title: "文档转 Markdown",
-            description: "把 Word、PowerPoint、电子表格、HTML、JSON、XML、CSV 和文本型 PDF 转成 Markdown，再检查转换后的标签页。"
+            action: "转换一个文档",
+            href: "/workspace?intent=convert&entry=home",
+            title: "转换为 Markdown",
+            description: "把 DOCX、PPTX、电子表格、HTML、数据文件和文本型 PDF 转成可编辑 Markdown，再检查结果。"
+          },
+          {
+            action: "创建可读分享",
+            href: "/workspace?intent=share&entry=home",
+            title: "分享或导出",
+            description: "把完成后的文档生成干净阅读链接、HTML 或 PDF，用于审阅和交付。"
           }
         ]
       },

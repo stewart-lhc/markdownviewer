@@ -17,6 +17,8 @@ import {
 import {
   Check,
   Clipboard,
+  Columns2,
+  Eye,
   FileText,
   FileUp,
   FolderOpen,
@@ -24,6 +26,7 @@ import {
   Keyboard,
   PanelLeftClose,
   PanelLeftOpen,
+  Pencil,
   Share2,
   SlidersHorizontal,
   X
@@ -70,11 +73,18 @@ import {
 } from "@/components/workspace/workspace-preview-typography-controls";
 import { WorkspaceThemeSelector } from "@/components/workspace/workspace-theme-selector";
 import { WorkspaceToolbar } from "@/components/workspace/workspace-toolbar";
-import { trackProductEvent } from "@/lib/analytics/product-events";
+import {
+  getContentSizeBucket,
+  getFileSizeBucket,
+  getFileType,
+  trackProductEvent,
+  trackSuccessfulJob
+} from "@/lib/analytics/product-events";
 import { defaultLocale, localizePath, type Locale } from "@/lib/i18n/locales";
 import { getMessages, type WorkspaceMessages } from "@/lib/i18n/messages";
 import { extractHeadings, type ExtractedHeading } from "@/lib/markdown/extract-headings";
 import { parsePendingWorkspaceImport, pendingWorkspaceImportKey } from "@/lib/workspace/pending-import";
+import { workspaceTabsStorageKey } from "@/lib/workspace/workspace-session";
 import {
   createConvertedRecentActivityItem,
   createShareCopyRecentActivityItem,
@@ -103,6 +113,8 @@ import {
 } from "@/lib/workspace/keyboard-shortcuts";
 
 type WorkspaceMode = "preview" | "split" | "editor";
+
+const workspaceModeCycleOrder: WorkspaceMode[] = ["preview", "split", "editor"];
 
 type WorkspaceShellProps = {
   sourceInput: string;
@@ -182,7 +194,6 @@ const workspacePreviewMarginStorageKey = "markdownviewer.workspace.preview.margi
 const workspaceTabsWidthStorageKey = "markdownviewer.workspace.tabs.width";
 const workspaceSplitStorageKey = "markdownviewer.workspace.split";
 const workspaceTabsCollapsedStorageKey = "markdownviewer.workspace.tabs.collapsed";
-const workspaceTabsStorageKey = "markdownviewer.workspace.tabs.v1";
 const workspaceTabsStorageVersion = 1;
 const statusAutoDismissDelayMs = 3000;
 const initialWorkspaceTabId = "workspace-tab-initial";
@@ -241,6 +252,10 @@ function clampPreviewLineHeight(value: number) {
 
 function getPreviewMarginCss(level: number) {
   return previewMarginLevels[clampPreviewMargin(level)] ?? previewMarginLevels[defaultPreviewMargin];
+}
+
+function readCompactViewport() {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 720px)").matches;
 }
 
 async function writeClipboardWithTimeout(text: string) {
@@ -861,6 +876,7 @@ export function WorkspaceShell({
   const suppressPreviewScrollSyncRef = useRef(false);
   const lastMobilePreviewScrollTopRef = useRef(0);
   const processedShareSourceRef = useRef("");
+  const renderedDocumentKeysRef = useRef(new Set<string>());
 
   function handleWorkspaceModeChange(nextMode: WorkspaceMode) {
     setCurrentMode(nextMode);
@@ -897,6 +913,7 @@ export function WorkspaceShell({
   });
   const latestMarkdownRef = useRef(currentMarkdown);
   const latestSourceRef = useRef(currentSource);
+  const lastExternalMarkdownRef = useRef(markdown);
   const pendingFolderHashRef = useRef<string | undefined>(undefined);
   const lastStoredDraftRef = useRef<string | null>(null);
   const openFolderFileRef = useRef<((path: string, hash?: string) => Promise<boolean>) | null>(null);
@@ -983,6 +1000,29 @@ export function WorkspaceShell({
 
     return shortcut ? shortcutTitle(label, shortcut.combo, shortcutPlatform) : label;
   }
+
+  function getNextWorkspaceMode(mode: WorkspaceMode) {
+    const index = workspaceModeCycleOrder.indexOf(mode);
+
+    return workspaceModeCycleOrder[(index + 1) % workspaceModeCycleOrder.length] ?? "preview";
+  }
+
+  function getWorkspaceModeIcon(mode: WorkspaceMode) {
+    if (mode === "preview") {
+      return <Eye aria-hidden="true" size={18} strokeWidth={2.2} />;
+    }
+
+    if (mode === "split") {
+      return <Columns2 aria-hidden="true" size={18} strokeWidth={2.2} />;
+    }
+
+    return <Pencil aria-hidden="true" size={18} strokeWidth={2.2} />;
+  }
+
+  function cycleWorkspaceMode() {
+    handleWorkspaceModeChange(getNextWorkspaceMode(currentMode));
+  }
+
   const previewTypographyShortcutTitles = {
     decreaseFont: getWorkspaceShortcutTitle(messages.preview.decreaseFont, "decrease-font"),
     increaseFont: getWorkspaceShortcutTitle(messages.preview.increaseFont, "increase-font"),
@@ -1058,7 +1098,7 @@ export function WorkspaceShell({
   }
 
   function isCompactViewport() {
-    return typeof window.matchMedia === "function" && window.matchMedia("(max-width: 720px)").matches;
+    return readCompactViewport();
   }
 
   function persistWorkspaceDraft(nextMarkdown: string) {
@@ -1070,7 +1110,7 @@ export function WorkspaceShell({
     lastStoredDraftRef.current = nextMarkdown;
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (typeof window.matchMedia !== "function") {
       return;
     }
@@ -1125,8 +1165,9 @@ export function WorkspaceShell({
     processedShareSourceRef.current = currentSource;
 
     trackProductEvent("workspace_share_source_opened", {
+      locale,
       share_action: shareSource.action,
-      share_id: shareSource.shareId
+      source_kind: "share"
     });
 
     if (shareSource.action === "copy") {
@@ -1149,6 +1190,27 @@ export function WorkspaceShell({
       );
     }
   }, [currentMarkdown, currentSource, locale, messages]);
+
+  useEffect(() => {
+    if (!currentMarkdown.trim()) {
+      return;
+    }
+
+    const sourceKind = getAnalyticsSourceKind(currentSource, activeTab?.sourceKind);
+    const documentKey = `${activeTabId}:${sourceKind}:${currentSource}`;
+
+    if (renderedDocumentKeysRef.current.has(documentKey)) {
+      return;
+    }
+
+    renderedDocumentKeysRef.current.add(documentKey);
+    trackProductEvent("first_render", {
+      content_size_bucket: getContentSizeBucket(currentMarkdown.length),
+      locale,
+      source_kind: sourceKind,
+      surface: "workspace"
+    });
+  }, [activeTab?.sourceKind, activeTabId, currentMarkdown, currentSource, locale]);
 
   useEffect(() => {
     setShareUrl("");
@@ -1300,6 +1362,12 @@ export function WorkspaceShell({
   }, [currentMarkdown]);
 
   useEffect(() => {
+    if (lastExternalMarkdownRef.current === markdown) {
+      return;
+    }
+
+    lastExternalMarkdownRef.current = markdown;
+
     if (restoredStoredTabsRef.current) {
       return;
     }
@@ -2031,6 +2099,11 @@ export function WorkspaceShell({
       });
       setSaveState("saved");
       setStatusMessage(messages.folder.saved);
+      trackSuccessfulJob("save", {
+        content_size_bucket: getContentSizeBucket(currentMarkdown.length),
+        locale,
+        source_kind: "folder-file"
+      });
       return true;
     } catch {
       window.localStorage.setItem(workspaceDraftStorageKey, currentMarkdown);
@@ -2188,6 +2261,14 @@ export function WorkspaceShell({
   }
 
   async function openFileInNewTab(file: File) {
+    trackProductEvent("source_selected", {
+      file_size_bucket: getFileSizeBucket(file.size),
+      file_type: getFileType(file.name),
+      locale,
+      source_kind: isConvertibleDocumentFile(file) ? "converted-file" : "file-import",
+      surface: "workspace"
+    });
+
     if (isConvertibleDocumentFile(file)) {
       await openConvertedFileInNewTab(file);
       return;
@@ -2199,6 +2280,14 @@ export function WorkspaceShell({
       sourceKind: "file-import"
     });
 
+    trackProductEvent("import_success", {
+      content_size_bucket: getContentSizeBucket(nextMarkdown.length),
+      file_size_bucket: getFileSizeBucket(file.size),
+      file_type: getFileType(file.name),
+      locale,
+      source_kind: "file-import",
+      surface: "workspace"
+    });
     activateWorkspaceTab(nextTab, "file", messages.status.loadedFile(fileName));
   }
 
@@ -2223,6 +2312,19 @@ export function WorkspaceShell({
           title: nextTitle
         })
       );
+      const analyticsProperties = {
+        content_size_bucket: getContentSizeBucket(result.markdown.length),
+        file_size_bucket: getFileSizeBucket(file.size),
+        file_type: getFileType(file.name),
+        locale,
+        source_kind: "converted-file"
+      };
+
+      trackProductEvent("import_success", {
+        ...analyticsProperties,
+        surface: "workspace"
+      });
+      trackSuccessfulJob("convert", analyticsProperties);
       activateWorkspaceTab(nextTab, "file", messages.status.convertedFile(sourceName));
     } finally {
       setDocumentConversionPending(false);
@@ -2253,6 +2355,11 @@ export function WorkspaceShell({
     }
 
     setNewTabDialogOpen(false);
+    trackProductEvent("source_selected", {
+      locale,
+      source_kind: "paste",
+      surface: "workspace"
+    });
 
     try {
       const pasted = await navigator.clipboard.readText();
@@ -2266,6 +2373,12 @@ export function WorkspaceShell({
             sourceKind: "remote-url"
           });
 
+          trackProductEvent("import_success", {
+            content_size_bucket: getContentSizeBucket(result.markdown.length),
+            locale,
+            source_kind: "remote-url",
+            surface: "workspace"
+          });
           activateWorkspaceTab(nextTab, "url", messages.status.loadedSource(result.label));
           return;
         } catch (error) {
@@ -2278,6 +2391,14 @@ export function WorkspaceShell({
         sourceKind: "draft"
       });
 
+      if (pasted) {
+        trackProductEvent("import_success", {
+          content_size_bucket: getContentSizeBucket(pasted.length),
+          locale,
+          source_kind: "paste",
+          surface: "workspace"
+        });
+      }
       activateWorkspaceTab(
         nextTab,
         "paste",
@@ -2482,6 +2603,12 @@ export function WorkspaceShell({
       return;
     }
 
+    trackProductEvent("source_selected", {
+      locale,
+      source_kind: "remote-url",
+      surface: "workspace"
+    });
+
     try {
       const result = await loadSource(requestedSource);
       const resolvedUrl = result.resolvedUrl ?? requestedSource;
@@ -2495,6 +2622,12 @@ export function WorkspaceShell({
         sourceInput: resolvedUrl,
         sourceKind: "remote-url"
       });
+      trackProductEvent("import_success", {
+        content_size_bucket: getContentSizeBucket(result.markdown.length),
+        locale,
+        source_kind: "remote-url",
+        surface: "workspace"
+      });
       setStatusMessage(messages.status.loadedSource(result.label));
     } catch (error) {
       setStatusMessage(error instanceof Error ? error.message : messages.status.loadFailed);
@@ -2502,6 +2635,14 @@ export function WorkspaceShell({
   }
 
   async function handleFileImport(file: File) {
+    trackProductEvent("source_selected", {
+      file_size_bucket: getFileSizeBucket(file.size),
+      file_type: getFileType(file.name),
+      locale,
+      source_kind: isConvertibleDocumentFile(file) ? "converted-file" : "file-import",
+      surface: "workspace"
+    });
+
     try {
       if (isConvertibleDocumentFile(file)) {
         await openConvertedFileInNewTab(file);
@@ -2520,6 +2661,14 @@ export function WorkspaceShell({
         sourceInput: `file:${fileName}`,
         sourceKind: "file-import"
       });
+      trackProductEvent("import_success", {
+        content_size_bucket: getContentSizeBucket(nextMarkdown.length),
+        file_size_bucket: getFileSizeBucket(file.size),
+        file_type: getFileType(file.name),
+        locale,
+        source_kind: "file-import",
+        surface: "workspace"
+      });
       setStatusMessage(messages.status.loadedFile(fileName));
       setCurrentMode("preview");
     } catch (error) {
@@ -2536,6 +2685,12 @@ export function WorkspaceShell({
   }
 
   async function handlePasteIntoEditor() {
+    trackProductEvent("source_selected", {
+      locale,
+      source_kind: "paste",
+      surface: "workspace"
+    });
+
     try {
       const pasted = await navigator.clipboard.readText();
 
@@ -2547,6 +2702,12 @@ export function WorkspaceShell({
           hasExplicitImportChoice: true,
           markdown: pasted,
           sourceKind: "draft"
+        });
+        trackProductEvent("import_success", {
+          content_size_bucket: getContentSizeBucket(pasted.length),
+          locale,
+          source_kind: "paste",
+          surface: "workspace"
         });
         setStatusMessage(messages.status.pasted);
       } else {
@@ -2572,6 +2733,11 @@ export function WorkspaceShell({
     const firstHeading = headings[0]?.text ?? messages.document.defaultExportTitle;
 
     exportMarkdownHtml(previewMarkup, firstHeading, theme);
+    trackSuccessfulJob("export_html", {
+      content_size_bucket: getContentSizeBucket(currentMarkdown.length),
+      locale,
+      source_kind: getAnalyticsSourceKind(currentSource, activeTab?.sourceKind)
+    });
     setStatusMessage(messages.status.exportedHtml);
   }
 
@@ -2587,6 +2753,11 @@ export function WorkspaceShell({
 
   function handleExportPdf() {
     window.print();
+    trackSuccessfulJob("export_pdf", {
+      content_size_bucket: getContentSizeBucket(currentMarkdown.length),
+      locale,
+      source_kind: getAnalyticsSourceKind(currentSource, activeTab?.sourceKind)
+    });
     setStatusMessage(messages.status.openedPrint);
   }
 
@@ -2601,9 +2772,13 @@ export function WorkspaceShell({
       setShareUrl(shareUrl);
 
       trackProductEvent("share_created", {
-        document_title: share.title || deriveRecentActivityTitle(currentMarkdown, currentSource, messages),
-        share_id: share.id,
-        source_input: currentSource,
+        content_size_bucket: getContentSizeBucket(currentMarkdown.length),
+        locale,
+        source_kind: getAnalyticsSourceKind(currentSource, activeTab?.sourceKind)
+      });
+      trackSuccessfulJob("share", {
+        content_size_bucket: getContentSizeBucket(currentMarkdown.length),
+        locale,
         source_kind: getAnalyticsSourceKind(currentSource, activeTab?.sourceKind)
       });
       upsertRecentActivity(
@@ -3047,11 +3222,11 @@ export function WorkspaceShell({
         type="button"
       >
         {tabsCollapsed ? (
-          <PanelLeftOpen aria-hidden="true" className="workspace-tabs-toggle-icon" size={22} strokeWidth={2} />
+          <PanelLeftOpen aria-hidden="true" className="workspace-tabs-toggle-icon" size={18} strokeWidth={2} />
         ) : compactWorkspace ? (
-          <X aria-hidden="true" className="workspace-tabs-toggle-icon" size={22} strokeWidth={2} />
+          <X aria-hidden="true" className="workspace-tabs-toggle-icon" size={18} strokeWidth={2} />
         ) : (
-          <PanelLeftClose aria-hidden="true" className="workspace-tabs-toggle-icon" size={22} strokeWidth={2} />
+          <PanelLeftClose aria-hidden="true" className="workspace-tabs-toggle-icon" size={18} strokeWidth={2} />
         )}
       </button>
     );
@@ -3066,6 +3241,150 @@ export function WorkspaceShell({
         href={localizePath("/", locale)}
         title="Markdownviewer"
       />
+    );
+  }
+
+  function renderRailModeCycleButton() {
+    const nextMode = getNextWorkspaceMode(currentMode);
+
+    return (
+      <button
+        aria-label={messages.toolbar.modes[currentMode]}
+        className="toolbar-button workspace-view-cycle-button"
+        data-mode={currentMode}
+        onClick={cycleWorkspaceMode}
+        title={messages.toolbar.modes[nextMode]}
+        type="button"
+      >
+        <span aria-hidden="true" className="workspace-view-cycle-icon">
+          {getWorkspaceModeIcon(currentMode)}
+        </span>
+      </button>
+    );
+  }
+
+  function renderRailNavigation() {
+    return (
+      <div className="workspace-tabs-nav">
+        <div className="workspace-tabs-nav-brand">
+          <div className="workspace-tabs-nav-brand-main">
+            {!compactWorkspace ? renderTabsToggleButton() : null}
+            {renderWorkspaceHomeLink()}
+          </div>
+          {sourceLabel ? <span className="workspace-tabs-nav-source">{sourceLabel}</span> : null}
+        </div>
+      </div>
+    );
+  }
+
+  function renderRailFooterControls() {
+    return (
+      <div className="workspace-tabs-footer-actions">
+        <div className="workspace-tabs-nav-actions">
+          <div className="workspace-tabs-nav-language">
+            <LanguageSwitcher currentLocale={locale} path="/workspace" />
+          </div>
+          <button
+            aria-label={messages.shortcuts.button}
+            className="toolbar-button workspace-shortcuts-button"
+            onClick={() => setShortcutHelpOpen(true)}
+            title={getWorkspaceShortcutTitle(messages.shortcuts.button, "shortcut-help")}
+            type="button"
+          >
+            <Keyboard aria-hidden="true" size={18} strokeWidth={2.2} />
+          </button>
+          {!compactWorkspace ? renderRailModeCycleButton() : null}
+        </div>
+      </div>
+    );
+  }
+
+  function renderRailImportControls() {
+    return (
+      <WorkspaceToolbar
+        activeImportMode={activeImportMode}
+        className="workspace-tabs-import-toolbar"
+        compact={false}
+        messages={messages.toolbar}
+        mode={currentMode}
+        shortcutPlatform={shortcutPlatform}
+        showImportActions
+        showModeControls={false}
+        showOverflowActions={false}
+        onConvertFile={handleConvertFile}
+        onExportHtml={handleExportHtml}
+        onExportPdf={handleExportPdf}
+        onActiveImportModeChange={setActiveImportMode}
+        onFileImport={handleFileImport}
+        onModeChange={handleWorkspaceModeChange}
+        onOpenFolder={handleOpenFolder}
+        onParseSource={handleParseSource}
+        onPasteIntoEditor={handlePasteIntoEditor}
+        onSaveToDisk={() => {
+          void saveCurrentFolderFile();
+        }}
+        onSourceChange={setCurrentSource}
+        sourceValue={currentSource}
+      />
+    );
+  }
+
+  function renderDocumentOverflowMenu() {
+    return (
+      <WorkspaceToolbar
+        activeImportMode={activeImportMode}
+        className="workspace-document-overflow-toolbar"
+        compact={false}
+        messages={messages.toolbar}
+        mode={currentMode}
+        shortcutPlatform={shortcutPlatform}
+        showImportActions={false}
+        showModeControls={false}
+        showOverflowActions
+        onConvertFile={handleConvertFile}
+        onExportHtml={handleExportHtml}
+        onExportPdf={handleExportPdf}
+        onActiveImportModeChange={setActiveImportMode}
+        onFileImport={handleFileImport}
+        onModeChange={handleWorkspaceModeChange}
+        onOpenFolder={handleOpenFolder}
+        onParseSource={handleParseSource}
+        onPasteIntoEditor={handlePasteIntoEditor}
+        onSaveToDisk={() => {
+          void saveCurrentFolderFile();
+        }}
+        onSourceChange={setCurrentSource}
+        sourceValue={currentSource}
+      />
+    );
+  }
+
+  function renderDocumentHeaderLeading() {
+    if (!tabsCollapsed) {
+      return null;
+    }
+
+    return (
+      <div className="workspace-current-document-left">
+        {renderTabsToggleButton()}
+      </div>
+    );
+  }
+
+  function renderDocumentHeaderTrailing() {
+    return (
+      <div className="workspace-current-document-actions">
+        {renderDocumentOverflowMenu()}
+        <button
+          aria-label={messages.toolbar.shareLink}
+          className="toolbar-button workspace-preview-share-button"
+          onClick={handleShare}
+          title={getWorkspaceShortcutTitle(messages.toolbar.shareLink, "share")}
+          type="button"
+        >
+          <Share2 aria-hidden="true" size={16} strokeWidth={2} />
+        </button>
+      </div>
     );
   }
 
@@ -3118,6 +3437,7 @@ export function WorkspaceShell({
   return (
     <div
       className="workspace-page page-shell"
+      data-compact-workspace={compactWorkspace}
       data-file-drag-active={fileDragActive}
       data-mobile-header-visible={mobileHeaderVisible}
       data-mobile-share-visible={showMobileShareButton}
@@ -3141,6 +3461,7 @@ export function WorkspaceShell({
           type="button"
         />
       ) : null}
+      {compactWorkspace ? (
       <div className="workspace-header">
         <div className="workspace-header-tabs-control">
           {renderTabsToggleButton()}
@@ -3206,11 +3527,19 @@ export function WorkspaceShell({
           </button>
         ) : null}
       </div>
+      ) : null}
       {folderRootHandle ? (
         !tabsCollapsed ? (
           <FolderRail
             activePath={activeFolderPath}
             files={folderFiles}
+            headerSlot={(
+              <>
+                {renderRailNavigation()}
+                {renderRailImportControls()}
+              </>
+            )}
+            footerSlot={renderRailFooterControls()}
             messages={messages.folder}
             onNewFile={handleNewFolderFile}
             onOpenFile={(path) => {
@@ -3234,6 +3563,8 @@ export function WorkspaceShell({
           className="workspace-tabs-rail"
           data-open={!tabsCollapsed}
         >
+          {renderRailNavigation()}
+          {renderRailImportControls()}
           <div className="workspace-tabs-list-actions">
             {renderNewTabButton("workspace-new-tab-button--list")}
           </div>
@@ -3262,6 +3593,7 @@ export function WorkspaceShell({
               </div>
             ))}
           </div>
+          {renderRailFooterControls()}
         </aside>
       ) : null}
       {!tabsCollapsed ? (
@@ -3490,6 +3822,8 @@ export function WorkspaceShell({
             <SourcePanel
               editorPresentationMode={editorPresentationMode}
               editorRef={editorRef}
+              headerEnd={!compactWorkspace && currentMode === "editor" ? renderDocumentHeaderTrailing() : undefined}
+              headerStart={!compactWorkspace && currentMode === "editor" && tabsCollapsed ? renderDocumentHeaderLeading() : undefined}
               markdown={currentMarkdown}
               messages={messages.editor}
               onEditorPresentationModeChange={setEditorPresentationMode}
@@ -3529,48 +3863,43 @@ export function WorkspaceShell({
             >
               {!compactWorkspace ? (
                 <div className="workspace-pane-header workspace-pane-header--preview">
-                  <div className="workspace-preview-header-controls">
-                    <button
-                      aria-label={messages.preview.immersiveReader}
-                      className="toolbar-button workspace-preview-immersive-button"
-                      onClick={() => setImmersiveReaderOpen(true)}
-                      title={getWorkspaceShortcutTitle(messages.preview.immersiveReader, "immersive-reader")}
-                      type="button"
-                    >
-                      <BookOpen aria-hidden="true" className="workspace-preview-control-icon" size={18} strokeWidth={2.2} />
-                    </button>
-                    <WorkspaceThemeSelector compact messages={messages.preview} onThemeChange={setTheme} theme={theme} />
-                    <WorkspacePreviewTypographyControls
-                      compact
-                      font={previewFont}
-                      fontSize={previewFontSize}
-                      lineHeight={previewLineHeight}
-                      margin={previewMargin}
-                      maxLineHeight={maxPreviewLineHeight}
-                      maxMargin={maxPreviewMargin}
-                      maxFontSize={maxPreviewFontSize}
-                      messages={messages.preview}
-                      minLineHeight={minPreviewLineHeight}
-                      minMargin={minPreviewMargin}
-                      minFontSize={minPreviewFontSize}
-                      onFontChange={setPreviewFont}
-                      onFontSizeChange={(nextFontSize) => setPreviewFontSize(clampPreviewFontSize(nextFontSize))}
-                      onLineHeightChange={(nextLineHeight) =>
-                        setPreviewLineHeight(clampPreviewLineHeight(nextLineHeight))
-                      }
-                      onMarginChange={(nextMargin) => setPreviewMargin(clampPreviewMargin(nextMargin))}
-                      shortcutTitles={previewTypographyShortcutTitles}
-                    />
+                  <div className="workspace-current-document-left">
+                    {tabsCollapsed ? renderTabsToggleButton() : null}
+                    <div className="workspace-preview-header-controls">
+                      <button
+                        aria-label={messages.preview.immersiveReader}
+                        className="toolbar-button workspace-preview-immersive-button"
+                        onClick={() => setImmersiveReaderOpen(true)}
+                        title={getWorkspaceShortcutTitle(messages.preview.immersiveReader, "immersive-reader")}
+                        type="button"
+                      >
+                        <BookOpen aria-hidden="true" className="workspace-preview-control-icon" size={18} strokeWidth={2.2} />
+                      </button>
+                      <WorkspaceThemeSelector compact messages={messages.preview} onThemeChange={setTheme} theme={theme} />
+                      <WorkspacePreviewTypographyControls
+                        compact
+                        font={previewFont}
+                        fontSize={previewFontSize}
+                        lineHeight={previewLineHeight}
+                        margin={previewMargin}
+                        maxLineHeight={maxPreviewLineHeight}
+                        maxMargin={maxPreviewMargin}
+                        maxFontSize={maxPreviewFontSize}
+                        messages={messages.preview}
+                        minLineHeight={minPreviewLineHeight}
+                        minMargin={minPreviewMargin}
+                        minFontSize={minPreviewFontSize}
+                        onFontChange={setPreviewFont}
+                        onFontSizeChange={(nextFontSize) => setPreviewFontSize(clampPreviewFontSize(nextFontSize))}
+                        onLineHeightChange={(nextLineHeight) =>
+                          setPreviewLineHeight(clampPreviewLineHeight(nextLineHeight))
+                        }
+                        onMarginChange={(nextMargin) => setPreviewMargin(clampPreviewMargin(nextMargin))}
+                        shortcutTitles={previewTypographyShortcutTitles}
+                      />
+                    </div>
                   </div>
-                  <button
-                    aria-label={messages.toolbar.shareLink}
-                    className="toolbar-button workspace-preview-share-button"
-                    onClick={handleShare}
-                    title={getWorkspaceShortcutTitle(messages.toolbar.shareLink, "share")}
-                    type="button"
-                  >
-                    <Share2 aria-hidden="true" size={16} strokeWidth={2} />
-                  </button>
+                  {renderDocumentHeaderTrailing()}
                 </div>
               ) : null}
               <div

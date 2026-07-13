@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
 import { BrandLink } from "@/components/brand/brand-link";
 import { ContinuePanel } from "@/components/landing/continue-panel";
-import { FeatureGrid } from "@/components/landing/feature-grid";
 import { Hero } from "@/components/landing/hero";
 import { LiveSample } from "@/components/landing/live-sample";
 import { SourceStrip } from "@/components/landing/source-strip";
 import { LandingTopbar } from "@/components/landing/topbar";
 import { defaultLocale, localizePath, type Locale } from "@/lib/i18n/locales";
 import { getMessages, type Messages } from "@/lib/i18n/messages";
-import { getProductUpdateText, productUpdates } from "@/lib/product-updates";
 import { seoLandingPages } from "@/lib/seo/landing-pages";
 
 const siteUrl = "https://markdownviewer.run";
@@ -115,47 +113,11 @@ export function HomePageContent({ locale = defaultLocale }: HomePageContentProps
           <Hero locale={locale} messages={t.landing} />
           <LiveSample ribbon={t.landing.hero.sampleRibbon} />
         </div>
-        <ContinuePanel messages={t.workspace.recent} />
-        <section className="source-band" aria-label={t.landing.sources.ariaLabel}>
-          <p>{locale === defaultLocale ? "Bring the source you already have." : "把你已有的来源直接带进来。"}</p>
-          <SourceStrip ariaLabel={t.landing.sources.ariaLabel} sources={t.landing.sources.items} />
-        </section>
-
-        <section className="section section--updates">
+        <ContinuePanel locale={locale} messages={t.workspace.recent} />
+        <section className="section section--workflows" aria-labelledby="primary-markdown-jobs">
           <div className="section-head">
-            <p className="eyebrow">{t.landing.updates.eyebrow}</p>
-            <h2 className="section-title">{t.landing.updates.title}</h2>
-            <p className="section-copy">{t.landing.updates.copy}</p>
-          </div>
-          <div className="update-grid">
-            {productUpdates.slice(0, 3).map((update, index) => {
-              const copy = getProductUpdateText(update, locale);
-
-              return (
-                <article className={`surface-card update-card${index === 0 ? " update-card--lead" : ""}`} key={update.version}>
-                  <span>{update.version}</span>
-                  <h3>{copy.title}</h3>
-                  <p>{copy.summary}</p>
-                </article>
-              );
-            })}
-          </div>
-          <a className="button-secondary section-link" href={localizePath("/changelog", locale)}>
-            {t.landing.updates.link}
-          </a>
-        </section>
-
-        <section className="section">
-          <div className="section-head">
-            <h2 className="section-title">{t.landing.features.title}</h2>
-            <p className="section-copy">{t.landing.features.copy}</p>
-          </div>
-          <FeatureGrid features={t.landing.features.items} />
-        </section>
-
-        <section className="section section--workflows">
-          <div className="section-head">
-            <h2 className="section-title">{t.landing.intents.title}</h2>
+            <p className="eyebrow">{t.landing.intents.eyebrow}</p>
+            <h2 className="section-title" id="primary-markdown-jobs">{t.landing.intents.title}</h2>
             <p className="section-copy">{t.landing.intents.copy}</p>
           </div>
           <div className="intent-grid">
@@ -163,9 +125,16 @@ export function HomePageContent({ locale = defaultLocale }: HomePageContentProps
               <article className="surface-card intent-card" key={card.title}>
                 <h3>{card.title}</h3>
                 <p>{card.description}</p>
+                <a className="button-secondary" href={localizeHref(card.href, locale)}>
+                  {card.action}
+                </a>
               </article>
             ))}
           </div>
+        </section>
+        <section className="source-band" aria-label={t.landing.sources.ariaLabel}>
+          <p>{locale === defaultLocale ? "Bring the source you already have." : "把你已有的来源直接带进来。"}</p>
+          <SourceStrip ariaLabel={t.landing.sources.ariaLabel} sources={t.landing.sources.items} />
         </section>
 
         {locale === defaultLocale ? (

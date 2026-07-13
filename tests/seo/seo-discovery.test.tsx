@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import HomePage from "@/app/page";
 import sitemap from "@/app/sitemap";
+import { productUpdates } from "@/lib/product-updates";
 import { seoLandingPages } from "@/lib/seo/landing-pages";
 import { siteInfoPages } from "@/lib/site-info-pages";
 
@@ -8,7 +9,8 @@ const siteUrl = "https://markdownviewer.run";
 
 describe("seo discovery surfaces", () => {
   it("adds every long-tail landing page to sitemap.xml", () => {
-    const urls = sitemap().map((entry) => entry.url);
+    const entries = sitemap();
+    const urls = entries.map((entry) => entry.url);
 
     expect(urls).toContain(`${siteUrl}/pricing`);
     expect(urls).toContain(`${siteUrl}/zh-CN/pricing`);
@@ -21,6 +23,8 @@ describe("seo discovery surfaces", () => {
     for (const page of seoLandingPages) {
       expect(urls).toContain(`${siteUrl}${page.path}`);
     }
+
+    expect(entries.every((entry) => entry.lastModified?.toISOString().startsWith(productUpdates[0].date))).toBe(true);
   });
 
   it("links every long-tail landing page from the homepage", () => {

@@ -1,6 +1,22 @@
 "use client";
 
-import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Maximize2, Minus, Move, Plus, RotateCcw, ScanSearch, X } from "lucide-react";
+import {
+  memo,
+  type PointerEvent as ReactPointerEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState
+} from "react";
+import {
+  getWorkspaceThemeColorScheme,
+  isWorkspaceTheme,
+  type WorkspaceColorScheme
+} from "@/lib/workspace/themes";
 
 type MermaidBlockProps = {
   chart: string;
@@ -23,9 +39,31 @@ type MermaidApi = {
   ) => Promise<MermaidRenderResult> | MermaidRenderResult | string | void;
 };
 
+type SvgViewportSize = {
+  height: number;
+  width: number;
+};
+
+type MermaidViewport = {
+  fitted: boolean;
+  scale: number;
+  x: number;
+  y: number;
+};
+
+type MermaidDragState = {
+  originX: number;
+  originY: number;
+  pointerId: number;
+  startX: number;
+  startY: number;
+};
+
 const mermaidRenderTimeoutMs = 8000;
 const maxMermaidRenderCacheEntries = 40;
+const mermaidSvgViewBoxPadding = 12;
 const mermaidRenderCache = new Map<string, MermaidRenderResult>();
+const darkMermaidThemes = new Set(["night", "graphite", "evergreen", "terminal", "signal"]);
 
 function extractFlowLabels(chart: string) {
   const matches = [...chart.matchAll(/\[(.+?)\]/g)];
@@ -38,32 +76,89 @@ function createMermaidRenderContainer() {
   const container = document.createElement("div");
 
   container.setAttribute("aria-hidden", "true");
-  container.style.position = "absolute";
-  container.style.left = "-10000px";
+  container.style.position = "fixed";
+  container.style.left = "-100000px";
   container.style.top = "0";
-  container.style.width = "1px";
-  container.style.height = "1px";
-  container.style.overflow = "hidden";
+  container.style.width = "1200px";
+  container.style.minHeight = "800px";
+  container.style.overflow = "visible";
+  container.style.opacity = "0";
   container.style.pointerEvents = "none";
   document.body.append(container);
 
   return container;
 }
 
+function normalizeMermaidSvgMarkup(svg: string) {
+  if (typeof document === "undefined") {
+    return svg;
+  }
+
+  const template = document.createElement("template");
+  template.innerHTML = svg.trim();
+
+  const svgElement = template.content.querySelector<SVGSVGElement>("svg");
+
+  if (!svgElement) {
+    return svg;
+  }
+
+  const viewBoxSize = readSvgViewBoxSize(svgElement);
+  const width = readPositiveNumber(svgElement.getAttribute("width")) ?? viewBoxSize?.width;
+  const height = readPositiveNumber(svgElement.getAttribute("height")) ?? viewBoxSize?.height;
+
+  if (!svgElement.getAttribute("viewBox") && width && height) {
+    svgElement.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  }
+
+  padMermaidSvgViewBox(svgElement);
+
+  if (width && height) {
+    svgElement.setAttribute("height", `${Math.round(height)}`);
+    svgElement.setAttribute("preserveAspectRatio", "xMidYMid meet");
+    svgElement.setAttribute("width", `${Math.round(width)}`);
+  }
+
+  return template.innerHTML;
+}
+
 function normalizeMermaidRenderResult(result: MermaidRenderResult | string | void) {
   if (typeof result === "string") {
-    return { svg: result };
+    return { svg: normalizeMermaidSvgMarkup(result) };
   }
 
   if (result && typeof result.svg === "string") {
-    return result;
+    return {
+      ...result,
+      svg: normalizeMermaidSvgMarkup(result.svg)
+    };
   }
 
   return undefined;
 }
 
-function getMermaidRenderCacheKey(chart: string, sourcePosition?: string) {
-  return `${sourcePosition ?? "unknown"}\n${chart}`;
+function readMermaidColorScheme(): WorkspaceColorScheme {
+  if (typeof document !== "undefined") {
+    const theme = document.documentElement.dataset.theme;
+
+    if (theme && isWorkspaceTheme(theme)) {
+      return getWorkspaceThemeColorScheme(theme);
+    }
+
+    if (theme && darkMermaidThemes.has(theme)) {
+      return "dark";
+    }
+  }
+
+  if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  return "light";
+}
+
+function getMermaidRenderCacheKey(chart: string, sourcePosition: string | undefined, colorScheme: WorkspaceColorScheme) {
+  return `${colorScheme}\n${sourcePosition ?? "unknown"}\n${chart}`;
 }
 
 function cacheMermaidRenderResult(key: string, result: MermaidRenderResult) {
@@ -76,6 +171,46 @@ function cacheMermaidRenderResult(key: string, result: MermaidRenderResult) {
   }
 
   mermaidRenderCache.set(key, result);
+}
+
+function useMermaidColorScheme() {
+  const [colorScheme, setColorScheme] = useState<WorkspaceColorScheme>(() => readMermaidColorScheme());
+
+  useEffect(() => {
+    function syncColorScheme() {
+      const nextColorScheme = readMermaidColorScheme();
+
+      setColorScheme((currentColorScheme) =>
+        currentColorScheme === nextColorScheme ? currentColorScheme : nextColorScheme
+      );
+    }
+
+    syncColorScheme();
+
+    const observer =
+      typeof MutationObserver !== "undefined"
+        ? new MutationObserver(syncColorScheme)
+        : undefined;
+
+    observer?.observe(document.documentElement, {
+      attributeFilter: ["data-theme"],
+      attributes: true
+    });
+
+    const mediaQuery =
+      typeof window.matchMedia === "function"
+        ? window.matchMedia("(prefers-color-scheme: dark)")
+        : undefined;
+
+    mediaQuery?.addEventListener?.("change", syncColorScheme);
+
+    return () => {
+      observer?.disconnect();
+      mediaQuery?.removeEventListener?.("change", syncColorScheme);
+    };
+  }, []);
+
+  return colorScheme;
 }
 
 function renderMermaidChart(mermaid: MermaidApi, id: string, chart: string) {
@@ -151,16 +286,351 @@ function renderMermaidChart(mermaid: MermaidApi, id: string, chart: string) {
   });
 }
 
+function readPositiveNumber(value: string | null | undefined) {
+  if (!value) {
+    return undefined;
+  }
+
+  const parsedValue = Number.parseFloat(value);
+
+  return Number.isFinite(parsedValue) && parsedValue > 0 ? parsedValue : undefined;
+}
+
+function readSvgViewBoxSize(svgElement: SVGSVGElement): SvgViewportSize | undefined {
+  const viewBox = svgElement.viewBox?.baseVal;
+
+  if (viewBox && viewBox.width > 0 && viewBox.height > 0) {
+    return {
+      height: viewBox.height,
+      width: viewBox.width
+    };
+  }
+
+  const viewBoxAttribute = svgElement.getAttribute("viewBox")?.trim();
+
+  if (!viewBoxAttribute) {
+    return undefined;
+  }
+
+  const [, , width, height] = viewBoxAttribute.split(/[\s,]+/).map((part) => Number.parseFloat(part));
+
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    return undefined;
+  }
+
+  return { height, width };
+}
+
+function padMermaidSvgViewBox(svgElement: SVGSVGElement) {
+  if (svgElement.dataset.markdownviewerViewboxPadded === "true") {
+    return;
+  }
+
+  const viewBoxAttribute = svgElement.getAttribute("viewBox")?.trim();
+
+  if (!viewBoxAttribute) {
+    return;
+  }
+
+  const [x, y, width, height] = viewBoxAttribute.split(/[\s,]+/).map((part) => Number.parseFloat(part));
+
+  if (
+    !Number.isFinite(x) ||
+    !Number.isFinite(y) ||
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    width <= 0 ||
+    height <= 0
+  ) {
+    return;
+  }
+
+  svgElement.setAttribute(
+    "viewBox",
+    `${x - mermaidSvgViewBoxPadding} ${y - mermaidSvgViewBoxPadding} ${width + mermaidSvgViewBoxPadding * 2} ${
+      height + mermaidSvgViewBoxPadding * 2
+    }`
+  );
+  svgElement.dataset.markdownviewerViewboxPadded = "true";
+}
+
+function readMermaidSvgViewport(svgHost: HTMLElement | null, svgElement: SVGSVGElement): SvgViewportSize | undefined {
+  const rect = svgHost?.getBoundingClientRect();
+  const viewBoxSize = readSvgViewBoxSize(svgElement);
+  const width = rect && rect.width > 0 ? rect.width : readPositiveNumber(svgElement.getAttribute("width")) ?? viewBoxSize?.width;
+  const height = rect && rect.height > 0 ? rect.height : readPositiveNumber(svgElement.getAttribute("height")) ?? viewBoxSize?.height;
+
+  if (!width || !height || !Number.isFinite(width) || !Number.isFinite(height)) {
+    return undefined;
+  }
+
+  return { height, width };
+}
+
+function prepareMermaidSvgForZoom(svgHost: HTMLElement | null, svgElement: SVGSVGElement) {
+  const viewport = readMermaidSvgViewport(svgHost, svgElement);
+
+  if (!viewport) {
+    return undefined;
+  }
+
+  if (!svgElement.getAttribute("viewBox")) {
+    svgElement.setAttribute("viewBox", `0 0 ${viewport.width} ${viewport.height}`);
+  }
+
+  padMermaidSvgViewBox(svgElement);
+
+  svgElement.setAttribute("height", `${Math.round(viewport.height)}`);
+  svgElement.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  svgElement.setAttribute("width", `${Math.round(viewport.width)}`);
+  svgElement.style.height = "100%";
+  svgElement.style.maxWidth = "none";
+  svgElement.style.width = "100%";
+
+  return viewport;
+}
+
+function MermaidSvgViewer({
+  bindFunctions,
+  expanded = false,
+  onExpand,
+  svg
+}: {
+  bindFunctions?: MermaidRenderResult["bindFunctions"];
+  expanded?: boolean;
+  onExpand?: () => void;
+  svg: string;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const dragStateRef = useRef<MermaidDragState | undefined>(undefined);
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<HTMLDivElement>(null);
+  const resizeObserverRef = useRef<ResizeObserver | undefined>(undefined);
+  const [viewport, setViewport] = useState<MermaidViewport>({
+    fitted: true,
+    scale: 1,
+    x: 0,
+    y: 0
+  });
+  const zoomLabel = viewport.fitted ? "Fit" : `${Math.round(viewport.scale * 100)}%`;
+
+  const prepareSvg = useCallback(() => {
+    const svgElement = svgRef.current?.querySelector<SVGSVGElement>("svg");
+
+    if (svgElement) {
+      prepareMermaidSvgForZoom(svgRef.current, svgElement);
+    }
+  }, []);
+
+  const fitDiagram = useCallback(() => {
+    setViewport({
+      fitted: true,
+      scale: 1,
+      x: 0,
+      y: 0
+    });
+  }, []);
+
+  const showActualSize = useCallback(() => {
+    setViewport({
+      fitted: false,
+      scale: 1,
+      x: 0,
+      y: 0
+    });
+  }, []);
+
+  const zoomBy = useCallback((factor: number) => {
+    setViewport((currentViewport) => ({
+      ...currentViewport,
+      fitted: false,
+      scale: Math.min(8, Math.max(0.25, currentViewport.scale * factor))
+    }));
+  }, []);
+
+  const handlePointerDown = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (event.button !== 0 && event.pointerType === "mouse") {
+        return;
+      }
+
+      dragStateRef.current = {
+        originX: viewport.x,
+        originY: viewport.y,
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY
+      };
+      event.currentTarget.setPointerCapture(event.pointerId);
+    },
+    [viewport.x, viewport.y]
+  );
+
+  const handlePointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    const dragState = dragStateRef.current;
+
+    if (!dragState || dragState.pointerId !== event.pointerId) {
+      return;
+    }
+
+    setViewport((currentViewport) => ({
+      ...currentViewport,
+      fitted: false,
+      x: dragState.originX + event.clientX - dragState.startX,
+      y: dragState.originY + event.clientY - dragState.startY
+    }));
+  }, []);
+
+  const stopDragging = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    if (dragStateRef.current?.pointerId === event.pointerId) {
+      dragStateRef.current = undefined;
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!svgRef.current || !bindFunctions) {
+      return;
+    }
+
+    bindFunctions(svgRef.current);
+  }, [bindFunctions, svg]);
+
+  useEffect(() => {
+    const surface = surfaceRef.current;
+
+    if (!surface) {
+      return;
+    }
+
+    function handleNativeWheel(event: WheelEvent) {
+      event.preventDefault();
+      event.stopPropagation();
+      zoomBy(event.deltaY > 0 ? 0.88 : 1.14);
+    }
+
+    surface.addEventListener("wheel", handleNativeWheel, { passive: false });
+
+    return () => {
+      surface.removeEventListener("wheel", handleNativeWheel);
+    };
+  }, [zoomBy]);
+
+  useLayoutEffect(() => {
+    prepareSvg();
+    fitDiagram();
+
+    if (typeof ResizeObserver !== "undefined" && containerRef.current) {
+      resizeObserverRef.current = new ResizeObserver(prepareSvg);
+      resizeObserverRef.current.observe(containerRef.current);
+    }
+
+    return () => {
+      resizeObserverRef.current?.disconnect();
+      resizeObserverRef.current = undefined;
+      dragStateRef.current = undefined;
+    };
+  }, [fitDiagram, prepareSvg, svg]);
+
+  return (
+    <div className={`mermaid-viewer${expanded ? " mermaid-viewer--expanded" : ""}`} ref={containerRef}>
+      <div
+        aria-label="Mermaid diagram controls"
+        className="mermaid-viewer-controls"
+        onPointerDown={(event) => event.stopPropagation()}
+        onWheel={(event) => event.stopPropagation()}
+      >
+        <button
+          aria-label="Zoom out Mermaid diagram"
+          className="mermaid-viewer-button"
+          onClick={() => zoomBy(0.8)}
+          title="Zoom out"
+          type="button"
+        >
+          <Minus aria-hidden="true" size={16} strokeWidth={2.2} />
+        </button>
+        <output aria-label="Mermaid zoom level" className="mermaid-viewer-zoom">
+          {zoomLabel}
+        </output>
+        <button
+          aria-label="Zoom in Mermaid diagram"
+          className="mermaid-viewer-button"
+          onClick={() => zoomBy(1.25)}
+          title="Zoom in"
+          type="button"
+        >
+          <Plus aria-hidden="true" size={16} strokeWidth={2.2} />
+        </button>
+        <button
+          aria-label="Fit Mermaid diagram"
+          className="mermaid-viewer-button"
+          onClick={fitDiagram}
+          title="Fit"
+          type="button"
+        >
+          <ScanSearch aria-hidden="true" size={16} strokeWidth={2.2} />
+        </button>
+        <button
+          aria-label="Show Mermaid diagram at actual size"
+          className="mermaid-viewer-button"
+          onClick={showActualSize}
+          title="Actual size"
+          type="button"
+        >
+          <RotateCcw aria-hidden="true" size={16} strokeWidth={2.2} />
+        </button>
+        {onExpand ? (
+          <button
+            aria-label="Open large Mermaid viewer"
+            className="mermaid-viewer-button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onExpand();
+            }}
+            title="Open large viewer"
+            type="button"
+          >
+            <Maximize2 aria-hidden="true" size={16} strokeWidth={2.2} />
+          </button>
+        ) : null}
+      </div>
+      <span aria-hidden="true" className="mermaid-viewer-pan-hint">
+        <Move size={16} strokeWidth={2.2} />
+      </span>
+      <div
+        className="mermaid-svg"
+        onPointerCancel={stopDragging}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={stopDragging}
+        ref={surfaceRef}
+      >
+        <div
+          className="mermaid-svg-inner"
+          dangerouslySetInnerHTML={{ __html: svg }}
+          ref={svgRef}
+          style={{
+            transform: `translate3d(${viewport.x}px, ${viewport.y}px, 0) scale(${viewport.scale})`
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
 export const MermaidBlock = memo(function MermaidBlock({ chart, sourcePosition, variant = "default" }: MermaidBlockProps) {
-  const cacheKey = getMermaidRenderCacheKey(chart, sourcePosition);
+  const mermaidColorScheme = useMermaidColorScheme();
+  const cacheKey = getMermaidRenderCacheKey(chart, sourcePosition, mermaidColorScheme);
   const cachedResult = variant === "default" ? mermaidRenderCache.get(cacheKey) : undefined;
   const [svg, setSvg] = useState<string | undefined>(cachedResult?.svg);
   const [error, setError] = useState<string>();
+  const [expanded, setExpanded] = useState(false);
   const [shouldRender, setShouldRender] = useState(Boolean(cachedResult));
   const chartId = useId().replace(/:/g, "-");
   const labels = useMemo(() => extractFlowLabels(chart), [chart]);
   const frameRef = useRef<HTMLDivElement>(null);
-  const svgRef = useRef<HTMLDivElement>(null);
   const bindFunctionsRef = useRef<MermaidRenderResult["bindFunctions"]>(cachedResult?.bindFunctions);
 
   useEffect(() => {
@@ -211,8 +681,13 @@ export const MermaidBlock = memo(function MermaidBlock({ chart, sourcePosition, 
 
         const mermaid = (await import("mermaid")).default as MermaidApi;
         mermaid.initialize({
+          darkMode: mermaidColorScheme === "dark",
+          flowchart: {
+            htmlLabels: false,
+            useMaxWidth: false
+          },
           startOnLoad: false,
-          theme: "neutral",
+          theme: mermaidColorScheme === "dark" ? "dark" : "neutral",
           securityLevel: "strict"
         });
 
@@ -236,15 +711,25 @@ export const MermaidBlock = memo(function MermaidBlock({ chart, sourcePosition, 
     return () => {
       cancelled = true;
     };
-  }, [cacheKey, chart, chartId, shouldRender, variant]);
+  }, [cacheKey, chart, chartId, mermaidColorScheme, shouldRender, variant]);
 
   useEffect(() => {
-    if (!svg || !svgRef.current || !bindFunctionsRef.current) {
+    if (!expanded) {
       return;
     }
 
-    bindFunctionsRef.current(svgRef.current);
-  }, [svg]);
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setExpanded(false);
+      }
+    }
+
+    window.addEventListener("keydown", closeOnEscape);
+
+    return () => {
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [expanded]);
 
   if (variant === "compact") {
     return (
@@ -281,7 +766,23 @@ export const MermaidBlock = memo(function MermaidBlock({ chart, sourcePosition, 
         )}
       </div>
       {svg ? (
-        <div className="mermaid-svg" dangerouslySetInnerHTML={{ __html: svg }} ref={svgRef} />
+        <>
+          <MermaidSvgViewer bindFunctions={bindFunctionsRef.current} onExpand={() => setExpanded(true)} svg={svg} />
+          {expanded ? (
+            <div aria-label="Large Mermaid viewer" aria-modal="true" className="mermaid-lightbox" role="dialog">
+              <button
+                aria-label="Close large Mermaid viewer"
+                className="mermaid-lightbox-close"
+                onClick={() => setExpanded(false)}
+                title="Close"
+                type="button"
+              >
+                <X aria-hidden="true" size={18} strokeWidth={2.2} />
+              </button>
+              <MermaidSvgViewer bindFunctions={bindFunctionsRef.current} expanded svg={svg} />
+            </div>
+          ) : null}
+        </>
       ) : (
         <pre>{error ? `${error}\n\n${chart}` : chart}</pre>
       )}

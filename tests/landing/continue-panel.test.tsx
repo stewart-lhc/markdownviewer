@@ -6,6 +6,7 @@ import {
   createShareRecentActivityItem,
   writeRecentActivity
 } from "@/lib/workspace/recent-activity";
+import { workspaceTabsStorageKey } from "@/lib/workspace/workspace-session";
 
 const recentMessages = getMessages("en").workspace.recent;
 
@@ -34,6 +35,33 @@ describe("landing continue panel", () => {
     expect(screen.getByRole("link", { name: /three/i })).toHaveAttribute("href", "/share/three");
     expect(screen.getByRole("link", { name: /two/i })).toHaveAttribute("href", "/share/two");
     expect(screen.queryByRole("link", { name: /one/i })).not.toBeInTheDocument();
+  });
+
+  it("offers to restore a real saved workspace even without share activity", async () => {
+    window.localStorage.setItem(
+      workspaceTabsStorageKey,
+      JSON.stringify({
+        version: 1,
+        activeTabId: "tab-one",
+        tabs: [
+          {
+            id: "tab-one",
+            markdown: "# Saved draft",
+            sourceInput: "",
+            createdAt: 100,
+            updatedAt: 200
+          }
+        ]
+      })
+    );
+
+    render(<ContinuePanel messages={recentMessages} />);
+
+    expect(await screen.findByTestId("landing-workspace-session")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /continue your last workspace/i })).toHaveAttribute(
+      "href",
+      "/workspace"
+    );
   });
 
   it("removes an item from the continue panel", async () => {

@@ -24,6 +24,24 @@ describe("resolveInitialWorkspaceDocument", () => {
     expect(result.markdown).toMatch(/\[\^1\]:/);
   });
 
+  it("opens the focused math sample from the strongest search landing page", async () => {
+    const result = await resolveInitialWorkspaceDocument({ sample: "math" });
+
+    expect(result.sourceInput).toBe("");
+    expect(result.markdown).toMatch(/Markdown Math Preview/);
+    expect(result.markdown).toMatch(/\\int_0\^1 x\^2/);
+    expect(result.markdown).not.toMatch(/Markdown Feature Atlas/);
+  });
+
+  it("opens a blank import-ready workspace for task-specific landing pages", async () => {
+    const result = await resolveInitialWorkspaceDocument({ intent: "ai" });
+
+    expect(result).toEqual({
+      markdown: "",
+      sourceInput: ""
+    });
+  });
+
   it("loads a remote source before rendering the workspace", async () => {
     const fetcher = vi.fn().mockResolvedValue({
       ok: true,
@@ -39,6 +57,24 @@ describe("resolveInitialWorkspaceDocument", () => {
 
     expect(result.sourceInput).toBe("https://github.com/acme/repo/blob/main/README.md");
     expect(result.markdown).toBe("# Loaded on the server");
+  });
+
+  it("resolves custom protocol handler sources before loading remote markdown", async () => {
+    const fetcher = vi.fn().mockResolvedValue({
+      ok: true,
+      text: async () => "# Loaded from protocol"
+    });
+
+    const result = await resolveInitialWorkspaceDocument(
+      {
+        source: "web+markdownviewer:https%3A%2F%2Fexample.com%2FREADME.md"
+      },
+      fetcher
+    );
+
+    expect(fetcher).toHaveBeenCalledWith("https://example.com/README.md");
+    expect(result.sourceInput).toBe("https://example.com/README.md");
+    expect(result.markdown).toBe("# Loaded from protocol");
   });
 
   it("surfaces preload failures without replacing the requested document with the starter sample", async () => {
