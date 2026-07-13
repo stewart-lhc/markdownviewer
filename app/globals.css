@@ -12,7 +12,7 @@
   --radius-xl: 32px;
   --radius-lg: 24px;
   --radius-md: 18px;
-  --hero-panel-height: 600px;
+  --hero-panel-height: 660px;
   --site-nav-height: 52px;
   --site-nav-mobile-height: 50px;
   --site-nav-control-height: 36px;
@@ -1510,8 +1510,8 @@ button {
   grid-template-columns: minmax(0, 1fr) minmax(420px, 1fr);
   gap: clamp(18px, 3vw, 34px);
   align-items: stretch;
-  min-height: min(var(--hero-panel-height), calc(100dvh - var(--site-nav-height) - 34px));
-  height: min(var(--hero-panel-height), calc(100dvh - var(--site-nav-height) - 34px));
+  min-height: var(--hero-panel-height);
+  height: auto;
   padding: 10px 0 0;
 }
 
@@ -1533,9 +1533,9 @@ button {
   flex-direction: column;
   justify-content: center;
   gap: clamp(14px, 2vw, 22px);
-  height: 100%;
-  min-height: 0;
-  overflow: visible;
+  height: auto;
+  min-height: var(--hero-panel-height);
+  overflow: hidden;
 }
 
 .eyebrow {
@@ -1566,7 +1566,7 @@ button {
 }
 
 .hero-copy h1 {
-  font-size: clamp(3.2rem, 5.7vw, 4.75rem);
+  font-size: clamp(3.1rem, 4.5vw, 4rem);
   margin: 0;
   max-width: none;
 }
@@ -1585,6 +1585,7 @@ button {
   align-items: center;
   gap: 10px;
   margin: 4px 0 0;
+  min-width: 0;
   width: 100%;
 }
 
@@ -1612,7 +1613,9 @@ button {
 }
 
 .hero-url-field .hero-url-input {
+  width: 100%;
   min-width: 0;
+  max-width: 100%;
   border-radius: 999px;
   padding-inline: 42px 16px;
 }
@@ -1692,7 +1695,8 @@ button {
 .hero-preview {
   color: #f8f4ef;
   min-height: 0;
-  height: 100%;
+  height: var(--hero-panel-height);
+  align-self: start;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -2500,7 +2504,16 @@ button {
 }
 
 .landing-continue-panel {
-  padding: 0 0 4px;
+  margin-top: clamp(14px, 2vw, 20px);
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  border-radius: var(--radius-lg);
+  background: var(--landing-surface);
+  backdrop-filter: blur(16px);
+}
+
+.landing-continue-panel + .landing-continue-panel {
+  margin-top: 10px;
 }
 
 .workspace-recent-panel {

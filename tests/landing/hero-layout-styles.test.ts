@@ -43,15 +43,19 @@ describe("landing hero layout styles", () => {
     const heroPreviewRule = getRule(".hero-preview");
     const previewWindowRule = getRule(".preview-window");
 
-    expect(css).toContain("--hero-panel-height: 600px;");
-    expect(heroRule).toContain("min-height: min(var(--hero-panel-height), calc(100dvh - var(--site-nav-height) - 34px));");
-    expect(heroRule).toContain("height: min(var(--hero-panel-height), calc(100dvh - var(--site-nav-height) - 34px));");
+    expect(css).toContain("--hero-panel-height: 660px;");
+    expect(heroRule).toContain("min-height: var(--hero-panel-height);");
+    expect(heroRule).toContain("height: auto;");
+    expect(heroRule).not.toContain("height: min(");
     expect(heroCopyRule).toContain("display: flex;");
     expect(heroCopyRule).toContain("flex-direction: column;");
     expect(heroCopyRule).toContain("justify-content: center;");
-    expect(heroCopyRule).toContain("height: 100%;");
-    expect(heroCopyRule).toContain("overflow: visible;");
-    expect(heroPreviewRule).toContain("height: 100%;");
+    expect(heroCopyRule).toContain("height: auto;");
+    expect(heroCopyRule).toContain("min-height: var(--hero-panel-height);");
+    expect(heroCopyRule).toContain("overflow: hidden;");
+    expect(heroPreviewRule).toContain("height: var(--hero-panel-height);");
+    expect(heroPreviewRule).toContain("min-height: 0;");
+    expect(heroPreviewRule).toContain("align-self: start;");
     expect(heroPreviewRule).not.toContain("background:");
     expect(previewWindowRule).toContain("border-radius: var(--radius-xl);");
     expect(previewWindowRule).toContain("box-shadow: var(--shadow);");
@@ -87,6 +91,20 @@ describe("landing hero layout styles", () => {
     expect(supportStripRule).toContain("overflow: visible;");
     expect(supportPillRule).toContain("white-space: nowrap;");
     expect(supportPillRule).toContain("font-size: clamp(0.68rem, 0.78vw, 0.78rem);");
+  });
+
+  it("keeps hero imports inside the card and separates Continue from the hero", () => {
+    const heroActionsRule = getRule(".hero-actions");
+    const heroUrlInputRule = getRule(".hero-url-field .hero-url-input");
+    const continueRule = getRule(".landing-continue-panel");
+
+    expect(heroActionsRule).toContain("min-width: 0;");
+    expect(heroUrlInputRule).toContain("width: 100%;");
+    expect(heroUrlInputRule).toContain("max-width: 100%;");
+    expect(continueRule).toContain("margin-top: clamp(14px, 2vw, 20px);");
+    expect(continueRule).toContain("padding: 12px 14px;");
+    expect(continueRule).toContain("border: 1px solid");
+    expect(css).toContain(".landing-continue-panel + .landing-continue-panel {");
   });
 
   it("uses balanced landing grids and keeps workflow calls to action inside their cards", () => {

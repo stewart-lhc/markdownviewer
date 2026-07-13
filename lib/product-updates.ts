@@ -26,6 +26,7 @@ export const productUpdates: ProductUpdate[] = [
         "Balanced the focused Markdown directory into a responsive 4 + 3 layout and expanded the FAQ with synchronized structured data.",
         "Kept the collapsed tabs-sidebar toggle at the workspace upper-left edge in split, editor, and preview modes.",
         "Added privacy-safe product funnel events, stronger workspace session handling, and a complete store-submission asset and policy package.",
+        "Fixed the landing Hero so URL controls stay inside the left card, Continue starts below it, and the sample preview keeps a stable scrollable height.",
         "Added regression coverage for landing layout, FAQ content, workspace navigation placement, PWA behavior, analytics, and session restoration."
       ]
     },
@@ -38,6 +39,7 @@ export const productUpdates: ProductUpdate[] = [
         "将 Markdown 专题目录调整为响应式 4 + 3 布局，并扩充 FAQ，同时同步结构化数据。",
         "侧栏折叠后，tabs sidebar 按钮在 split、editor 和 preview 模式中始终保持在 workspace 左上角。",
         "新增隐私安全的产品漏斗事件、更可靠的 workspace session 恢复，以及完整的应用商店提交资产与政策材料。",
+        "修复首页 Hero 的 URL 控件越框和 Continue 重叠问题，并为示例预览恢复稳定的可滚动高度。",
         "补充首页布局、FAQ、workspace 导航位置、PWA 行为、analytics 和 session 恢复的回归测试。"
       ]
     }

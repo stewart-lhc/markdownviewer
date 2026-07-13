@@ -20,6 +20,9 @@ All notable changes to this project are documented in this file.
 - Fixed landing workflow actions that could overflow their cards at desktop widths.
 - Fixed uneven landing-card geometry and expanded the FAQ beyond the previous three-item block.
 - Fixed the collapsed tabs-sidebar button so it stays at the workspace upper-left edge in split, editor, and preview modes.
+- 修复首页 Hero 被视口高度锁定后 URL 输入框与 `Open` 按钮溢出左侧卡片，以及 `Continue` 面板与表单重叠的问题。
+- 收紧 Hero 标题比例，固定右侧示例预览高度并保留内部滚动，使 1376px、1179px、平板和移动端布局保持完整。
+- 新增 Hero 自动高度、URL 表单边界、Continue 间距和响应式预览高度的 CSS 回归断言。
 
 ## 26.709 - 2026-07-09
 
