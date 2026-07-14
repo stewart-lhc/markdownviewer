@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import DocumentToMarkdownConverterPage from "@/app/use-cases/document-to-markdown-converter/page";
 import AiMarkdownViewerPage from "@/app/use-cases/ai-markdown-viewer/page";
 import MarkdownMathPreviewPage from "@/app/features/markdown-math-preview/page";
@@ -6,13 +6,47 @@ import MermaidMarkdownViewerPage from "@/app/features/mermaid-markdown-viewer/pa
 import ReadmeViewerPage from "@/app/use-cases/readme-viewer/page";
 
 describe("seo landing routes", () => {
-  it("renders the README viewer route as a focused crawlable page", () => {
-    render(<ReadmeViewerPage />);
+  it("renders the README viewer route as a focused crawlable page", async () => {
+    const dataLayer: unknown[] = [];
+
+    Object.defineProperty(window, "dataLayer", {
+      configurable: true,
+      value: dataLayer,
+      writable: true
+    });
+
+    const { container } = render(<ReadmeViewerPage />);
 
     expect(screen.getByRole("heading", { level: 1, name: "README Viewer Online" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /preview a readme/i })).toHaveAttribute("href", "/workspace?intent=preview&entry=readme-viewer");
-    expect(screen.getByRole("heading", { level: 2, name: /readme viewer online questions/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Paste" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "File" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /open sample/i })).toHaveAttribute(
+      "href",
+      "/workspace?sample=starter&entry=readme-viewer"
+    );
+    expect(screen.getByRole("textbox", { name: /markdown source url/i })).toBeInTheDocument();
+    expect(container.querySelector('input[name="entry"]')).toHaveValue("readme-viewer");
+    expect(screen.getByRole("heading", { level: 2, name: "README viewer FAQ" })).toBeInTheDocument();
+    expect(screen.getByText(/without uploading it/i)).toBeInTheDocument();
+    expect(screen.getByText(/raw GitHub README URL/i)).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+
+    await waitFor(() => {
+      expect(dataLayer).toContainEqual({
+        event: "landing_view",
+        locale: "en",
+        page: "readme-viewer",
+        surface: "seo-landing"
+      });
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "File" }));
+    expect(dataLayer).toContainEqual({
+      event: "source_selected",
+      locale: "en",
+      source_kind: "file-import",
+      surface: "seo-landing"
+    });
   });
 
   it("renders the Mermaid viewer route with diagram-specific FAQ content", () => {

@@ -11,7 +11,7 @@
 
 [Live Markdown Viewer](https://markdownviewer.run/) - [Open the Workspace](https://markdownviewer.run/workspace) - [Changelog](https://markdownviewer.run/changelog) - [Star the Project](https://github.com/stewart-lhc/markdownviewer)
 
-Current product update: **26.713**. Current package release: **v0.2.0**. See [CHANGELOG.md](CHANGELOG.md) and the live [Changelog](https://markdownviewer.run/changelog) for release notes and update history.
+Current product update: **26.714**. Current package release: **v0.2.0**. See [CHANGELOG.md](CHANGELOG.md) and the live [Changelog](https://markdownviewer.run/changelog) for release notes and update history.
 
 </div>
 
@@ -41,6 +41,7 @@ It is designed to be more than a plain textarea preview. Markdownviewer gives RE
 - **Live Markdown preview** - edit or paste Markdown and see the rendered document update immediately.
 - **Task-first landing flow** - start from preview, conversion, or sharing, then bring in a file, folder, paste, GitHub/Gist source, or raw URL without learning a separate tool.
 - **README-first workflow** - built for README.md, changelogs, API docs, product notes, specs, and long-form technical writing.
+- **Direct README activation** - paste Markdown, open a local README file, load the sample, or enter a raw README URL directly from the focused README viewer page, with query-informed FAQ answers and entry-point analytics.
 - **GitHub Flavored Markdown support** - tables, task lists, links, fenced code blocks, and common README patterns.
 - **Mermaid diagram rendering** - preview flowcharts and architecture diagrams inside Markdown.
 - **KaTeX math rendering** - read inline and display formulas in technical notes.
@@ -69,6 +70,7 @@ It is designed to be more than a plain textarea preview. Markdownviewer gives RE
 
 | Version | Date | Product update |
 | --- | --- | --- |
+| **26.714** | 2026-07-14 | Matched the README viewer page to current Search Console queries, expanded it to six focused FAQ answers with structured data, and moved Paste/File/Sample/URL actions directly into the landing experience with preserved activation attribution. |
 | **26.713** | 2026-07-13 | Reframed the landing page around preview, conversion, and sharing jobs; balanced focused Markdown routes into a responsive 4 + 3 directory; expanded query-informed FAQ content and structured data; and anchored the collapsed tabs-sidebar control at the workspace upper-left edge. |
 | **26.709** | 2026-07-09 | Upgraded the PWA package surface with earlier service worker registration, manifest screenshots, workspace shortcuts, Share Target handling, a custom protocol handler, Edge side panel metadata, note-taking metadata, and fuller install metadata for PWABuilder validation. |
 | **26.705** | 2026-07-05 | Added three bolder workspace reader templates: Blueprint, Zine, and Signal, with blueprint grids, collage paper, scanlines, terminal panels, localized labels, first-class preview/share/export styling, and focused theme coverage. |

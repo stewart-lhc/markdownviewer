@@ -15,6 +15,32 @@ export type ProductUpdate = {
 
 export const productUpdates: ProductUpdate[] = [
   {
+    version: "26.714",
+    date: "2026-07-14",
+    en: {
+      title: "Query-led README preview and direct activation",
+      summary:
+        "The README viewer page now matches the search intents already reaching it and lets visitors paste, open, sample, or load a README URL without an extra handoff.",
+      highlights: [
+        "Rewrote README metadata and opening copy around the live README viewer, file preview, online preview, and reader queries appearing in Search Console.",
+        "Added a six-question README FAQ with matching FAQ structured data for local files, raw GitHub URLs, GFM rendering, editing, and browser-local privacy.",
+        "Moved Paste, File, Sample, and URL actions directly onto the README landing page and preserved the readme-viewer entry point through workspace activation events.",
+        "Added focused SEO route and content regression coverage while leaving the recently fixed homepage Hero layout unchanged."
+      ]
+    },
+    "zh-CN": {
+      title: "查询词驱动的 README 预览与直接激活",
+      summary:
+        "README viewer 页面现在直接匹配已产生展示的搜索意图，并允许访客无需额外跳转即可粘贴、打开、载入示例或输入 README URL。",
+      highlights: [
+        "根据 Search Console 已出现的 README viewer、file preview、online preview 和 reader 查询重写元数据与首屏文案。",
+        "新增 6 个 README FAQ，并同步 FAQ 结构化数据，覆盖本地文件、GitHub raw URL、GFM、编辑和浏览器本地隐私。",
+        "将 Paste、File、Sample、URL 操作直接放到 README 落地页，并让 readme-viewer 入口参数贯穿 workspace 激活事件。",
+        "补充 SEO 路由与内容回归测试，同时保持刚修复的首页 Hero 布局不变。"
+      ]
+    }
+  },
+  {
     version: "26.713",
     date: "2026-07-13",
     en: {

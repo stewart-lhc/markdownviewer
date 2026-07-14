@@ -142,7 +142,8 @@ describe("homepage", () => {
       expect(dataLayer).toContainEqual({
         event: "landing_view",
         locale: "en",
-        page: "home"
+        page: "home",
+        surface: "home"
       });
     });
 
