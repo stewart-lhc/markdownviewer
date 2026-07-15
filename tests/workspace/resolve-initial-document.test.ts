@@ -5,6 +5,9 @@ describe("resolveInitialWorkspaceDocument", () => {
   it("falls back to the starter sample when no source is provided", async () => {
     const result = await resolveInitialWorkspaceDocument({});
 
+    expect(result.analyticsContext).toEqual({
+      sourceKind: "starter"
+    });
     expect(result.sourceInput).toBe("");
     expect(result.markdown).toMatch(/Markdown Feature Atlas/);
     expect(result.markdown).toMatch(/- \[x\] Paste markdown snippets/);
@@ -25,18 +28,37 @@ describe("resolveInitialWorkspaceDocument", () => {
   });
 
   it("opens the focused math sample from the strongest search landing page", async () => {
-    const result = await resolveInitialWorkspaceDocument({ sample: "math" });
+    const result = await resolveInitialWorkspaceDocument({
+      entry: "markdown-math-preview",
+      sample: "math"
+    });
 
+    expect(result.analyticsContext).toEqual({
+      entryPoint: "markdown-math-preview",
+      sourceKind: "sample"
+    });
     expect(result.sourceInput).toBe("");
     expect(result.markdown).toMatch(/Markdown Math Preview/);
     expect(result.markdown).toMatch(/\\int_0\^1 x\^2/);
     expect(result.markdown).not.toMatch(/Markdown Feature Atlas/);
   });
 
+  it("keeps an unknown sample value on the legacy Starter fallback without marking it as Sample", async () => {
+    const result = await resolveInitialWorkspaceDocument({ sample: "unknown" });
+
+    expect(result.markdown).toMatch(/Markdown Feature Atlas/);
+    expect(result.analyticsContext).toEqual({
+      sourceKind: "starter"
+    });
+  });
+
   it("opens a blank import-ready workspace for task-specific landing pages", async () => {
     const result = await resolveInitialWorkspaceDocument({ intent: "ai" });
 
     expect(result).toEqual({
+      analyticsContext: {
+        sourceKind: "intent"
+      },
       markdown: "",
       sourceInput: ""
     });
@@ -50,13 +72,54 @@ describe("resolveInitialWorkspaceDocument", () => {
 
     const result = await resolveInitialWorkspaceDocument(
       {
+        entry: "readme-viewer",
         source: "https://github.com/acme/repo/blob/main/README.md"
       },
       fetcher
     );
 
+    expect(result.analyticsContext).toEqual({
+      entryPoint: "readme-viewer",
+      importOutcome: "success",
+      sourceKind: "github"
+    });
     expect(result.sourceInput).toBe("https://github.com/acme/repo/blob/main/README.md");
     expect(result.markdown).toBe("# Loaded on the server");
+  });
+
+  it.each([
+    ["https://gist.github.com/alex/123456", "gist"],
+    ["https://example.com/readme.md", "remote-url"]
+  ] as const)("classifies an initial %s import without retaining the URL", async (source, sourceKind) => {
+    const fetcher = vi.fn().mockImplementation(async (requestedUrl: string) => {
+      if (requestedUrl.startsWith("https://api.github.com/gists/")) {
+        return {
+          ok: true,
+          json: async () => ({
+            files: {
+              "README.md": {
+                content: "# Loaded initial source",
+                filename: "README.md"
+              }
+            }
+          })
+        };
+      }
+
+      return {
+        headers: new Headers(),
+        ok: true,
+        text: async () => "# Loaded initial source"
+      };
+    });
+
+    const result = await resolveInitialWorkspaceDocument({ source }, fetcher);
+
+    expect(result.analyticsContext).toEqual({
+      importOutcome: "success",
+      sourceKind
+    });
+    expect(JSON.stringify(result.analyticsContext)).not.toContain(source);
   });
 
   it("resolves custom protocol handler sources before loading remote markdown", async () => {
@@ -92,6 +155,11 @@ describe("resolveInitialWorkspaceDocument", () => {
     expect(result.sourceInput).toBe("https://example.com/missing.md");
     expect(result.markdown).toBe("");
     expect(result.statusMessage).toMatch(/failed to fetch/i);
+    expect(result.analyticsContext).toEqual({
+      importFailureReason: "fetch_failed",
+      importOutcome: "failure",
+      sourceKind: "remote-url"
+    });
   });
 
   it("loads a shared document when the workspace is opened from a public share page", async () => {
@@ -102,6 +170,9 @@ describe("resolveInitialWorkspaceDocument", () => {
     expect(result.sourceInput).toBe("share:starter-doc:open");
     expect(result.markdown).toMatch(/Markdown Feature Atlas/);
     expect(result.statusMessage).toBe("Opened shared Markdown in the workspace.");
+    expect(result.analyticsContext).toEqual({
+      sourceKind: "share"
+    });
   });
 
   it("marks shared documents opened as editable copies", async () => {

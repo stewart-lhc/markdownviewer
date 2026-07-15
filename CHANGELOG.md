@@ -17,6 +17,15 @@ All notable changes to this project are documented in this file.
 - 新增 CSP、`X-Frame-Options`、`X-Content-Type-Options`、Referrer Policy 与 Permissions Policy 响应头。
 - 新增 `/index.md`、`/AGENTS.md`，更新 `/llms.txt`，并支持首页通过 `Accept: text/markdown` 获取机器可读版本。
 - 补充隐私页子处理者说明、waitlist 蜜罐字段和 workspace 示例图片预加载提示。
+- 新增明确的 `activation_completed` 事件，将真实用户导入与历史 `first_render` 技术渲染事件分开。
+- 新增中文 GA4 获取、导入、激活事件契约与 production cutover runbook。
+- 新增 Starter、Sample、Landing File/Paste、初始 GitHub/Gist/remote URL、失败归因与隐私边界的组件及集成回归测试。
+
+### Changed
+
+- 让 `entry_point` 和低基数 `source_kind` 从 Landing、pending import 和服务端初始文档解析贯穿 Workspace。
+- 保留 `first_render`、`import_success` 和 `successful_job` 历史事件，同时避免 Starter、Sample、share 与恢复标签页计入核心激活。
+- 将产品事件属性限制在低基数字段白名单内，并阻止正文、完整 URL、文件名、文档标题和 share id 进入 analytics payload。
 
 ### Tests
 

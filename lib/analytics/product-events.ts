@@ -1,10 +1,79 @@
 export type ProductEventProperties = Record<string, string | number | boolean | undefined>;
 
+export type AnalyticsEntryPoint =
+  | "ai-markdown-viewer"
+  | "document-to-markdown-converter"
+  | "github-flavored-markdown-viewer"
+  | "home"
+  | "markdown-file-viewer-online"
+  | "markdown-math-preview"
+  | "mermaid-markdown-viewer"
+  | "readme-viewer";
+
+export type AnalyticsSourceKind =
+  | "converted-file"
+  | "draft"
+  | "file-import"
+  | "folder-file"
+  | "gist"
+  | "github"
+  | "intent"
+  | "paste"
+  | "remote-url"
+  | "sample"
+  | "share"
+  | "starter";
+
+export type ImportFailureReason =
+  | "blocked_source"
+  | "fetch_failed"
+  | "invalid_source"
+  | "too_large"
+  | "unreadable"
+  | "unknown";
+
+export type InitialWorkspaceAnalyticsContext = {
+  entryPoint?: AnalyticsEntryPoint;
+  importFailureReason?: ImportFailureReason;
+  importOutcome?: "failure" | "success";
+  sourceKind: AnalyticsSourceKind;
+};
+
+const analyticsSourceKinds = new Set<AnalyticsSourceKind>([
+  "converted-file",
+  "draft",
+  "file-import",
+  "folder-file",
+  "gist",
+  "github",
+  "intent",
+  "paste",
+  "remote-url",
+  "sample",
+  "share",
+  "starter"
+]);
+
+const importFailureReasons = new Set<ImportFailureReason>([
+  "blocked_source",
+  "fetch_failed",
+  "invalid_source",
+  "too_large",
+  "unreadable",
+  "unknown"
+]);
+
+export function normalizeAnalyticsSourceKind(value: unknown) {
+  return typeof value === "string" && analyticsSourceKinds.has(value as AnalyticsSourceKind)
+    ? (value as AnalyticsSourceKind)
+    : undefined;
+}
+
 export type SuccessfulJob = "convert" | "export_html" | "export_pdf" | "save" | "share";
 
 export const successfulJobCountStorageKey = "markdownviewer.analytics.successfulJobs.v1";
 
-const allowedEntryPoints = new Set([
+const allowedEntryPoints = new Set<AnalyticsEntryPoint>([
   "ai-markdown-viewer",
   "document-to-markdown-converter",
   "github-flavored-markdown-viewer",
@@ -15,10 +84,181 @@ const allowedEntryPoints = new Set([
   "readme-viewer"
 ]);
 
+export function normalizeAnalyticsEntryPoint(value: string | undefined) {
+  return value && allowedEntryPoints.has(value as AnalyticsEntryPoint)
+    ? (value as AnalyticsEntryPoint)
+    : undefined;
+}
+
+export function getImportFailureReason(error: unknown): ImportFailureReason {
+  const message = error instanceof Error ? error.message.toLowerCase() : "";
+
+  if (message.includes("public http")) {
+    return "blocked_source";
+  }
+
+  if (message.includes("too large")) {
+    return "too_large";
+  }
+
+  if (message.includes("did not contain readable")) {
+    return "unreadable";
+  }
+
+  if (message.includes("could not parse") || message.includes("could not resolve")) {
+    return "invalid_source";
+  }
+
+  if (message.includes("failed to fetch") || message.includes("failed to import")) {
+    return "fetch_failed";
+  }
+
+  return "unknown";
+}
+
 type ProductAnalyticsWindow = Window & {
   dataLayer?: unknown[];
   gtag?: (...args: unknown[]) => void;
 };
+
+const allowedProductEventPropertyKeys = new Set([
+  "content_size_bucket",
+  "email_sent",
+  "entry_point",
+  "feature",
+  "file_size_bucket",
+  "file_type",
+  "interest",
+  "intent",
+  "job",
+  "locale",
+  "outcome",
+  "page",
+  "platform",
+  "product_area",
+  "reason",
+  "share_action",
+  "source",
+  "source_kind",
+  "surface"
+]);
+const allowedAnalyticsSources = new Set(["pricing", "share_reader", "share_success"]);
+const allowedContentSizeBuckets = new Set([
+  "empty",
+  "under_1k",
+  "1k_10k",
+  "10k_100k",
+  "100k_500k",
+  "over_500k"
+]);
+const allowedFileSizeBuckets = new Set([
+  "under_10kb",
+  "10kb_100kb",
+  "100kb_1mb",
+  "1mb_10mb",
+  "over_10mb"
+]);
+const allowedFileTypes = new Set([
+  "csv",
+  "docx",
+  "htm",
+  "html",
+  "json",
+  "markdown",
+  "md",
+  "mdown",
+  "mdx",
+  "mkd",
+  "pdf",
+  "pptx",
+  "txt",
+  "xls",
+  "xlsx",
+  "xml"
+]);
+const allowedFeatures = new Set(["password", "expiration", "noindex", "custom_slug"]);
+const allowedInterests = new Set(["share_pro", "converter_api"]);
+const allowedIntents = new Set([
+  "pricing_card",
+  "password",
+  "expiration",
+  "noindex",
+  "custom_slug"
+]);
+const allowedJobs = new Set<string>(["convert", "export_html", "export_pdf", "save", "share"]);
+const allowedLocales = new Set(["en", "zh-CN"]);
+const allowedOutcomes = new Set(["accepted", "dismissed"]);
+const allowedProductAreas = new Set(["share"]);
+const allowedShareActions = new Set(["open", "copy", "template"]);
+const allowedSurfaces = new Set(["home", "seo-landing", "workspace"]);
+
+function normalizeProductEventProperty(key: string, value: string | number | boolean) {
+  if (key === "entry_point" || key === "page") {
+    return typeof value === "string" ? normalizeAnalyticsEntryPoint(value) : undefined;
+  }
+
+  if (key === "source_kind") {
+    return normalizeAnalyticsSourceKind(value);
+  }
+
+  if (key === "reason") {
+    return typeof value === "string" && importFailureReasons.has(value as ImportFailureReason)
+      ? value
+      : undefined;
+  }
+
+  const allowedValuesByKey: Record<string, Set<string>> = {
+    content_size_bucket: allowedContentSizeBuckets,
+    feature: allowedFeatures,
+    file_size_bucket: allowedFileSizeBuckets,
+    interest: allowedInterests,
+    intent: allowedIntents,
+    job: allowedJobs,
+    locale: allowedLocales,
+    outcome: allowedOutcomes,
+    product_area: allowedProductAreas,
+    share_action: allowedShareActions,
+    source: allowedAnalyticsSources,
+    surface: allowedSurfaces
+  };
+  const allowedValues = allowedValuesByKey[key];
+
+  if (allowedValues) {
+    return typeof value === "string" && allowedValues.has(value) ? value : undefined;
+  }
+
+  if (key === "email_sent") {
+    return typeof value === "boolean" ? value : undefined;
+  }
+
+  if (key === "file_type") {
+    return typeof value === "string" && (value === "unknown" || allowedFileTypes.has(value))
+      ? value
+      : undefined;
+  }
+
+  if (key === "platform") {
+    return typeof value === "string" && /^[a-z0-9_-]{1,32}$/i.test(value)
+      ? value
+      : undefined;
+  }
+
+  return undefined;
+}
+
+function sanitizeProductEventProperties(properties: ProductEventProperties) {
+  return Object.fromEntries(
+    Object.entries(properties).flatMap(([key, value]) => {
+      if (!allowedProductEventPropertyKeys.has(key) || value === undefined) {
+        return [];
+      }
+
+      const normalized = normalizeProductEventProperty(key, value);
+
+      return normalized === undefined ? [] : [[key, normalized]];
+    })
+  );
+}
 
 function getEntryPoint() {
   if (typeof window === "undefined") {
@@ -27,7 +267,7 @@ function getEntryPoint() {
 
   const entryPoint = new URLSearchParams(window.location.search).get("entry") ?? "";
 
-  return allowedEntryPoints.has(entryPoint) ? entryPoint : undefined;
+  return normalizeAnalyticsEntryPoint(entryPoint);
 }
 
 export function trackProductEvent(eventName: string, properties: ProductEventProperties = {}) {
@@ -36,12 +276,14 @@ export function trackProductEvent(eventName: string, properties: ProductEventPro
   }
 
   const analyticsWindow = window as ProductAnalyticsWindow;
-  const payload = Object.fromEntries(
-    Object.entries({
-      entry_point: getEntryPoint(),
-      ...properties
-    }).filter(([, value]) => value !== undefined)
-  );
+  const explicitEntryPoint =
+    typeof properties.entry_point === "string"
+      ? normalizeAnalyticsEntryPoint(properties.entry_point)
+      : undefined;
+  const payload = sanitizeProductEventProperties({
+    ...properties,
+    entry_point: explicitEntryPoint ?? getEntryPoint()
+  });
 
   analyticsWindow.dataLayer = analyticsWindow.dataLayer ?? [];
   analyticsWindow.dataLayer.push({
@@ -99,7 +341,7 @@ export function getFileSizeBucket(byteCount: number) {
 export function getFileType(fileName: string) {
   const extension = fileName.toLowerCase().match(/\.([a-z0-9]{1,12})$/)?.[1];
 
-  return extension ?? "unknown";
+  return extension && allowedFileTypes.has(extension) ? extension : "unknown";
 }
 
 export function getSuccessfulJobCount() {

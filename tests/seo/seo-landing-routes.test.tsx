@@ -34,6 +34,7 @@ describe("seo landing routes", () => {
     await waitFor(() => {
       expect(dataLayer).toContainEqual({
         event: "landing_view",
+        entry_point: "readme-viewer",
         locale: "en",
         page: "readme-viewer",
         surface: "seo-landing"
@@ -43,6 +44,7 @@ describe("seo landing routes", () => {
     fireEvent.click(screen.getByRole("button", { name: "File" }));
     expect(dataLayer).toContainEqual({
       event: "source_selected",
+      entry_point: "readme-viewer",
       locale: "en",
       source_kind: "file-import",
       surface: "seo-landing"

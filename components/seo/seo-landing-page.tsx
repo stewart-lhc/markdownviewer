@@ -6,6 +6,7 @@ import { getMessages } from "@/lib/i18n/messages";
 import {
   getSeoLandingPage,
   type SeoLandingPage,
+  type SeoLandingPageDefinition,
   type SeoLandingSlug
 } from "@/lib/seo/landing-pages";
 
@@ -21,7 +22,9 @@ function requireSeoLandingPage(slug: SeoLandingSlug) {
   return page;
 }
 
-function isSeoLandingPage(page: SeoLandingPage | undefined): page is SeoLandingPage {
+function isSeoLandingPage(
+  page: SeoLandingPageDefinition | undefined
+): page is SeoLandingPageDefinition {
   return Boolean(page);
 }
 

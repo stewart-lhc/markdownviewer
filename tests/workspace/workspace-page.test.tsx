@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import WorkspacePage from "@/app/workspace/page";
 import ChineseWorkspacePage from "@/app/zh-CN/workspace/page";
 import { buildWorkspaceMetadata } from "@/components/workspace/workspace-page-content";
@@ -64,5 +64,38 @@ describe("workspace page", () => {
     render(page);
 
     expect(screen.getByRole("heading", { level: 1, name: /online markdown viewer workspace/i })).toBeInTheDocument();
+  });
+
+  it("carries landing attribution and Sample classification through the server page boundary", async () => {
+    const dataLayer: unknown[] = [];
+
+    Object.defineProperty(window, "dataLayer", {
+      configurable: true,
+      value: dataLayer,
+      writable: true
+    });
+    const page = await WorkspacePage({
+      searchParams: Promise.resolve({
+        entry: "markdown-math-preview",
+        sample: "math"
+      })
+    });
+
+    render(page);
+
+    await waitFor(() => {
+      expect(dataLayer).toContainEqual(
+        expect.objectContaining({
+          entry_point: "markdown-math-preview",
+          event: "first_render",
+          source_kind: "sample"
+        })
+      );
+    });
+    expect(dataLayer).not.toContainEqual(
+      expect.objectContaining({
+        event: "activation_completed"
+      })
+    );
   });
 });

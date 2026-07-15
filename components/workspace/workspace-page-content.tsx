@@ -131,6 +131,7 @@ export async function WorkspacePageContent({ locale, searchParams }: WorkspacePa
       ) : null}
       {needsAccessibleHeading ? <h1 className="sr-only">{getMessages(locale).meta.workspaceTitle}</h1> : null}
       <WorkspaceShell
+        initialAnalyticsContext={initialDocument.analyticsContext}
         initialStatusMessage={initialDocument.statusMessage}
         initialEditorPresentationMode="rich"
         locale={locale}

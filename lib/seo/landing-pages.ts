@@ -460,9 +460,10 @@ export const seoLandingPages = [
 ] as const satisfies readonly SeoLandingPage[];
 
 export type SeoLandingSlug = (typeof seoLandingPages)[number]["slug"];
+export type SeoLandingPageDefinition = SeoLandingPage & (typeof seoLandingPages)[number];
 
 export const seoLandingPageSlugs = seoLandingPages.map((page) => page.slug);
 
-export function getSeoLandingPage(slug: string): SeoLandingPage | undefined {
+export function getSeoLandingPage(slug: string): SeoLandingPageDefinition | undefined {
   return seoLandingPages.find((page) => page.slug === slug);
 }

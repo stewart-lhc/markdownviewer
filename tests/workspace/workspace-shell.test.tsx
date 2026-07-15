@@ -37,6 +37,13 @@ function readStoredRecentActivityItems() {
   return payload.items ?? [];
 }
 
+function readTrackedEvents(dataLayer: unknown[], eventName: string) {
+  return dataLayer.filter(
+    (entry): entry is Record<string, unknown> =>
+      Boolean(entry) && typeof entry === "object" && (entry as Record<string, unknown>).event === eventName
+  );
+}
+
 function getStackeditEditor(richEditor: HTMLElement) {
   const editor = getBoundStackeditEditor(richEditor);
 
@@ -302,6 +309,194 @@ afterEach(() => {
 });
 
 describe("WorkspaceShell interactions", () => {
+  it("keeps the default Starter as a historical render without counting a real activation", async () => {
+    const dataLayer: unknown[] = [];
+
+    Object.defineProperty(window, "dataLayer", {
+      configurable: true,
+      value: dataLayer,
+      writable: true
+    });
+
+    render(
+      <WorkspaceShell
+        initialAnalyticsContext={{ sourceKind: "starter" }}
+        markdown="# Starter"
+        sourceInput=""
+      />
+    );
+
+    await waitFor(() => {
+      expect(readTrackedEvents(dataLayer, "first_render")).toContainEqual(
+        expect.objectContaining({
+          source_kind: "starter"
+        })
+      );
+    });
+    expect(readTrackedEvents(dataLayer, "activation_completed")).toHaveLength(0);
+  });
+
+  it("marks a focused Sample render without counting it as a core activation", async () => {
+    const dataLayer: unknown[] = [];
+
+    Object.defineProperty(window, "dataLayer", {
+      configurable: true,
+      value: dataLayer,
+      writable: true
+    });
+
+    render(
+      <WorkspaceShell
+        initialAnalyticsContext={{
+          entryPoint: "markdown-math-preview",
+          sourceKind: "sample"
+        }}
+        markdown="# Math sample"
+        sourceInput=""
+      />
+    );
+
+    await waitFor(() => {
+      expect(readTrackedEvents(dataLayer, "first_render")).toContainEqual(
+        expect.objectContaining({
+          entry_point: "markdown-math-preview",
+          source_kind: "sample"
+        })
+      );
+    });
+    expect(readTrackedEvents(dataLayer, "activation_completed")).toHaveLength(0);
+  });
+
+  it.each([
+    ["github", "https://github.com/acme/private/blob/main/README.md"],
+    ["gist", "https://gist.github.com/acme/123456"],
+    ["remote-url", "https://example.com/private-roadmap.md"]
+  ] as const)("records one initial %s import and activation without the source URL", async (sourceKind, sourceInput) => {
+    const dataLayer: unknown[] = [];
+
+    Object.defineProperty(window, "dataLayer", {
+      configurable: true,
+      value: dataLayer,
+      writable: true
+    });
+
+    render(
+      <StrictMode>
+        <WorkspaceShell
+          initialAnalyticsContext={{
+            entryPoint: "readme-viewer",
+            importOutcome: "success",
+            sourceKind
+          }}
+          markdown="# Imported README"
+          sourceInput={sourceInput}
+          tabRestoreStrategy="merge"
+        />
+      </StrictMode>
+    );
+
+    await waitFor(() => {
+      expect(readTrackedEvents(dataLayer, "activation_completed")).toHaveLength(1);
+    });
+    expect(readTrackedEvents(dataLayer, "import_success")).toEqual([
+      expect.objectContaining({
+        entry_point: "readme-viewer",
+        source_kind: sourceKind,
+        surface: "workspace"
+      })
+    ]);
+    expect(readTrackedEvents(dataLayer, "activation_completed")).toEqual([
+      expect.objectContaining({
+        entry_point: "readme-viewer",
+        source_kind: sourceKind,
+        surface: "workspace"
+      })
+    ]);
+    expect(JSON.stringify(dataLayer)).not.toContain(sourceInput);
+  });
+
+  it("does not turn an empty successful initial URL import into an activation after manual typing", async () => {
+    const dataLayer: unknown[] = [];
+
+    Object.defineProperty(window, "dataLayer", {
+      configurable: true,
+      value: dataLayer,
+      writable: true
+    });
+
+    render(
+      <WorkspaceShell
+        initialAnalyticsContext={{
+          entryPoint: "readme-viewer",
+          importOutcome: "success",
+          sourceKind: "remote-url"
+        }}
+        markdown=""
+        sourceInput="https://example.com/empty.md"
+      />
+    );
+
+    await waitFor(() => {
+      expect(readTrackedEvents(dataLayer, "import_success")).toHaveLength(1);
+    });
+
+    const richEditor = screen.getByTestId("editor-rich-surface");
+    await waitForRichEditorReady(richEditor);
+    const editor = getStackeditEditor(richEditor);
+    act(() => {
+      editor.replace(0, editor.getContent().length, "# Manually typed after empty import\n");
+    });
+
+    await waitFor(() => {
+      expect(readTrackedEvents(dataLayer, "first_render")).toHaveLength(1);
+    });
+    expect(readTrackedEvents(dataLayer, "activation_completed")).toHaveLength(0);
+  });
+
+  it("records an initial import failure once with only a low-cardinality reason", async () => {
+    const dataLayer: unknown[] = [];
+    const sourceInput = "https://example.com/private-roadmap.md";
+
+    Object.defineProperty(window, "dataLayer", {
+      configurable: true,
+      value: dataLayer,
+      writable: true
+    });
+
+    render(
+      <StrictMode>
+        <WorkspaceShell
+          initialAnalyticsContext={{
+            entryPoint: "readme-viewer",
+            importFailureReason: "fetch_failed",
+            importOutcome: "failure",
+            sourceKind: "remote-url"
+          }}
+          initialStatusMessage="Failed to fetch the requested Markdown source."
+          markdown=""
+          sourceInput={sourceInput}
+        />
+      </StrictMode>
+    );
+
+    await waitFor(() => {
+      expect(readTrackedEvents(dataLayer, "import_failed")).toHaveLength(1);
+    });
+    expect(readTrackedEvents(dataLayer, "import_failed")).toEqual([
+      {
+        event: "import_failed",
+        entry_point: "readme-viewer",
+        locale: "en",
+        reason: "fetch_failed",
+        source_kind: "remote-url",
+        surface: "workspace"
+      }
+    ]);
+    expect(readTrackedEvents(dataLayer, "activation_completed")).toHaveLength(0);
+    expect(JSON.stringify(dataLayer)).not.toContain(sourceInput);
+    expect(JSON.stringify(dataLayer)).not.toContain("Failed to fetch");
+  });
+
   it("uses the file import control for Markdown and convertible documents", () => {
     render(<WorkspaceShell markdown="" sourceInput="" />);
 
@@ -592,6 +787,13 @@ describe("WorkspaceShell interactions", () => {
 
   it("opens a blank tab directly from the new tab dialog", async () => {
     const user = userEvent.setup();
+    const dataLayer: unknown[] = [];
+
+    Object.defineProperty(window, "dataLayer", {
+      configurable: true,
+      value: dataLayer,
+      writable: true
+    });
 
     render(<WorkspaceShell markdown="# First draft" sourceInput="" />);
 
@@ -612,6 +814,49 @@ describe("WorkspaceShell interactions", () => {
       expect(getWorkspaceTabButton(/untitled document/i)).toHaveAttribute("aria-current", "page");
       expect(screen.getByTestId("workspace-grid")).toHaveAttribute("data-mode", "editor");
     });
+
+    const richEditor = screen.getByTestId("editor-rich-surface");
+    await waitForRichEditorReady(richEditor);
+    const editor = getStackeditEditor(richEditor);
+    act(() => {
+      editor.replace(0, editor.getContent().length, "# Manually typed draft\n");
+    });
+
+    await waitFor(() => {
+      expect(readTrackedEvents(dataLayer, "first_render")).toHaveLength(2);
+    });
+    expect(readTrackedEvents(dataLayer, "activation_completed")).toHaveLength(0);
+  });
+
+  it("records each successful in-place file import as a separate activation", async () => {
+    const user = userEvent.setup();
+    const dataLayer: unknown[] = [];
+
+    Object.defineProperty(window, "dataLayer", {
+      configurable: true,
+      value: dataLayer,
+      writable: true
+    });
+
+    render(<WorkspaceShell markdown="" sourceInput="" />);
+    const input = screen.getByLabelText(/upload markdown or convertible document/i) as HTMLInputElement;
+
+    await user.upload(input, new File(["# First import"], "first.md", { type: "text/markdown" }));
+    await waitFor(() => {
+      expect(readTrackedEvents(dataLayer, "activation_completed")).toHaveLength(1);
+    });
+
+    await user.upload(input, new File(["# Second import"], "second.md", { type: "text/markdown" }));
+    await waitFor(() => {
+      expect(readTrackedEvents(dataLayer, "activation_completed")).toHaveLength(2);
+    });
+
+    expect(readTrackedEvents(dataLayer, "first_render")).toHaveLength(2);
+    expect(readTrackedEvents(dataLayer, "import_success")).toHaveLength(2);
+    expect(readTrackedEvents(dataLayer, "activation_completed")).toEqual([
+      expect.objectContaining({ source_kind: "file-import" }),
+      expect.objectContaining({ source_kind: "file-import" })
+    ]);
   });
 
   it("imports a pasted URL into a new workspace tab", async () => {
@@ -2400,24 +2645,161 @@ describe("WorkspaceShell interactions", () => {
   });
 
   it("opens a file handed off from the homepage import action", async () => {
+    const dataLayer: unknown[] = [];
+
+    Object.defineProperty(window, "dataLayer", {
+      configurable: true,
+      value: dataLayer,
+      writable: true
+    });
     window.history.pushState(null, "", "/workspace?import=file");
+    window.localStorage.setItem(
+      workspaceTabsStorageKey,
+      JSON.stringify({
+        version: 1,
+        activeTabId: "persisted-before-handoff",
+        tabs: [
+          {
+            createdAt: 1,
+            id: "persisted-before-handoff",
+            markdown: "# Persisted before handoff",
+            sourceInput: "",
+            updatedAt: 1
+          }
+        ]
+      })
+    );
     window.localStorage.setItem(
       pendingWorkspaceImportKey,
       JSON.stringify({
+        entryPoint: "readme-viewer",
         markdown: "# Homepage file\n\nOpened from the landing page.",
         sourceInput: "file:homepage.md",
+        sourceKind: "file-import",
         statusMessage: "Loaded homepage.md."
       })
     );
 
     try {
-      render(<WorkspaceShell markdown="# Starter" sourceInput="" />);
+      render(
+        <StrictMode>
+          <WorkspaceShell
+            initialAnalyticsContext={{ sourceKind: "starter" }}
+            markdown="# Starter"
+            sourceInput=""
+          />
+        </StrictMode>
+      );
 
       expect(await findPreviewHeading("Homepage file", { level: 1 })).toBeInTheDocument();
 
       expect(getWorkspaceTabButton(/homepage file/i)).toHaveAttribute("aria-current", "page");
+      expect(getWorkspaceTabButton(/persisted before handoff/i)).toBeInTheDocument();
       expect(screen.queryByTestId("source-panel")).not.toBeInTheDocument();
       expect(window.localStorage.getItem(pendingWorkspaceImportKey)).toBeNull();
+      await waitFor(() => {
+        expect(readTrackedEvents(dataLayer, "activation_completed")).toEqual([
+          expect.objectContaining({
+            entry_point: "readme-viewer",
+            source_kind: "file-import"
+          })
+        ]);
+      });
+      expect(readTrackedEvents(dataLayer, "import_success")).toHaveLength(0);
+      expect(screen.queryByText("Could not open the selected file.")).not.toBeInTheDocument();
+    } finally {
+      window.history.pushState(null, "", "/");
+      window.localStorage.removeItem(pendingWorkspaceImportKey);
+      window.localStorage.removeItem(workspaceTabsStorageKey);
+    }
+  });
+
+  it("opens a paste handed off from the homepage with one paste activation", async () => {
+    const dataLayer: unknown[] = [];
+
+    Object.defineProperty(window, "dataLayer", {
+      configurable: true,
+      value: dataLayer,
+      writable: true
+    });
+    window.history.pushState(null, "", "/workspace?import=file");
+    window.localStorage.setItem(
+      workspaceTabsStorageKey,
+      JSON.stringify({
+        version: 1,
+        activeTabId: "persisted-before-handoff",
+        tabs: [
+          {
+            createdAt: 1,
+            id: "persisted-before-handoff",
+            markdown: "# Persisted before handoff",
+            sourceInput: "",
+            updatedAt: 1
+          }
+        ]
+      })
+    );
+    window.localStorage.setItem(
+      pendingWorkspaceImportKey,
+      JSON.stringify({
+        entryPoint: "ai-markdown-viewer",
+        markdown: "# Homepage paste",
+        sourceInput: "",
+        sourceKind: "paste",
+        statusMessage: "Pasted Markdown."
+      })
+    );
+
+    try {
+      render(
+        <WorkspaceShell
+          initialAnalyticsContext={{ sourceKind: "starter" }}
+          markdown="# Starter"
+          sourceInput=""
+        />
+      );
+
+      expect(await findPreviewHeading("Homepage paste", { level: 1 })).toBeInTheDocument();
+      await waitFor(() => {
+        expect(readTrackedEvents(dataLayer, "activation_completed")).toEqual([
+          expect.objectContaining({
+            entry_point: "ai-markdown-viewer",
+            source_kind: "paste"
+          })
+        ]);
+      });
+      expect(readTrackedEvents(dataLayer, "activation_completed")).toHaveLength(1);
+      expect(readTrackedEvents(dataLayer, "import_success")).toHaveLength(0);
+    } finally {
+      window.history.pushState(null, "", "/");
+      window.localStorage.removeItem(pendingWorkspaceImportKey);
+      window.localStorage.removeItem(workspaceTabsStorageKey);
+    }
+  });
+
+  it("keeps a missing homepage handoff error visible across StrictMode effect replay", async () => {
+    const dataLayer: unknown[] = [];
+
+    Object.defineProperty(window, "dataLayer", {
+      configurable: true,
+      value: dataLayer,
+      writable: true
+    });
+    window.history.pushState(null, "", "/workspace?import=file");
+
+    try {
+      render(
+        <StrictMode>
+          <WorkspaceShell
+            initialAnalyticsContext={{ sourceKind: "starter" }}
+            markdown="# Starter"
+            sourceInput=""
+          />
+        </StrictMode>
+      );
+
+      expect(await screen.findByText("Could not open the selected file.")).toBeInTheDocument();
+      expect(readTrackedEvents(dataLayer, "activation_completed")).toHaveLength(0);
     } finally {
       window.history.pushState(null, "", "/");
       window.localStorage.removeItem(pendingWorkspaceImportKey);

@@ -16,6 +16,7 @@ describe("product analytics", () => {
     expect(getFileSizeBucket(12_000_000)).toBe("over_10mb");
     expect(getFileType("Private Product Plan.MDX")).toBe("mdx");
     expect(getFileType("README")).toBe("unknown");
+    expect(getFileType("launch-plan.private")).toBe("unknown");
   });
 
   it("emits a shared successful-job event contract", () => {
@@ -75,5 +76,69 @@ describe("product analytics", () => {
       event: "source_selected",
       source_kind: "paste"
     });
+  });
+
+  it("drops content, URLs, file names, and share identifiers at the analytics boundary", () => {
+    const dataLayer: unknown[] = [];
+
+    Object.defineProperty(window, "dataLayer", {
+      configurable: true,
+      value: dataLayer,
+      writable: true
+    });
+    window.history.replaceState(null, "", "/workspace");
+
+    trackProductEvent("activation_completed", {
+      content_size_bucket: "under_1k",
+      document_title: "Private launch plan",
+      entry_point: "readme-viewer",
+      file_name: "private-roadmap.md",
+      markdown: "# Secret\n\nDo not upload this.",
+      share_id: "private-share-ab12cd34",
+      source: "https://example.com/private-roadmap.md",
+      source_kind: "github",
+      source_url: "https://github.com/acme/private/blob/main/README.md",
+      surface: "workspace"
+    });
+
+    expect(dataLayer).toContainEqual({
+      event: "activation_completed",
+      content_size_bucket: "under_1k",
+      entry_point: "readme-viewer",
+      source_kind: "github",
+      surface: "workspace"
+    });
+    expect(JSON.stringify(dataLayer)).not.toMatch(
+      /Private launch plan|private-roadmap|Secret|private-share|github\.com/
+    );
+  });
+
+  it("rejects high-cardinality values even when they use an allowed property name", () => {
+    const dataLayer: unknown[] = [];
+
+    Object.defineProperty(window, "dataLayer", {
+      configurable: true,
+      value: dataLayer,
+      writable: true
+    });
+    window.history.replaceState(null, "", "/workspace?entry=home");
+
+    trackProductEvent("activation_completed", {
+      entry_point: "https://example.com/private-entry",
+      intent: "private-roadmap.md",
+      job: "https://example.com/private-job",
+      reason: "Failed to fetch https://example.com/private.md",
+      source_kind: "https://example.com/private-source",
+      surface: "private-share-ab12cd34"
+    });
+
+    expect(dataLayer).toEqual([
+      {
+        entry_point: "home",
+        event: "activation_completed"
+      }
+    ]);
+    expect(JSON.stringify(dataLayer)).not.toMatch(/example\.com|private|roadmap|share/);
+    window.history.replaceState(null, "", "/");
   });
 });
