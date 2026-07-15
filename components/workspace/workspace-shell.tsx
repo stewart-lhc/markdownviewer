@@ -78,13 +78,21 @@ import {
   getContentSizeBucket,
   getFileSizeBucket,
   getFileType,
+  normalizeAnalyticsSourceKind,
   trackProductEvent,
-  trackSuccessfulJob
+  trackSuccessfulJob,
+  type AnalyticsEntryPoint,
+  type AnalyticsSourceKind,
+  type InitialWorkspaceAnalyticsContext
 } from "@/lib/analytics/product-events";
 import { defaultLocale, localizePath, type Locale } from "@/lib/i18n/locales";
 import { getMessages, type WorkspaceMessages } from "@/lib/i18n/messages";
 import { extractHeadings, type ExtractedHeading } from "@/lib/markdown/extract-headings";
-import { parsePendingWorkspaceImport, pendingWorkspaceImportKey } from "@/lib/workspace/pending-import";
+import {
+  parsePendingWorkspaceImport,
+  pendingWorkspaceImportKey,
+  type PendingWorkspaceImport
+} from "@/lib/workspace/pending-import";
 import { workspaceTabsStorageKey } from "@/lib/workspace/workspace-session";
 import {
   createConvertedRecentActivityItem,
@@ -121,6 +129,7 @@ type WorkspaceShellProps = {
   sourceInput: string;
   markdown: string;
   mode?: WorkspaceMode;
+  initialAnalyticsContext?: InitialWorkspaceAnalyticsContext;
   initialStatusMessage?: string;
   initialEditorPresentationMode?: EditorPresentationMode;
   locale?: Locale;
@@ -130,10 +139,19 @@ type WorkspaceShellProps = {
 };
 
 type WorkspaceTabRestoreStrategy = "restore" | "merge";
-type WorkspaceSourceKind = "draft" | "file-import" | "remote-url" | "folder-file" | "converted-file";
+type WorkspaceSourceKind = AnalyticsSourceKind;
 type FolderSaveState = "idle" | "dirty" | "saving" | "saved" | "failed" | "conflict";
 type ShareCopyState = "idle" | "copied" | "failed";
 type ShareProIntent = "password" | "expiration" | "noindex" | "custom_slug";
+type PendingWorkspaceHandoff =
+  | { kind: "missing" }
+  | {
+      entryPoint?: AnalyticsEntryPoint;
+      importMode: SourcePanelMode;
+      kind: "import";
+      statusMessage: string;
+      tab: WorkspaceTab;
+    };
 type ShareSourceAction = "open" | "copy" | "template";
 
 type ParsedShareSourceInput = {
@@ -142,6 +160,8 @@ type ParsedShareSourceInput = {
 };
 
 type WorkspaceTab = {
+  activationEligible?: boolean;
+  analyticsActivationId?: string;
   createdAt: number;
   folderFilePath?: string;
   folderLastModified?: number;
@@ -373,8 +393,18 @@ function createWorkspaceTab(markdown = "", sourceInput = "", id = createWorkspac
   };
 }
 
-function createInitialWorkspaceTab(markdown: string, sourceInput: string) {
-  return createWorkspaceTab(markdown, sourceInput, initialWorkspaceTabId);
+function createInitialWorkspaceTab(
+  markdown: string,
+  sourceInput: string,
+  analyticsContext?: InitialWorkspaceAnalyticsContext
+) {
+  return {
+    ...createWorkspaceTab(markdown, sourceInput, initialWorkspaceTabId),
+    activationEligible:
+      analyticsContext?.importOutcome === "success" && Boolean(markdown.trim()),
+    analyticsActivationId: initialWorkspaceTabId,
+    sourceKind: analyticsContext?.sourceKind
+  };
 }
 
 function readFolderPathFromSourceInput(sourceInput: string) {
@@ -427,14 +457,7 @@ function normalizeStoredWorkspaceTab(value: unknown, index: number): WorkspaceTa
     typeof record.hasExplicitImportChoice === "boolean" ? record.hasExplicitImportChoice : undefined;
   const hasExplicitSave = typeof record.hasExplicitSave === "boolean" ? record.hasExplicitSave : undefined;
   const savedMarkdownHash = typeof record.savedMarkdownHash === "string" ? record.savedMarkdownHash : undefined;
-  const sourceKind =
-    record.sourceKind === "draft" ||
-    record.sourceKind === "file-import" ||
-    record.sourceKind === "remote-url" ||
-    record.sourceKind === "folder-file" ||
-    record.sourceKind === "converted-file"
-      ? record.sourceKind
-      : undefined;
+  const sourceKind = normalizeAnalyticsSourceKind(record.sourceKind);
   const sourceInput = typeof record.sourceInput === "string" ? record.sourceInput : "";
   const createdAt = typeof record.createdAt === "number" && Number.isFinite(record.createdAt)
     ? record.createdAt
@@ -448,6 +471,11 @@ function normalizeStoredWorkspaceTab(value: unknown, index: number): WorkspaceTa
     : createdAt;
 
   return {
+    activationEligible: false,
+    analyticsActivationId:
+      typeof record.analyticsActivationId === "string" && record.analyticsActivationId
+        ? record.analyticsActivationId
+        : id,
     createdAt,
     folderFilePath,
     folderLastModified,
@@ -628,7 +656,21 @@ function getAnalyticsSourceKind(sourceInput: string, sourceKind?: WorkspaceSourc
     return "share";
   }
 
-  return detectSourceType(sourceInput);
+  const detectedSource = detectSourceType(sourceInput);
+
+  if (detectedSource === "github" || detectedSource === "gist") {
+    return detectedSource;
+  }
+
+  return detectedSource === "remote" ? "remote-url" : "draft";
+}
+
+function getRemoteAnalyticsSourceKind(sourceInput: string): WorkspaceSourceKind {
+  const detectedSource = detectSourceType(sourceInput);
+
+  return detectedSource === "github" || detectedSource === "gist"
+    ? detectedSource
+    : "remote-url";
 }
 
 function deriveImportMode(sourceInput: string): SourcePanelMode {
@@ -812,6 +854,7 @@ export function WorkspaceShell({
   sourceInput,
   markdown,
   mode = "split",
+  initialAnalyticsContext,
   initialStatusMessage,
   initialEditorPresentationMode = "rich",
   locale = defaultLocale,
@@ -820,7 +863,9 @@ export function WorkspaceShell({
   tabRestoreStrategy = "restore"
 }: WorkspaceShellProps) {
   const messages = getMessages(locale).workspace;
-  const [tabs, setTabs] = useState<WorkspaceTab[]>(() => [createInitialWorkspaceTab(markdown, sourceInput)]);
+  const [tabs, setTabs] = useState<WorkspaceTab[]>(() => [
+    createInitialWorkspaceTab(markdown, sourceInput, initialAnalyticsContext)
+  ]);
   const [activeTabId, setActiveTabId] = useState(initialWorkspaceTabId);
   const [currentMarkdown, setCurrentMarkdown] = useState(markdown);
   const [currentSource, setCurrentSource] = useState(sourceInput);
@@ -877,7 +922,13 @@ export function WorkspaceShell({
   const suppressPreviewScrollSyncRef = useRef(false);
   const lastMobilePreviewScrollTopRef = useRef(0);
   const processedShareSourceRef = useRef("");
+  const pendingWorkspaceHandoffRef = useRef<PendingWorkspaceHandoff | null>(null);
   const renderedDocumentKeysRef = useRef(new Set<string>());
+  const activatedDocumentKeysRef = useRef(new Set<string>());
+  const initialImportOutcomeTrackedRef = useRef(false);
+  const analyticsEntryPointRef = useRef<AnalyticsEntryPoint | undefined>(
+    initialAnalyticsContext?.entryPoint
+  );
 
   function handleWorkspaceModeChange(nextMode: WorkspaceMode) {
     setCurrentMode(nextMode);
@@ -1193,12 +1244,40 @@ export function WorkspaceShell({
   }, [currentMarkdown, currentSource, locale, messages]);
 
   useEffect(() => {
+    if (initialImportOutcomeTrackedRef.current || !initialAnalyticsContext?.importOutcome) {
+      return;
+    }
+
+    initialImportOutcomeTrackedRef.current = true;
+    const commonProperties = {
+      entry_point: initialAnalyticsContext.entryPoint,
+      locale,
+      source_kind: initialAnalyticsContext.sourceKind,
+      surface: "workspace"
+    };
+
+    if (initialAnalyticsContext.importOutcome === "success") {
+      trackProductEvent("import_success", {
+        ...commonProperties,
+        content_size_bucket: getContentSizeBucket(markdown.length)
+      });
+      return;
+    }
+
+    trackProductEvent("import_failed", {
+      ...commonProperties,
+      reason: initialAnalyticsContext.importFailureReason ?? "unknown"
+    });
+  }, [initialAnalyticsContext, locale, markdown.length]);
+
+  useEffect(() => {
     if (!currentMarkdown.trim()) {
       return;
     }
 
     const sourceKind = getAnalyticsSourceKind(currentSource, activeTab?.sourceKind);
-    const documentKey = `${activeTabId}:${sourceKind}:${currentSource}`;
+    const analyticsDocumentId = activeTab?.analyticsActivationId ?? activeTabId;
+    const documentKey = `${analyticsDocumentId}:${sourceKind}:${currentSource}`;
 
     if (renderedDocumentKeysRef.current.has(documentKey)) {
       return;
@@ -1207,11 +1286,31 @@ export function WorkspaceShell({
     renderedDocumentKeysRef.current.add(documentKey);
     trackProductEvent("first_render", {
       content_size_bucket: getContentSizeBucket(currentMarkdown.length),
+      entry_point: analyticsEntryPointRef.current,
       locale,
       source_kind: sourceKind,
       surface: "workspace"
     });
-  }, [activeTab?.sourceKind, activeTabId, currentMarkdown, currentSource, locale]);
+
+    if (!activeTab?.activationEligible) {
+      return;
+    }
+
+    const activationId = activeTab.analyticsActivationId ?? activeTab.id;
+
+    if (activatedDocumentKeysRef.current.has(activationId)) {
+      return;
+    }
+
+    activatedDocumentKeysRef.current.add(activationId);
+    trackProductEvent("activation_completed", {
+      content_size_bucket: getContentSizeBucket(currentMarkdown.length),
+      entry_point: analyticsEntryPointRef.current,
+      locale,
+      source_kind: sourceKind,
+      surface: "workspace"
+    });
+  }, [activeTab, activeTabId, currentMarkdown, currentSource, locale]);
 
   useEffect(() => {
     setShareUrl("");
@@ -1237,9 +1336,20 @@ export function WorkspaceShell({
     restoredStoredTabsRef.current = true;
 
     if (tabRestoreStrategy === "merge") {
-      const initialTab = createWorkspaceTab(markdown, sourceInput);
+      const initialTab = {
+        ...createWorkspaceTab(markdown, sourceInput),
+        activationEligible:
+          initialAnalyticsContext?.importOutcome === "success" && Boolean(markdown.trim()),
+        analyticsActivationId: initialWorkspaceTabId,
+        sourceKind: initialAnalyticsContext?.sourceKind
+      };
+      const nextTabs = [initialTab, ...storedTabs.tabs].slice(0, maxStoredWorkspaceTabs);
 
-      setTabs([initialTab, ...storedTabs.tabs].slice(0, maxStoredWorkspaceTabs));
+      tabsRef.current = nextTabs;
+      activeTabIdRef.current = initialTab.id;
+      latestMarkdownRef.current = initialTab.markdown;
+      latestSourceRef.current = initialTab.sourceInput;
+      setTabs(nextTabs);
       setActiveTabId(initialTab.id);
       setCurrentMarkdown(initialTab.markdown);
       setCurrentSource(initialTab.sourceInput);
@@ -1252,6 +1362,10 @@ export function WorkspaceShell({
     const activeStoredTab =
       storedTabs.tabs.find((tab) => tab.id === storedTabs.activeTabId) ?? storedTabs.tabs[0];
 
+    tabsRef.current = storedTabs.tabs;
+    activeTabIdRef.current = activeStoredTab.id;
+    latestMarkdownRef.current = activeStoredTab.markdown;
+    latestSourceRef.current = activeStoredTab.sourceInput;
     setTabs(storedTabs.tabs);
     setActiveTabId(activeStoredTab.id);
     setCurrentMarkdown(activeStoredTab.markdown);
@@ -1565,22 +1679,28 @@ export function WorkspaceShell({
       return;
     }
 
-    const pendingImport = parsePendingWorkspaceImport(
-      window.localStorage.getItem(pendingWorkspaceImportKey)
-    );
+    let handoff = pendingWorkspaceHandoffRef.current;
 
-    window.localStorage.removeItem(pendingWorkspaceImportKey);
+    if (!handoff) {
+      const pendingImport = parsePendingWorkspaceImport(
+        window.localStorage.getItem(pendingWorkspaceImportKey)
+      );
 
-    if (!pendingImport) {
+      window.localStorage.removeItem(pendingWorkspaceImportKey);
+
+      handoff = pendingImport
+        ? createPendingWorkspaceHandoff(pendingImport)
+        : { kind: "missing" };
+      pendingWorkspaceHandoffRef.current = handoff;
+    }
+
+    if (handoff.kind === "missing") {
       setStatusMessage("Could not open the selected file.");
       return;
     }
 
-    openImportedFileTab(
-      pendingImport.markdown,
-      pendingImport.sourceInput,
-      pendingImport.statusMessage ?? messages.status.loadedFile("Markdown file")
-    );
+    analyticsEntryPointRef.current = handoff.entryPoint ?? analyticsEntryPointRef.current;
+    activateWorkspaceTab(handoff.tab, handoff.importMode, handoff.statusMessage);
   }, []);
 
   useEffect(() => {
@@ -2215,27 +2335,36 @@ export function WorkspaceShell({
     }
   }
 
-  function openImportedFileTab(markdown: string, sourceInput: string, statusMessage: string) {
-    const importedTab = createExplicitImportTab(markdown, sourceInput, {
-      sourceKind: "file-import"
-    });
-
-    activateWorkspaceTab(importedTab, "file", statusMessage);
+  function createPendingWorkspaceHandoff(pendingImport: PendingWorkspaceImport): PendingWorkspaceHandoff {
+    return {
+      entryPoint: pendingImport.entryPoint,
+      importMode: pendingImport.sourceKind === "paste" ? "paste" : "file",
+      kind: "import",
+      statusMessage: pendingImport.statusMessage ?? messages.status.loadedFile("Markdown file"),
+      tab: createExplicitImportTab(pendingImport.markdown, pendingImport.sourceInput, {
+        sourceKind: pendingImport.sourceKind
+      })
+    };
   }
 
   function activateWorkspaceTab(nextTab: WorkspaceTab, importMode: SourcePanelMode, statusMessage?: string) {
-    setTabs((currentTabs) =>
-      [
-        ...getActiveWorkspaceTabsSnapshot(
-          currentTabs,
-          activeTabIdRef.current,
-          latestMarkdownRef.current,
-          latestSourceRef.current,
-          getCurrentPreviewScrollTop()
-        ),
-        nextTab
-      ].slice(-maxStoredWorkspaceTabs)
+    const currentSnapshot = getActiveWorkspaceTabsSnapshot(
+      tabsRef.current,
+      activeTabIdRef.current,
+      latestMarkdownRef.current,
+      latestSourceRef.current,
+      getCurrentPreviewScrollTop()
     );
+    const nextTabs = [
+      ...currentSnapshot.filter((tab) => tab.id !== nextTab.id),
+      nextTab
+    ].slice(-maxStoredWorkspaceTabs);
+
+    tabsRef.current = nextTabs;
+    activeTabIdRef.current = nextTab.id;
+    latestMarkdownRef.current = nextTab.markdown;
+    latestSourceRef.current = nextTab.sourceInput;
+    setTabs(nextTabs);
     setActiveTabId(nextTab.id);
     setCurrentMarkdown(nextTab.markdown);
     setCurrentSource(nextTab.sourceInput);
@@ -2256,6 +2385,7 @@ export function WorkspaceShell({
   ): WorkspaceTab {
     return {
       ...createWorkspaceTab(markdown, sourceInput),
+      activationEligible: Boolean(markdown.trim()),
       hasExplicitImportChoice: true,
       ...patch
     };
@@ -2370,14 +2500,15 @@ export function WorkspaceShell({
         try {
           const result = await loadSource(pastedSource);
           const resolvedUrl = result.resolvedUrl ?? pastedSource;
+          const sourceKind = getRemoteAnalyticsSourceKind(pastedSource);
           const nextTab = createExplicitImportTab(result.markdown, resolvedUrl, {
-            sourceKind: "remote-url"
+            sourceKind
           });
 
           trackProductEvent("import_success", {
             content_size_bucket: getContentSizeBucket(result.markdown.length),
             locale,
-            source_kind: "remote-url",
+            source_kind: sourceKind,
             surface: "workspace"
           });
           activateWorkspaceTab(nextTab, "url", messages.status.loadedSource(result.label));
@@ -2389,7 +2520,7 @@ export function WorkspaceShell({
       }
 
       const nextTab = createExplicitImportTab(pasted, "", {
-        sourceKind: "draft"
+        sourceKind: "paste"
       });
 
       if (pasted) {
@@ -2604,9 +2735,11 @@ export function WorkspaceShell({
       return;
     }
 
+    const sourceKind = getRemoteAnalyticsSourceKind(requestedSource);
+
     trackProductEvent("source_selected", {
       locale,
-      source_kind: "remote-url",
+      source_kind: sourceKind,
       surface: "workspace"
     });
 
@@ -2618,15 +2751,17 @@ export function WorkspaceShell({
       setCurrentMarkdown(result.markdown);
       setCurrentSource(resolvedUrl);
       updateActiveTabMetadata({
+        activationEligible: Boolean(result.markdown.trim()),
+        analyticsActivationId: createWorkspaceTabId(),
         hasExplicitImportChoice: true,
         markdown: result.markdown,
         sourceInput: resolvedUrl,
-        sourceKind: "remote-url"
+        sourceKind
       });
       trackProductEvent("import_success", {
         content_size_bucket: getContentSizeBucket(result.markdown.length),
         locale,
-        source_kind: "remote-url",
+        source_kind: sourceKind,
         surface: "workspace"
       });
       setStatusMessage(messages.status.loadedSource(result.label));
@@ -2657,6 +2792,8 @@ export function WorkspaceShell({
       setCurrentSource(`file:${fileName}`);
       setCurrentMarkdown(nextMarkdown);
       updateActiveTabMetadata({
+        activationEligible: Boolean(nextMarkdown.trim()),
+        analyticsActivationId: createWorkspaceTabId(),
         hasExplicitImportChoice: true,
         markdown: nextMarkdown,
         sourceInput: `file:${fileName}`,
@@ -2700,9 +2837,11 @@ export function WorkspaceShell({
       if (pasted) {
         setCurrentMarkdown(pasted);
         updateActiveTabMetadata({
+          activationEligible: Boolean(pasted.trim()),
+          analyticsActivationId: createWorkspaceTabId(),
           hasExplicitImportChoice: true,
           markdown: pasted,
-          sourceKind: "draft"
+          sourceKind: "paste"
         });
         trackProductEvent("import_success", {
           content_size_bucket: getContentSizeBucket(pasted.length),
@@ -2713,6 +2852,7 @@ export function WorkspaceShell({
         setStatusMessage(messages.status.pasted);
       } else {
         updateActiveTabMetadata({
+          activationEligible: false,
           hasExplicitImportChoice: true,
           sourceKind: "draft"
         });
@@ -2721,6 +2861,7 @@ export function WorkspaceShell({
       }
     } catch {
       updateActiveTabMetadata({
+        activationEligible: false,
         hasExplicitImportChoice: true,
         sourceKind: "draft"
       });

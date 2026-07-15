@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { vi } from "vitest";
 import HomePage from "@/app/page";
 import ChineseHomePage from "@/app/zh-CN/page";
+import { pendingWorkspaceImportKey } from "@/lib/workspace/pending-import";
 
 describe("homepage", () => {
   it("shows direct actions for file, url, and sample import", () => {
@@ -136,6 +138,7 @@ describe("homepage", () => {
     await waitFor(() => {
       expect(dataLayer).toContainEqual({
         event: "landing_view",
+        entry_point: "home",
         locale: "en",
         page: "home",
         surface: "home"
@@ -146,10 +149,62 @@ describe("homepage", () => {
 
     expect(dataLayer).toContainEqual({
       event: "source_selected",
+      entry_point: "home",
       locale: "en",
       source_kind: "file-import",
       surface: "home"
     });
     expect(JSON.stringify(dataLayer)).not.toMatch(/document_title|source_input|share_id/);
+  });
+
+  it("hands a file to the workspace with explicit low-cardinality attribution", async () => {
+    const dataLayer: unknown[] = [];
+    const file = new File(["# Landing file"], "private-roadmap.md", { type: "text/markdown" });
+
+    Object.defineProperty(file, "text", {
+      configurable: true,
+      value: vi.fn().mockResolvedValue("# Landing file")
+    });
+    Object.defineProperty(window, "dataLayer", {
+      configurable: true,
+      value: dataLayer,
+      writable: true
+    });
+
+    render(<HomePage />);
+    fireEvent.change(screen.getByLabelText(/upload markdown/i), {
+      target: { files: [file] }
+    });
+
+    await waitFor(() => {
+      expect(JSON.parse(window.localStorage.getItem(pendingWorkspaceImportKey) ?? "{}")).toEqual(
+        expect.objectContaining({
+          entryPoint: "home",
+          sourceKind: "file-import"
+        })
+      );
+    });
+    expect(JSON.stringify(dataLayer)).not.toContain("private-roadmap.md");
+  });
+
+  it("hands a paste to the workspace with paste attribution", async () => {
+    Object.defineProperty(window.navigator, "clipboard", {
+      configurable: true,
+      value: {
+        readText: vi.fn().mockResolvedValue("# Landing paste")
+      }
+    });
+
+    render(<HomePage />);
+    fireEvent.click(screen.getByRole("button", { name: /paste/i }));
+
+    await waitFor(() => {
+      expect(JSON.parse(window.localStorage.getItem(pendingWorkspaceImportKey) ?? "{}")).toEqual(
+        expect.objectContaining({
+          entryPoint: "home",
+          sourceKind: "paste"
+        })
+      );
+    });
   });
 });

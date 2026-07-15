@@ -3,10 +3,18 @@ import { getSharedDocument } from "@/lib/share/share-store";
 import { defaultLocale, type Locale } from "@/lib/i18n/locales";
 import { getMessages } from "@/lib/i18n/messages";
 import { loadMarkdownSource } from "@/lib/workspace/load-markdown-source";
+import {
+  getImportFailureReason,
+  normalizeAnalyticsEntryPoint,
+  type AnalyticsSourceKind,
+  type InitialWorkspaceAnalyticsContext
+} from "@/lib/analytics/product-events";
+import { detectSourceType } from "@/lib/workspace/source-parser";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
 type ResolvedWorkspaceDocument = {
+  analyticsContext: InitialWorkspaceAnalyticsContext;
   markdown: string;
   sourceInput: string;
   statusMessage?: string;
@@ -85,6 +93,16 @@ function getShareStatusMessage(action: ShareWorkspaceAction, messages: ReturnTyp
   return messages.status.sharedOpenReady;
 }
 
+function getInitialSourceKind(source: string): AnalyticsSourceKind {
+  const sourceType = detectSourceType(source);
+
+  if (sourceType === "github" || sourceType === "gist") {
+    return sourceType;
+  }
+
+  return "remote-url";
+}
+
 export async function resolveInitialWorkspaceDocument(
   searchParams: SearchParams,
   fetcher?: typeof fetch,
@@ -96,12 +114,25 @@ export async function resolveInitialWorkspaceDocument(
   const sourceValue = resolveProtocolSource(takeFirst(searchParams.source));
   const sampleValue = takeFirst(searchParams.sample);
   const intentValue = takeFirst(searchParams.intent);
+  const entryPoint = normalizeAnalyticsEntryPoint(takeFirst(searchParams.entry));
+
+  function analyticsContext(
+    sourceKind: AnalyticsSourceKind,
+    context: Omit<InitialWorkspaceAnalyticsContext, "entryPoint" | "sourceKind"> = {}
+  ): InitialWorkspaceAnalyticsContext {
+    return {
+      ...(entryPoint ? { entryPoint } : {}),
+      ...context,
+      sourceKind
+    };
+  }
 
   if (shareValue) {
     const sharedDocument = await getSharedDocument(shareValue);
 
     if (!sharedDocument) {
       return {
+        analyticsContext: analyticsContext("share"),
         markdown: "",
         sourceInput: "",
         statusMessage: messages.status.sharedMissing
@@ -109,6 +140,7 @@ export async function resolveInitialWorkspaceDocument(
     }
 
     return {
+      analyticsContext: analyticsContext("share"),
       markdown: sharedDocument.markdown,
       sourceInput: `share:${shareValue}:${shareAction}`,
       statusMessage: getShareStatusMessage(shareAction, messages)
@@ -116,15 +148,22 @@ export async function resolveInitialWorkspaceDocument(
   }
 
   if (sourceValue) {
+    const sourceKind = getInitialSourceKind(sourceValue);
+
     try {
       const loaded = await loadMarkdownSource(sourceValue, fetcher);
 
       return {
+        analyticsContext: analyticsContext(sourceKind, { importOutcome: "success" }),
         markdown: loaded.markdown,
         sourceInput: sourceValue
       };
     } catch (error) {
       return {
+        analyticsContext: analyticsContext(sourceKind, {
+          importFailureReason: getImportFailureReason(error),
+          importOutcome: "failure"
+        }),
         markdown: "",
         sourceInput: sourceValue,
         statusMessage: error instanceof Error ? error.message : messages.status.loadFailed
@@ -132,21 +171,24 @@ export async function resolveInitialWorkspaceDocument(
     }
   }
 
-  if (sampleValue && focusedSamples[sampleValue]) {
+  if (sampleValue === "starter" || (sampleValue && focusedSamples[sampleValue])) {
     return {
-      markdown: focusedSamples[sampleValue],
+      analyticsContext: analyticsContext("sample"),
+      markdown: focusedSamples[sampleValue] ?? starterDocument,
       sourceInput: ""
     };
   }
 
   if (intentValue && focusedIntents.has(intentValue)) {
     return {
+      analyticsContext: analyticsContext("intent"),
       markdown: "",
       sourceInput: ""
     };
   }
 
   return {
+    analyticsContext: analyticsContext("starter"),
     markdown: starterDocument,
     sourceInput: ""
   };
