@@ -14,10 +14,18 @@ import { getMessages } from "@/lib/i18n/messages";
 import { pendingWorkspaceImportKey } from "@/lib/workspace/pending-import";
 
 type HeroImportActionsProps = {
+  entryPoint?: string;
   locale: Locale;
+  page?: string;
+  surface?: string;
 };
 
-export function HeroImportActions({ locale }: HeroImportActionsProps) {
+export function HeroImportActions({
+  entryPoint = "home",
+  locale,
+  page = "home",
+  surface = "home"
+}: HeroImportActionsProps) {
   const messages = getMessages(locale).landing.hero;
   const workspaceMessages = getMessages(locale).workspace;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -27,15 +35,16 @@ export function HeroImportActions({ locale }: HeroImportActionsProps) {
   useEffect(() => {
     trackProductEvent("landing_view", {
       locale,
-      page: "home"
+      page,
+      surface
     });
-  }, [locale]);
+  }, [locale, page, surface]);
 
   function trackSourceSelected(sourceKind: string) {
     trackProductEvent("source_selected", {
       locale,
       source_kind: sourceKind,
-      surface: "home"
+      surface
     });
   }
 
@@ -57,9 +66,9 @@ export function HeroImportActions({ locale }: HeroImportActionsProps) {
         file_type: getFileType(file.name),
         locale,
         source_kind: "file-import",
-        surface: "home"
+        surface
       });
-      window.location.assign(`${workspacePath}?import=file&entry=home`);
+      window.location.assign(`${workspacePath}?import=file&entry=${entryPoint}`);
     } catch {
       setStatus(messages.readFileError);
     }
@@ -84,9 +93,9 @@ export function HeroImportActions({ locale }: HeroImportActionsProps) {
           content_size_bucket: getContentSizeBucket(markdown.length),
           locale,
           source_kind: "paste",
-          surface: "home"
+          surface
         });
-        window.location.assign(`${workspacePath}?import=file&entry=home`);
+        window.location.assign(`${workspacePath}?import=file&entry=${entryPoint}`);
         return;
       }
 
@@ -100,7 +109,13 @@ export function HeroImportActions({ locale }: HeroImportActionsProps) {
 
   return (
     <>
-      <div className="hero-actions">
+      <div
+        className={
+          surface === "seo-landing"
+            ? "hero-actions hero-actions--seo"
+            : "hero-actions"
+        }
+      >
         <button className="button-secondary hero-action-button" onClick={() => void pasteIntoWorkspace()} type="button">
           <Clipboard aria-hidden="true" size={17} strokeWidth={2} />
           <span>{workspaceMessages.toolbar.paste}</span>
@@ -118,13 +133,13 @@ export function HeroImportActions({ locale }: HeroImportActionsProps) {
         </button>
         <NextLink
           className="button-secondary hero-action-button hero-sample-link"
-          href={`${workspacePath}?sample=starter&entry=home`}
+          href={`${workspacePath}?sample=starter&entry=${entryPoint}`}
           onClick={() => {
             trackSourceSelected("sample");
             trackProductEvent("import_success", {
               locale,
               source_kind: "sample",
-              surface: "home"
+              surface
             });
           }}
         >
@@ -135,7 +150,7 @@ export function HeroImportActions({ locale }: HeroImportActionsProps) {
           className="hero-url-form"
           onSubmit={() => trackSourceSelected("remote-url")}
         >
-          <input name="entry" type="hidden" value="home" />
+          <input name="entry" type="hidden" value={entryPoint} />
           <div className="hero-url-field">
             <LinkIcon aria-hidden="true" size={17} strokeWidth={2} />
             <input

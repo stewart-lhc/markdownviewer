@@ -14,12 +14,14 @@ export type SeoLandingPage = Readonly<{
   description: string;
   eyebrow: string;
   faq: readonly SeoLandingFaq[];
+  faqHeading?: string;
   h1: string;
   intro: string;
   path: string;
   primaryKeywords: readonly string[];
   relatedSlugs: readonly string[];
   sections: readonly SeoLandingSection[];
+  showDirectImport?: boolean;
   slug: string;
   summary: string;
   title: string;
@@ -30,16 +32,26 @@ export const seoLandingPages = [
   {
     slug: "readme-viewer",
     path: "/use-cases/readme-viewer",
-    title: "README Viewer Online - Preview README.md Files",
+    title: "README Viewer Online - Preview README.md Files Instantly",
     description:
-      "Preview README.md files online with GitHub Flavored Markdown, code blocks, tables, Mermaid diagrams, and a clean live reading workspace.",
+      "Open a local README.md file, paste Markdown, or load a raw GitHub URL. Preview GFM, tables, code, Mermaid diagrams, and edit beside the rendered result.",
     h1: "README Viewer Online",
-    eyebrow: "README preview workflow",
-    summary: "Preview README.md files before publishing to GitHub, npm, docs sites, or project portals.",
+    eyebrow: "Open and preview README.md",
+    summary:
+      "Open a README file online, inspect the rendered document, and fix Markdown before publishing it to GitHub, npm, a docs site, or a project portal.",
     intro:
-      "Use markdownviewer.run as a focused README viewer when you need to check how project documentation reads before it goes public. Open a local README.md file, paste draft copy, or load raw Markdown from a URL, then inspect headings, tables, code blocks, diagrams, and links in a polished live preview.",
+      "Markdownviewer is an online README viewer and editor for local README.md files, pasted Markdown, and raw GitHub URLs. Your local file stays in the browser while you inspect headings, tables, task lists, code blocks, Mermaid diagrams, and links in a live rendered preview.",
     ctaLabel: "Preview a README",
-    primaryKeywords: ["README viewer", "README viewer online", "README.md preview", "GitHub README preview"],
+    showDirectImport: true,
+    primaryKeywords: [
+      "README viewer",
+      "README viewer online",
+      "README online preview",
+      "README file viewer",
+      "README reader",
+      "README.md preview",
+      "GitHub README preview"
+    ],
     benefits: [
       "Check README structure before pushing a repository update.",
       "Review tables, task lists, fenced code blocks, links, and long technical sections.",
@@ -62,10 +74,27 @@ export const seoLandingPages = [
           "The page is tuned for README.md review work: GitHub Flavored Markdown, syntax-highlighted code, task lists, and long technical sections stay readable. It is also useful for package documentation, onboarding notes, and release announcement drafts."
       }
     ],
+    faqHeading: "README viewer FAQ",
     faq: [
       {
-        question: "Can I preview a local README.md file?",
-        answer: "Yes. Open the workspace and choose File to load a local README.md or Markdown file into the live preview."
+        question: "What is an online README viewer?",
+        answer:
+          "An online README viewer turns README.md source into a formatted browser preview so you can check headings, links, tables, task lists, code blocks, and diagrams before publishing."
+      },
+      {
+        question: "How do I preview a README.md file online?",
+        answer:
+          "Choose File to open a local README.md, use Paste for copied Markdown, enter an accessible raw URL, or open the sample. The document appears in the live workspace preview."
+      },
+      {
+        question: "Can I open a local README file without uploading it?",
+        answer:
+          "Yes. Local README and Markdown files are read in your browser and stay local unless you explicitly load a remote URL or create a share link."
+      },
+      {
+        question: "Can I preview a README from a GitHub URL?",
+        answer:
+          "Yes. Paste an accessible raw GitHub README URL into the URL field. You can also load raw Markdown from a Gist or another public URL."
       },
       {
         question: "Does it support GitHub-style README formatting?",
@@ -74,7 +103,8 @@ export const seoLandingPages = [
       },
       {
         question: "Can I edit the README while previewing it?",
-        answer: "Yes. The workspace keeps the Markdown source and rendered preview together so you can edit and review in one place."
+        answer:
+          "Yes. The workspace keeps the Markdown source and rendered preview together, so you can edit the README and immediately review the updated result."
       }
     ],
     relatedSlugs: ["github-flavored-markdown-viewer", "markdown-file-viewer-online", "mermaid-markdown-viewer"]

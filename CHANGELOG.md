@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented in this file.
 
+## 26.714 - 2026-07-14
+
+### Changed
+
+- 根据最新 GSC 查询重写 README viewer 页面的 title、description、首屏说明与关键词覆盖，重点匹配 `readme viewer`、`readme online preview`、`readme file viewer` 和 `readme reader`。
+- 将 README 页面 FAQ 扩充为 6 个自然语言问题，并同步 FAQPage 结构化数据。
+- 将 Paste、File、Sample 和 URL 导入操作直接放到 README 落地页，减少进入首次渲染前的额外跳转。
+- 让 `readme-viewer` entry point 和 `seo-landing` surface 贯穿首页曝光、来源选择与导入成功事件，便于后续按入口验证激活率。
+
+### Tests
+
+- 新增 README 查询覆盖、FAQ 数量、直接导入入口和 workspace 参数的回归测试。
+- 保持其他 SEO 页面与刚修复的首页 Hero/Continue 布局行为不变。
+
 ## 26.713 - 2026-07-13
 
 ### Added

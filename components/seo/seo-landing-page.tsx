@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LandingTopbar } from "@/components/landing/topbar";
+import { HeroImportActions } from "@/components/landing/hero-import-actions";
 import { getMessages } from "@/lib/i18n/messages";
 import {
   getSeoLandingPage,
@@ -132,14 +133,23 @@ export function SeoLandingPageContent({ slug }: SeoLandingPageContentProps) {
           <p className="eyebrow">{page.eyebrow}</p>
           <h1>{page.h1}</h1>
           <p>{page.intro}</p>
-          <div className="hero-actions">
-            <a className="button-primary" href={getFocusedWorkspaceHref(page.slug)}>
-              {page.ctaLabel}
-            </a>
-            <a className="button-secondary" href={`/workspace?sample=starter&entry=${page.slug}`}>
-              Open sample
-            </a>
-          </div>
+          {page.showDirectImport ? (
+            <HeroImportActions
+              entryPoint={page.slug}
+              locale="en"
+              page={page.slug}
+              surface="seo-landing"
+            />
+          ) : (
+            <div className="hero-actions">
+              <a className="button-primary" href={getFocusedWorkspaceHref(page.slug)}>
+                {page.ctaLabel}
+              </a>
+              <a className="button-secondary" href={`/workspace?sample=starter&entry=${page.slug}`}>
+                Open sample
+              </a>
+            </div>
+          )}
         </section>
 
         <section className="section">
@@ -199,7 +209,7 @@ export function SeoLandingPageContent({ slug }: SeoLandingPageContentProps) {
             <div>
               <p className="eyebrow">FAQ</p>
               <h2 className="section-title" id={`${page.slug}-faq`}>
-                {page.h1} questions.
+                {page.faqHeading ?? `${page.h1} FAQ`}
               </h2>
             </div>
           </div>

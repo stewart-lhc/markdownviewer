@@ -29,4 +29,16 @@ describe("seo landing page data", () => {
       expect(page.ctaLabel).toMatch(/preview|open|read/i);
     }
   });
+
+  it("maps the strongest README queries to a focused import and FAQ experience", () => {
+    const page = seoLandingPages.find((candidate) => candidate.slug === "readme-viewer");
+
+    expect(page?.showDirectImport).toBe(true);
+    expect(page?.title).toMatch(/README Viewer Online.*README\.md Files/i);
+    expect(page?.primaryKeywords).toEqual(
+      expect.arrayContaining(["README online preview", "README file viewer", "README reader"])
+    );
+    expect(page?.faqHeading).toBe("README viewer FAQ");
+    expect(page?.faq).toHaveLength(6);
+  });
 });

@@ -1589,6 +1589,15 @@ button {
   width: 100%;
 }
 
+.hero-actions--seo {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 720px;
+}
+
+.hero-actions--seo > .hero-action-button {
+  width: 100%;
+}
+
 .hero-url-form {
   display: grid;
   grid-column: 1 / -1;

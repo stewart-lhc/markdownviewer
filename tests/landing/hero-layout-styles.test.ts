@@ -95,10 +95,15 @@ describe("landing hero layout styles", () => {
 
   it("keeps hero imports inside the card and separates Continue from the hero", () => {
     const heroActionsRule = getRule(".hero-actions");
+    const seoHeroActionsRule = getRule(".hero-actions--seo");
     const heroUrlInputRule = getRule(".hero-url-field .hero-url-input");
     const continueRule = getRule(".landing-continue-panel");
 
     expect(heroActionsRule).toContain("min-width: 0;");
+    expect(seoHeroActionsRule).toContain(
+      "grid-template-columns: repeat(3, minmax(0, 1fr));",
+    );
+    expect(seoHeroActionsRule).toContain("max-width: 720px;");
     expect(heroUrlInputRule).toContain("width: 100%;");
     expect(heroUrlInputRule).toContain("max-width: 100%;");
     expect(continueRule).toContain("margin-top: clamp(14px, 2vw, 20px);");
