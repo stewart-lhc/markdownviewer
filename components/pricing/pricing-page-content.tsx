@@ -95,7 +95,7 @@ const pricingCopy: Record<Locale, PricingCopy> = {
     badge: "早期访问 waitlist",
     title: "当前先增长免费 Markdown 工作区。",
     body:
-      "Markdownviewer 现在不会快速进入付费墙。只有当你想在受控分享或转换自动化开放时第一时间试用，才需要留下邮箱。",
+      "Markdownviewer 目前优先把免费的 Markdown 工作区、预览、导出、分享和文档转换体验做好，不会突然把核心能力放进付费墙。只有当你希望在受控分享或转换自动化开放时第一时间试用，才需要留下邮箱加入对应 waitlist；页面同时说明当前免费范围、候选付费能力和验证信号。",
     primaryCta: "打开工作区",
     secondaryCta: "查看 waitlist",
     plans: [
@@ -169,6 +169,7 @@ export function buildPricingMetadata(locale: Locale): Metadata {
     openGraph: {
       title: locale === "zh-CN" ? "Markdownviewer 早期访问 waitlist" : "Markdownviewer Early Access Waitlist",
       description: copy.body,
+      images: [`${siteUrl}/opengraph-image`],
       url: canonical,
       locale: locale === "zh-CN" ? "zh_CN" : "en_US",
       siteName: "markdownviewer.run",
@@ -182,7 +183,7 @@ export function PricingPageContent({ locale = defaultLocale, waitlistStatus }: P
   const messages = getMessages(locale);
 
   return (
-    <main className="landing pricing-page" lang={locale}>
+    <main className="landing pricing-page" id="main-content" lang={locale}>
       <LandingTopbar currentPath="/pricing" locale={locale} messages={messages.landing.nav} />
       <div className="page-shell pricing-shell">
         <section className="pricing-hero">

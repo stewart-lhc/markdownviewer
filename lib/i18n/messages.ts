@@ -70,6 +70,7 @@ export type Messages = {
       github: string;
       pricing: string;
       primary: string;
+      privacy: string;
       workspace: string;
     };
     updates: {
@@ -259,7 +260,7 @@ export const messages: Record<Locale, Messages> = {
     },
     meta: {
       homeDescription:
-        "Free online Markdown viewer with live preview for README.md, GitHub Flavored Markdown, Mermaid diagrams, KaTeX math, code blocks, raw URLs, and document-to-Markdown conversion.",
+        "Free online Markdown viewer for README.md, GitHub Flavored Markdown, Mermaid diagrams, KaTeX math, code blocks, raw URLs, and document-to-Markdown conversion.",
       homeTitle: "Markdown Viewer Online - Live Preview | markdownviewer.run",
       homeTitleShort: "Markdown Viewer Online - Live Preview",
       keywords: [
@@ -278,7 +279,7 @@ export const messages: Record<Locale, Messages> = {
         "PDF to Markdown converter"
       ],
       workspaceDescription:
-        "Paste, edit, convert documents, or load Markdown from files, local folders, GitHub, Gists, and raw URLs in a live online Markdown preview workspace.",
+        "Paste, edit, convert, or load Markdown from files, folders, GitHub, Gists, and raw URLs in a live preview workspace with export and sharing.",
       workspaceTitle: "Online Markdown Viewer Workspace - Live Preview"
     },
     landing: {
@@ -287,6 +288,7 @@ export const messages: Record<Locale, Messages> = {
         github: "GitHub",
         pricing: "Pricing",
         primary: "Primary",
+        privacy: "Privacy",
         workspace: "Workspace"
       },
       updates: {
@@ -759,7 +761,7 @@ export const messages: Record<Locale, Messages> = {
     },
     meta: {
       homeDescription:
-        "免费的在线 Markdown 查看器，支持 README.md、GitHub Flavored Markdown、Mermaid 图表、KaTeX 数学公式、代码块、原始 URL 和文档转 Markdown。",
+        "免费的在线 Markdown 查看器，支持打开或粘贴 README.md、GitHub Flavored Markdown、Mermaid 图表、KaTeX 数学公式、代码块与原始 URL，也可把 DOCX、PPTX、XLSX、HTML 和文本型 PDF 转换为 Markdown 后继续预览和编辑。",
       homeTitle: "在线 Markdown 查看器 - 实时预览 | markdownviewer.run",
       homeTitleShort: "在线 Markdown 查看器 - 实时预览",
       keywords: [
@@ -777,8 +779,8 @@ export const messages: Record<Locale, Messages> = {
         "PDF 转 Markdown"
       ],
       workspaceDescription:
-        "在实时在线 Markdown 预览工作区中粘贴、编辑、转换文档，或从文件、本地文件夹、GitHub、Gist 和原始 URL 加载 Markdown。",
-      workspaceTitle: "在线 Markdown 查看器工作区 - 实时预览"
+        "在实时在线 Markdown 预览工作区中粘贴、编辑或转换文档，也可以从本地文件、文件夹、GitHub、Gist 和原始 URL 加载内容；完成检查后可继续导出、创建分享链接，或保存在浏览器工作区中。工作区支持 GFM 表格、代码、Mermaid 图表、数学公式与多标签编辑。",
+      workspaceTitle: "在线 Markdown 查看器工作区 - 实时预览、编辑与导出"
     },
     landing: {
       nav: {
@@ -786,6 +788,7 @@ export const messages: Record<Locale, Messages> = {
         github: "GitHub",
         pricing: "定价",
         primary: "主导航",
+        privacy: "隐私",
         workspace: "工作区"
       },
       updates: {

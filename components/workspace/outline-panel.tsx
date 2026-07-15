@@ -148,7 +148,7 @@ export function OutlinePanel({ headings, documentTitle, messages, onClose, onNav
           <ListTree aria-hidden="true" className="workspace-toc-trigger-icon" size={20} strokeWidth={2} />
         )}
       </button>
-      <aside aria-hidden={!open} className="workspace-toc-panel" aria-label={messages.contents} onWheel={handlePanelWheel}>
+      <aside className="workspace-toc-panel" aria-label={messages.contents} hidden={!open} onWheel={handlePanelWheel}>
         <div className="workspace-toc-title">{documentTitle}</div>
         <div className="outline-list">
           {headings.map((heading) => (

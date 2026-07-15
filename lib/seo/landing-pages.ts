@@ -394,7 +394,7 @@ export const seoLandingPages = [
   {
     slug: "document-to-markdown-converter",
     path: "/use-cases/document-to-markdown-converter",
-    title: "Document to Markdown Converter - Word, PDF, HTML, and Data Files",
+    title: "Document to Markdown Converter Online",
     description:
       "Convert DOCX, PPTX, XLSX, CSV, HTML, JSON, XML, and text-heavy PDF files to Markdown, then review the result in a live Markdown workspace.",
     h1: "Document to Markdown Converter",

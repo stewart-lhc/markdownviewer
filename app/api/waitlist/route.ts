@@ -12,6 +12,7 @@ type WaitlistRequestBody = {
   interest?: unknown;
   locale?: unknown;
   source?: unknown;
+  website?: unknown;
 };
 
 const validInterests = new Set<WaitlistInterest>(["share_pro", "converter_api"]);
@@ -31,6 +32,10 @@ export async function POST(request: Request) {
 
   if (typeof body.email !== "string") {
     return jsonError("Enter an email address.");
+  }
+
+  if (typeof body.website === "string" && body.website.trim()) {
+    return NextResponse.json({ ok: true }, { status: 200 });
   }
 
   if (typeof body.interest !== "string" || !validInterests.has(body.interest as WaitlistInterest)) {

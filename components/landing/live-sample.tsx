@@ -19,11 +19,11 @@ export function LiveSample({ ribbon }: LiveSampleProps) {
         <div className="preview-window-scroll">
           <span className="preview-ribbon">{ribbon}</span>
           <article className="markdown-body markdown-body--compact">
-            <h1>Markdown Feature Atlas</h1>
+            <h2 className="live-sample-title">Markdown Feature Atlas</h2>
             <p>
               This starter file is a broad reference for the markdown and preview features built into markdownviewer.
             </p>
-            <h2>Quick scan</h2>
+            <h3 className="live-sample-section-title">Quick scan</h3>
             <ul>
               <li>
                 <strong>Bold</strong>, <em>italic</em>,{" "}
@@ -46,7 +46,7 @@ export function LiveSample({ ribbon }: LiveSampleProps) {
               <p>It should still feel good after rendering.</p>
             </blockquote>
             <hr />
-            <h2 id="tables-and-data">Tables and data</h2>
+            <h3 className="live-sample-section-title" id="tables-and-data">Tables and data</h3>
             <table>
               <thead>
                 <tr>
@@ -79,7 +79,7 @@ export function LiveSample({ ribbon }: LiveSampleProps) {
                 </tr>
               </tbody>
             </table>
-            <h2>Code blocks</h2>
+            <h3 className="live-sample-section-title">Code blocks</h3>
             <div className="code-frame">
               <div className="code-toolbar">
                 <span>ts</span>
@@ -89,7 +89,7 @@ export function LiveSample({ ribbon }: LiveSampleProps) {
                 <code className="language-ts">{sampleCode}</code>
               </pre>
             </div>
-            <h2>Mermaid diagrams</h2>
+            <h3 className="live-sample-section-title">Mermaid diagrams</h3>
             <div aria-label="Diagram flow" className="mermaid-compact">
               <div className="mermaid-compact-label">Diagram flow</div>
               <div className="mermaid-compact-steps">

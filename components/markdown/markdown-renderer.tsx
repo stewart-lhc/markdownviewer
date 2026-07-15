@@ -79,7 +79,7 @@ const remarkPlugins: ComponentProps<typeof ReactMarkdown>["remarkPlugins"] = [
 const rehypePlugins: ComponentProps<typeof ReactMarkdown>["rehypePlugins"] = [
   rehypeSlug,
   rehypeSourcePositions,
-  [rehypeAutolinkHeadings, { behavior: "append" }],
+  [rehypeAutolinkHeadings, { behavior: "wrap", properties: { className: ["heading-anchor"] } }],
   [rehypeHighlight, { detect: false, ignoreMissing: true }],
   [rehypeKatex, { strict: "ignore" }]
 ];
@@ -189,6 +189,22 @@ function getNodeText(node: ReactNode): string {
   return "";
 }
 
+function getNodeTextWithSpaces(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") {
+    return String(node);
+  }
+
+  if (Array.isArray(node)) {
+    return node.map(getNodeTextWithSpaces).filter(Boolean).join(" ");
+  }
+
+  if (isValidElement<{ children?: ReactNode }>(node)) {
+    return getNodeTextWithSpaces(node.props.children);
+  }
+
+  return "";
+}
+
 export const MarkdownRenderer = memo(function MarkdownRenderer({
   markdown,
   onLinkClick,
@@ -245,9 +261,17 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({
         return <code className={className}>{children}</code>;
       },
       a({ children, href, node: _node, ...props }) {
+        const isFootnoteBackref = "dataFootnoteBackref" in props || "data-footnote-backref" in props;
+        const linkProps = { ...props } as Record<string, unknown>;
+
+        if (isFootnoteBackref) {
+          delete linkProps["aria-label"];
+          delete linkProps.ariaLabel;
+        }
+
         return (
           <a
-            {...props}
+            {...linkProps}
             href={href}
             onClick={(event) => {
               if (href && onLinkClick?.(href)) {
@@ -255,20 +279,28 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({
               }
             }}
           >
-            {children}
+            {isFootnoteBackref ? (
+              <>
+                <span aria-hidden="true">{children}</span>
+                <span className="sr-only">Back to footnote reference</span>
+              </>
+            ) : children}
           </a>
         );
       },
       img({ alt, node: _node, src, ...props }) {
-        const dimensions = getImageDimensions(typeof src === "string" ? src : undefined);
+        const normalizedSrc = typeof src === "string" ? src : undefined;
+        const dimensions = getImageDimensions(normalizedSrc);
+        const prioritize = normalizedSrc ? sampleImageDimensions.has(normalizedSrc) : false;
 
         return (
           <img
             {...props}
             alt={alt ?? ""}
             decoding="async"
+            fetchPriority={prioritize ? "high" : undefined}
             height={dimensions?.height}
-            loading="lazy"
+            loading={prioritize ? "eager" : "lazy"}
             src={src}
             width={dimensions?.width}
           />
@@ -276,10 +308,11 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({
       },
       table({ children, node, ...props }) {
         const sourcePosition = readSourcePosition(node as HastNodeWithProperties | undefined);
+        const tableSummary = getNodeTextWithSpaces(children).replace(/\s+/g, " ").trim().slice(0, 90);
 
         return (
           <div className="markdown-table-scroll" data-sourcepos={sourcePosition} tabIndex={0}>
-            <table {...props}>{children}</table>
+            <table {...props} aria-label={tableSummary ? `Markdown table: ${tableSummary}` : "Markdown table"}>{children}</table>
           </div>
         );
       },

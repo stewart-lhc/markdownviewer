@@ -27,6 +27,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Pencil,
+  Plus,
   Share2,
   SlidersHorizontal,
   X
@@ -3295,6 +3296,9 @@ export function WorkspaceShell({
           </button>
           {!compactWorkspace ? renderRailModeCycleButton() : null}
         </div>
+        <a className="workspace-tabs-privacy-link" href={localizePath("/privacy", locale)}>
+          {locale === "zh-CN" ? "隐私" : "Privacy"}
+        </a>
       </div>
     );
   }
@@ -3397,7 +3401,7 @@ export function WorkspaceShell({
         title={getWorkspaceShortcutTitle(messages.tabs.newTab, "new-tab")}
         type="button"
       >
-        +
+        <Plus aria-hidden="true" size={17} strokeWidth={2.2} />
       </button>
     );
   }
@@ -3588,7 +3592,7 @@ export function WorkspaceShell({
                   title={messages.tabs.close(tab.title)}
                   type="button"
                 >
-                  x
+                  <X aria-hidden="true" size={14} strokeWidth={2.2} />
                 </button>
               </div>
             ))}

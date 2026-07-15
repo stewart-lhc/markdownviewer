@@ -52,7 +52,7 @@ export async function SharePageContent({ locale, params }: SharePageContentProps
   }
 
   return (
-    <main className="share-shell" lang={locale}>
+    <main className="share-shell" id="main-content" lang={locale}>
       <div className="page-shell">
         <div className="share-header">
           <BrandLink

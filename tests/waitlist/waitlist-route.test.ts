@@ -81,6 +81,23 @@ describe("waitlist route", () => {
     expect(waitlistMocks.addWaitlistSubscriber).not.toHaveBeenCalled();
   });
 
+  it("silently ignores honeypot submissions", async () => {
+    const response = await POST(
+      new Request("https://markdownviewer.run/api/waitlist", {
+        method: "POST",
+        body: JSON.stringify({
+          email: "bot@example.com",
+          interest: "share_pro",
+          website: "https://spam.example"
+        })
+      })
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true });
+    expect(waitlistMocks.addWaitlistSubscriber).not.toHaveBeenCalled();
+  });
+
   it("reports a delivery failure when the confirmation email cannot be sent", async () => {
     waitlistMocks.addWaitlistSubscriber.mockResolvedValue({
       email: "reader@example.com",

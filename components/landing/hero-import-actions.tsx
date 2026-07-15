@@ -134,6 +134,7 @@ export function HeroImportActions({
         <NextLink
           className="button-secondary hero-action-button hero-sample-link"
           href={`${workspacePath}?sample=starter&entry=${entryPoint}`}
+          rel="nofollow"
           onClick={() => {
             trackSourceSelected("sample");
             trackProductEvent("import_success", {

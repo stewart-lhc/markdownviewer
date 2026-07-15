@@ -47,7 +47,7 @@ This sentence starts on the next line.
 
 - [ ] Open TODO list
 - [x] Completed task
-- [ ] Follow-up task with a [link](https://example.com)
+- [ ] Follow-up task with a [CommonMark reference](https://commonmark.org/help/)
 
 ## Quotes and callouts
 
@@ -140,7 +140,7 @@ $$
 
 ![Workspace preview placeholder](/sample-markdown-preview.svg)
 
-[![Linked thumbnail](/sample-linked-thumbnail.svg)](https://example.com/media)
+[![Linked thumbnail](/sample-linked-thumbnail.svg)](https://commonmark.org/)
 
 ## Escapes
 

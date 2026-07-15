@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import type { Locale } from "@/lib/i18n/locales";
 
 const siteUrl = "https://markdownviewer.run";
-export const contactEmail = "listewart751@gmail.com";
 export const githubRepositoryUrl = "https://github.com/stewart-lhc/markdownviewer";
 
 export type SiteInfoPageSlug = "about" | "contact" | "privacy" | "terms";
@@ -61,9 +60,9 @@ export const siteInfoPages = [
         ]
       },
       "zh-CN": {
-        title: "关于 markdownviewer.run",
+        title: "关于 markdownviewer.run 在线 Markdown 工作区",
         description:
-          "了解 markdownviewer.run：一个由个人开发者维护的在线 Markdown 查看器，适合 README、技术笔记、AI 输出、图表、数学公式和文档转换。",
+          "了解 markdownviewer.run 的产品定位、维护方式和发展方向：这是一个由个人开发者维护的在线 Markdown 查看与编辑工作区，适合检查 README、技术笔记、AI 输出、Mermaid 图表、数学公式和文档转换结果，并说明产品的当前重点与公开源码方式。",
         eyebrow: "关于",
         h1: "关于 Markdownviewer",
         intro:
@@ -96,7 +95,7 @@ export const siteInfoPages = [
       en: {
         title: "Contact markdownviewer.run",
         description:
-          "Contact the independent developer behind markdownviewer.run for product feedback, support questions, or legal requests.",
+          "Contact the independent developer behind markdownviewer.run for product feedback, support questions, bug reports, legal requests, and responses.",
         eyebrow: "Contact",
         h1: "Contact",
         intro:
@@ -104,7 +103,7 @@ export const siteInfoPages = [
         sections: [
           {
             title: "Email",
-            body: `Use ${contactEmail} for support, product feedback, or legal requests.`
+            body: "Use the email action on this page for support, product feedback, or legal requests."
           },
           {
             title: "GitHub issues",
@@ -119,9 +118,9 @@ export const siteInfoPages = [
         ]
       },
       "zh-CN": {
-        title: "联系 markdownviewer.run",
+        title: "联系 markdownviewer.run 产品支持",
         description:
-          "联系 markdownviewer.run 的个人开发者，处理产品反馈、支持问题、bug 报告或法律请求。",
+          "联系维护 markdownviewer.run 的个人开发者，提交产品反馈、使用支持问题、可复现的 bug 报告、功能建议或法律请求，并了解报告渲染、导入、分享与文档转换问题时应附带的信息；维护者会依据所提供的浏览器、来源和最小示例进行判断与回复。",
         eyebrow: "联系",
         h1: "联系",
         intro:
@@ -129,7 +128,7 @@ export const siteInfoPages = [
         sections: [
           {
             title: "邮箱",
-            body: `支持、产品反馈或法律请求请使用 ${contactEmail}。`
+            body: "支持、产品反馈或法律请求请使用本页的发送邮件按钮。"
           },
           {
             title: "GitHub Issues",
@@ -178,13 +177,18 @@ export const siteInfoPages = [
             title: "Analytics and contact",
             body:
               "The site may use basic analytics to understand product usage. If you contact the developer by email or GitHub, the information you send is used to respond to that request."
+          },
+          {
+            title: "Sub-processors and data processing terms (DPA)",
+            body:
+              "Vercel hosts the application and Vercel Blob stores shared documents. Cloudflare provides DNS, delivery, and security services. Google Analytics may process basic usage events, Neon Postgres stores waitlist records, and Resend delivers confirmation emails. These providers receive only the data needed to perform those functions; their data processing agreements and privacy terms govern that processing."
           }
         ]
       },
       "zh-CN": {
-        title: "隐私政策",
+        title: "Markdownviewer 隐私政策与数据处理说明",
         description:
-          "阅读 markdownviewer.run 关于本地文件、粘贴 Markdown、远程 URL 导入、文档转换、analytics 和公开分享链接的隐私政策。",
+          "阅读 markdownviewer.run 的隐私政策与数据处理说明，了解本地文件、粘贴 Markdown、远程 URL 导入、临时文档转换、基础 analytics、联系信息以及公开分享链接分别如何被处理和保存，并核对托管、存储、邮件与分析服务商承担的数据处理范围。",
         eyebrow: "隐私",
         h1: "隐私政策",
         intro:
@@ -209,6 +213,11 @@ export const siteInfoPages = [
             title: "Analytics 和联系",
             body:
               "站点可能使用基础 analytics 来了解产品使用情况。如果你通过邮箱或 GitHub 联系开发者，你发送的信息会用于回复该请求。"
+          },
+          {
+            title: "子处理者与数据处理",
+            body:
+              "Vercel 托管应用，Vercel Blob 保存分享文档；Cloudflare 提供 DNS、内容分发与安全服务；Google Analytics 可能处理基础使用事件；Neon Postgres 保存 waitlist 记录；Resend 发送确认邮件。这些服务商只会接收完成对应功能所需的数据，并受各自隐私条款约束。"
           }
         ]
       }
@@ -245,14 +254,14 @@ export const siteInfoPages = [
           },
           {
             title: "Contact",
-            body: `For support, product feedback, or legal requests, email ${contactEmail}.`
+            body: "For support, product feedback, or legal requests, use the contact page and its email action."
           }
         ]
       },
       "zh-CN": {
-        title: "服务条款",
+        title: "Markdownviewer 服务条款与使用规则",
         description:
-          "阅读 markdownviewer.run 关于负责任地查看、导入、转换、分享 Markdown 以及可接受使用范围的服务条款。",
+          "阅读 markdownviewer.run 的服务条款与使用规则，了解在查看、导入、转换、编辑和分享 Markdown 或其他文档时的内容权利、公开链接责任、可接受使用范围、服务可用性与联系渠道；使用者应在创建公开链接前移除敏感信息，并只处理自己有权访问的内容。",
         eyebrow: "条款",
         h1: "服务条款",
         intro:
@@ -275,7 +284,7 @@ export const siteInfoPages = [
           },
           {
             title: "联系",
-            body: `支持、产品反馈或法律请求请发送邮件到 ${contactEmail}。`
+            body: "支持、产品反馈或法律请求请前往联系页面并使用发送邮件按钮。"
           }
         ]
       }
@@ -313,15 +322,17 @@ export function buildSiteInfoMetadata(slug: SiteInfoPageSlug, locale: Locale): M
     openGraph: {
       title: copy.title,
       description: copy.description,
+      images: [`${siteUrl}/opengraph-image`],
       url: canonical,
       locale: locale === "zh-CN" ? "zh_CN" : "en_US",
       siteName: "markdownviewer.run",
       type: "website"
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: copy.title,
-      description: copy.description
+      description: copy.description,
+      images: [`${siteUrl}/opengraph-image`]
     }
   };
 }

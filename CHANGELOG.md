@@ -2,6 +2,27 @@
 
 All notable changes to this project are documented in this file.
 
+## 26.716 - 2026-07-16
+
+### Fixed
+
+- 修复首页示例预览错误输出第二个 `<h1>`，并为本身没有一级标题的 workspace 文档提供只供辅助技术和搜索引擎使用的页面标题。
+- 为带查询参数的 workspace 工具状态增加 `noindex` 与规范 URL，并将这些工具链接标记为不参与正常抓取，消除重复标题、重复描述和无标题参数页。
+- 修复空标题锚点、隐藏区域可聚焦、按钮可访问名称、表格缺少名称、缺少跳转主内容入口等可访问性问题。
+- 修复失效的示例链接和缩略图链接，移除被 Cloudflare Email Protection 改写的明文邮箱链接。
+
+### Added
+
+- 为全站补齐 Open Graph 图片和大图 Twitter Card，并优化过长或过短的页面 title、description。
+- 新增 CSP、`X-Frame-Options`、`X-Content-Type-Options`、Referrer Policy 与 Permissions Policy 响应头。
+- 新增 `/index.md`、`/AGENTS.md`，更新 `/llms.txt`，并支持首页通过 `Accept: text/markdown` 获取机器可读版本。
+- 补充隐私页子处理者说明、waitlist 蜜罐字段和 workspace 示例图片预加载提示。
+
+### Tests
+
+- 使用 SquirrelScan 对生产基线和修复后站点执行全站抓取，并逐页核对 sitemap 中的规范 URL、H1、canonical、Open Graph 与 HTTP 状态。
+- 新增首页、workspace、Markdown 渲染、站点信息页、waitlist 与安全响应头回归测试。
+
 ## 26.714 - 2026-07-14
 
 ### Changed

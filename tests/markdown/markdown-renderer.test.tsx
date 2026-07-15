@@ -79,6 +79,7 @@ describe("MarkdownRenderer", () => {
     const table = screen.getByRole("table");
     const scroller = table.closest(".markdown-table-scroll");
 
+    expect(table).toHaveAccessibleName(/markdown table: product signal/i);
     expect(scroller).toBeInTheDocument();
     expect(scroller).toHaveAttribute("tabindex", "0");
     expect(scroller).toHaveAttribute("data-sourcepos", expect.stringContaining("1:"));
@@ -216,8 +217,15 @@ describe("MarkdownRenderer", () => {
 
     expect(image).toHaveAttribute("width", "960");
     expect(image).toHaveAttribute("height", "360");
-    expect(image).toHaveAttribute("loading", "lazy");
+    expect(image).toHaveAttribute("loading", "eager");
+    expect(image).toHaveAttribute("fetchpriority", "high");
     expect(image).toHaveAttribute("decoding", "async");
+  });
+
+  it("uses accessible text links for heading anchors", () => {
+    render(<MarkdownRenderer markdown="# Accessible heading" />);
+
+    expect(screen.getByRole("link", { name: "Accessible heading" })).toHaveAttribute("href", "#accessible-heading");
   });
 
   it("labels rendered task list checkboxes", () => {

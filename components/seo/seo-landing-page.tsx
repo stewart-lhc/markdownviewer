@@ -66,7 +66,9 @@ export function buildSeoLandingMetadata(slug: SeoLandingSlug): Metadata {
   const canonical = `${siteUrl}${page.path}`;
 
   return {
-    title: page.title,
+    title: {
+      absolute: page.title
+    },
     description: page.description,
     keywords: [...page.primaryKeywords],
     alternates: {
@@ -75,15 +77,17 @@ export function buildSeoLandingMetadata(slug: SeoLandingSlug): Metadata {
     openGraph: {
       title: page.title,
       description: page.description,
+      images: [`${siteUrl}/opengraph-image`],
       url: canonical,
       siteName: "markdownviewer.run",
       type: "website",
       locale: "en_US"
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: page.title,
-      description: page.description
+      description: page.description,
+      images: [`${siteUrl}/opengraph-image`]
     }
   };
 }
@@ -127,8 +131,13 @@ export function SeoLandingPageContent({ slug }: SeoLandingPageContentProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(buildBreadcrumbJsonLd(page)) }}
       />
-      <LandingTopbar currentPath={page.path} locale="en" messages={t.landing.nav} />
-      <div className="page-shell">
+      <LandingTopbar
+        currentPath={page.path}
+        locale="en"
+        messages={t.landing.nav}
+        showLanguageSwitcher={false}
+      />
+      <div className="page-shell" id="main-content">
         <section className="changelog-hero">
           <p className="eyebrow">{page.eyebrow}</p>
           <h1>{page.h1}</h1>
@@ -142,10 +151,10 @@ export function SeoLandingPageContent({ slug }: SeoLandingPageContentProps) {
             />
           ) : (
             <div className="hero-actions">
-              <a className="button-primary" href={getFocusedWorkspaceHref(page.slug)}>
+              <a className="button-primary" href={getFocusedWorkspaceHref(page.slug)} rel="nofollow">
                 {page.ctaLabel}
               </a>
-              <a className="button-secondary" href={`/workspace?sample=starter&entry=${page.slug}`}>
+              <a className="button-secondary" href={`/workspace?sample=starter&entry=${page.slug}`} rel="nofollow">
                 Open sample
               </a>
             </div>

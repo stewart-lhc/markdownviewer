@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import WorkspacePage from "@/app/workspace/page";
 import ChineseWorkspacePage from "@/app/zh-CN/workspace/page";
+import { buildWorkspaceMetadata } from "@/components/workspace/workspace-page-content";
 
 describe("workspace page", () => {
   it("opens into the split core canvas with minimal controls", async () => {
@@ -47,5 +48,21 @@ describe("workspace page", () => {
     expect(screen.getByRole("button", { name: /^url$/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /markdownviewer 首页/i })).toHaveAttribute("href", "/zh-CN/");
     expect(screen.getByRole("link", { name: "en" })).toHaveAttribute("href", "/workspace");
+  });
+
+  it("marks query-driven workspace states noindex with canonical metadata", () => {
+    const metadata = buildWorkspaceMetadata("en", { intent: "preview", entry: "home" });
+
+    expect(metadata.title).toEqual({ absolute: "Markdown Preview Workspace" });
+    expect(metadata.alternates?.canonical).toBe("/workspace");
+    expect(metadata.robots).toEqual({ index: false, follow: true });
+  });
+
+  it("provides an accessible H1 for an intentionally blank workspace state", async () => {
+    const page = await WorkspacePage({ searchParams: Promise.resolve({ intent: "preview" }) });
+
+    render(page);
+
+    expect(screen.getByRole("heading", { level: 1, name: /online markdown viewer workspace/i })).toBeInTheDocument();
   });
 });

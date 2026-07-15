@@ -68,7 +68,8 @@ describe("homepage", () => {
     const preview = container.querySelector(".hero-preview .markdown-body--compact");
 
     expect(preview).toBeInTheDocument();
-    expect(within(preview as HTMLElement).getByRole("heading", { level: 1, name: /markdown feature atlas/i })).toBeInTheDocument();
+    expect(within(preview as HTMLElement).getByRole("heading", { level: 2, name: /markdown feature atlas/i })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(container.querySelector(".hero-preview .code-frame")).toBeInTheDocument();
     expect(container.querySelector(".hero-preview .mermaid-compact")).toBeInTheDocument();
 
@@ -87,20 +88,14 @@ describe("homepage", () => {
     expect(friendlyLinks.closest(".site-footer__friends-card")).not.toBeNull();
     expect(screen.queryByText(/use the viewer responsibly/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/local files and pasted markdown stay/i)).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /launched on tiny startups/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /launched on.*tiny startups/i })).toHaveAttribute(
       "href",
       "https://www.tinystartups.com/startup/markdown-viewer"
     );
-    expect(within(friendlyLinks).getByRole("link", { name: /launched on tiny startups/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /launching soon on uneed/i })).toHaveAttribute(
-      "href",
-      "https://www.uneed.best/tool/markdown-viewer"
-    );
+    expect(within(friendlyLinks).getByRole("link", { name: /launched on.*tiny startups/i })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /uneed/i })).not.toBeInTheDocument();
     expect(document.querySelector(".site-footer__bottom .site-footer__launch-badges")).toBeNull();
-    expect(screen.getByAltText(/launching soon on uneed/i)).toHaveAttribute(
-      "src",
-      "https://www.uneed.best/EMBED3B.png"
-    );
+    expect(screen.queryByAltText(/uneed/i)).not.toBeInTheDocument();
     expect(screen.getByText(/© 2026 markdownviewer\.run/i)).toBeInTheDocument();
   });
 

@@ -11,7 +11,7 @@
 
 [Live Markdown Viewer](https://markdownviewer.run/) - [Open the Workspace](https://markdownviewer.run/workspace) - [Changelog](https://markdownviewer.run/changelog) - [Star the Project](https://github.com/stewart-lhc/markdownviewer)
 
-Current product update: **26.714**. Current package release: **v0.2.0**. See [CHANGELOG.md](CHANGELOG.md) and the live [Changelog](https://markdownviewer.run/changelog) for release notes and update history.
+Current product update: **26.716**. Current package release: **v0.2.0**. See [CHANGELOG.md](CHANGELOG.md) and the live [Changelog](https://markdownviewer.run/changelog) for release notes and update history.
 
 </div>
 
@@ -70,6 +70,7 @@ It is designed to be more than a plain textarea preview. Markdownviewer gives RE
 
 | Version | Date | Product update |
 | --- | --- | --- |
+| **26.716** | 2026-07-16 | Completed a production-led full-site SEO audit: restored one H1 per canonical page, consolidated parameterized workspace states, completed social metadata, fixed accessibility and link defects, added security headers, and refreshed machine-readable crawler resources. |
 | **26.714** | 2026-07-14 | Matched the README viewer page to current Search Console queries, expanded it to six focused FAQ answers with structured data, and moved Paste/File/Sample/URL actions directly into the landing experience with preserved activation attribution. |
 | **26.713** | 2026-07-13 | Reframed the landing page around preview, conversion, and sharing jobs; balanced focused Markdown routes into a responsive 4 + 3 directory; expanded query-informed FAQ content and structured data; and anchored the collapsed tabs-sidebar control at the workspace upper-left edge. |
 | **26.709** | 2026-07-09 | Upgraded the PWA package surface with earlier service worker registration, manifest screenshots, workspace shortcuts, Share Target handling, a custom protocol handler, Edge side panel metadata, note-taking metadata, and fuller install metadata for PWABuilder validation. |

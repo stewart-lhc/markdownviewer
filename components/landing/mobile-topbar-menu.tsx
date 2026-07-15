@@ -14,6 +14,7 @@ type MobileTopbarMenuProps = {
   githubRepositoryUrl: string;
   locale: Locale;
   messages: LandingMessages["nav"];
+  showLanguageSwitcher?: boolean;
 };
 
 const menuLabels = {
@@ -31,7 +32,14 @@ function isCurrentPath(currentPath: string, path: string) {
   return currentPath === path;
 }
 
-export function MobileTopbarMenu({ currentPath, githubIcon, githubRepositoryUrl, locale, messages }: MobileTopbarMenuProps) {
+export function MobileTopbarMenu({
+  currentPath,
+  githubIcon,
+  githubRepositoryUrl,
+  locale,
+  messages,
+  showLanguageSwitcher = true
+}: MobileTopbarMenuProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const labels = menuLabels[locale];
@@ -91,13 +99,20 @@ export function MobileTopbarMenu({ currentPath, githubIcon, githubRepositoryUrl,
           >
             {messages.changelog}
           </a>
+          <a
+            aria-current={isCurrentPath(currentPath, "/privacy") ? "page" : undefined}
+            className="ghost-link"
+            href={localizePath("/privacy", locale)}
+          >
+            {messages.privacy}
+          </a>
           <a aria-label={messages.github} className="ghost-link topbar-breadcrumbs__github" href={githubRepositoryUrl}>
             {githubIcon}
             <span>GitHub</span>
           </a>
         </div>
         <div className="topbar-breadcrumbs__settings-row">
-          <LanguageSwitcher currentLocale={locale} path={currentPath} />
+          {showLanguageSwitcher ? <LanguageSwitcher currentLocale={locale} path={currentPath} /> : null}
           <SiteThemeSwitcher locale={locale} />
         </div>
       </div>

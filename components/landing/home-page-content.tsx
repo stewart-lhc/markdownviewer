@@ -42,15 +42,17 @@ export function buildHomeMetadata(locale: Locale): Metadata {
     openGraph: {
       title: t.meta.homeTitleShort,
       description: t.meta.homeDescription,
+      images: [`${siteUrl}/opengraph-image`],
       url: canonical,
       locale: locale === "zh-CN" ? "zh_CN" : "en_US",
       siteName: t.common.siteName,
       type: "website"
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: t.meta.homeTitleShort,
-      description: t.meta.homeDescription
+      description: t.meta.homeDescription,
+      images: [`${siteUrl}/opengraph-image`]
     }
   };
 }
@@ -108,7 +110,7 @@ export function HomePageContent({ locale = defaultLocale }: HomePageContentProps
         dangerouslySetInnerHTML={{ __html: JSON.stringify(buildFaqJsonLd(t)) }}
       />
       <LandingTopbar currentPath="/" locale={locale} messages={t.landing.nav} />
-      <div className="page-shell">
+      <div className="page-shell" id="main-content">
         <div className="hero">
           <Hero locale={locale} messages={t.landing} />
           <LiveSample ribbon={t.landing.hero.sampleRibbon} />
@@ -128,7 +130,7 @@ export function HomePageContent({ locale = defaultLocale }: HomePageContentProps
                 </span>
                 <h3>{card.title}</h3>
                 <p>{card.description}</p>
-                <a className="button-secondary" href={localizeHref(card.href, locale)}>
+                <a className="button-secondary" href={localizeHref(card.href, locale)} rel="nofollow">
                   {card.action}
                 </a>
               </article>
@@ -192,7 +194,7 @@ export function HomePageContent({ locale = defaultLocale }: HomePageContentProps
               <div className="site-footer__column" key={column.title}>
                 <h2>{column.title}</h2>
                 {column.links.map((link) => (
-                  <a href={localizeHref(link.href, locale)} key={link.href}>
+                  <a href={localizeHref(link.href, locale)} key={link.href} rel={link.href.includes("?") ? "nofollow" : undefined}>
                     {link.label}
                   </a>
                 ))}
@@ -220,7 +222,6 @@ export function HomePageContent({ locale = defaultLocale }: HomePageContentProps
                   href="https://www.tinystartups.com/startup/markdown-viewer"
                   target="_blank"
                   rel="noopener"
-                  aria-label="Launched on Tiny Startups"
                 >
                   <svg aria-hidden="true" focusable="false" width="56" height="56" viewBox="0 0 100 100">
                     <defs>
@@ -240,21 +241,6 @@ export function HomePageContent({ locale = defaultLocale }: HomePageContentProps
                     <span className="site-footer__launch-name">Tiny Startups</span>
                     <span className="site-footer__launch-domain">tinystartups.com</span>
                   </span>
-                </a>
-                <a
-                  className="site-footer__uneed-badge"
-                  href="https://www.uneed.best/tool/markdown-viewer"
-                  target="_blank"
-                  rel="noopener"
-                >
-                  <img
-                    src="https://www.uneed.best/EMBED3B.png"
-                    alt="Launching Soon on Uneed"
-                    width="250"
-                    height="65"
-                    loading="lazy"
-                    decoding="async"
-                  />
                 </a>
               </div>
             </div>

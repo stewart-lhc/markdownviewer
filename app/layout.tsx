@@ -123,12 +123,14 @@ export const metadata: Metadata = {
     url: siteUrl,
     siteName: "markdownviewer.run",
     type: "website",
-    locale: "en_US"
+    locale: "en_US",
+    images: [`${siteUrl}/opengraph-image`]
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Markdown Viewer Online - Live Preview",
-    description: siteDescription
+    description: siteDescription,
+    images: [`${siteUrl}/opengraph-image`]
   },
   appleWebApp: {
     capable: true,
@@ -161,6 +163,9 @@ export default function RootLayout({ children }: RootLayoutProps) {
         <GoogleAnalytics measurementId={gaMeasurementId} />
       </head>
       <body>
+        <a className="skip-link" href="#main-content">
+          Skip to main content
+        </a>
         {children}
         <PwaRuntime />
       </body>

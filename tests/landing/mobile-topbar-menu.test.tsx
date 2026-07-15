@@ -8,6 +8,7 @@ const messages = {
   github: "GitHub repository",
   pricing: "Pricing",
   primary: "Primary navigation",
+  privacy: "Privacy",
   workspace: "Workspace"
 };
 
@@ -42,7 +43,7 @@ describe("MobileTopbarMenu", () => {
       link.textContent?.trim()
     );
 
-    expect(primaryLinks).toEqual(["Pricing", "Updates", "GitHub"]);
+    expect(primaryLinks).toEqual(["Pricing", "Updates", "Privacy", "GitHub"]);
     expect(panel).not.toBeNull();
     expect(within(panel as HTMLElement).getByRole("link", { name: "中" })).toBeInTheDocument();
     expect((panel as HTMLElement).querySelector(".topbar-breadcrumbs__settings-row")).not.toBeNull();

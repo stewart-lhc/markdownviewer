@@ -15,6 +15,32 @@ export type ProductUpdate = {
 
 export const productUpdates: ProductUpdate[] = [
   {
+    version: "26.716",
+    date: "2026-07-16",
+    en: {
+      title: "Full-site SEO, accessibility, and crawler hardening",
+      summary:
+        "A production-led audit corrected homepage heading structure, consolidated crawlable workspace URLs, completed social metadata, and hardened the site for search engines, assistive technology, and machine-readable discovery.",
+      highlights: [
+        "Restored one H1 per canonical page, including the homepage live sample and workspace documents without their own top-level heading.",
+        "Marked parameterized workspace states noindex with canonical URLs and removed utility-state links from the crawl graph.",
+        "Completed Open Graph images, metadata, heading anchors, table labels, skip navigation, focus behavior, privacy disclosures, and security response headers.",
+        "Published current llms.txt, AGENTS.md, and Markdown content negotiation while adding regression coverage for the corrected SEO and accessibility behavior."
+      ]
+    },
+    "zh-CN": {
+      title: "全站 SEO、可访问性与爬虫治理",
+      summary:
+        "基于生产站全量抓取修复首页标题层级，收敛可抓取的 workspace URL，补齐社交元数据，并加强搜索引擎、辅助技术与机器可读发现能力。",
+      highlights: [
+        "恢复每个规范页面只有一个 H1，并处理首页示例预览和缺少一级标题的 workspace 文档。",
+        "为带参数的 workspace 状态增加 noindex 与规范 URL，同时把工具状态链接移出正常抓取图。",
+        "补齐 Open Graph 图片、元数据、标题锚点、表格标签、跳转主内容、焦点行为、隐私披露与安全响应头。",
+        "更新 llms.txt、AGENTS.md 与 Markdown 内容协商，并为已修复的 SEO 和可访问性行为增加回归测试。"
+      ]
+    }
+  },
+  {
     version: "26.714",
     date: "2026-07-14",
     en: {

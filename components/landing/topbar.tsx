@@ -11,6 +11,7 @@ type LandingTopbarProps = {
   currentPath: string;
   locale: Locale;
   messages: LandingMessages["nav"];
+  showLanguageSwitcher?: boolean;
 };
 
 function isCurrentPath(currentPath: string, path: string) {
@@ -25,14 +26,19 @@ function GithubMark() {
   );
 }
 
-export function LandingTopbar({ currentPath, locale, messages }: LandingTopbarProps) {
+export function LandingTopbar({
+  currentPath,
+  locale,
+  messages,
+  showLanguageSwitcher = true
+}: LandingTopbarProps) {
   return (
     <header className="topbar">
       <BrandLink className="brand" label="Markdownviewer" title="Markdownviewer" />
       <nav className="topbar-actions" aria-label={messages.primary}>
         <div className="topbar-actions__desktop">
           <SiteThemeSwitcher locale={locale} />
-          <LanguageSwitcher currentLocale={locale} path={currentPath} />
+          {showLanguageSwitcher ? <LanguageSwitcher currentLocale={locale} path={currentPath} /> : null}
           <a aria-label={messages.github} className="ghost-link ghost-link--icon" href={githubRepositoryUrl}>
             <GithubMark />
           </a>
@@ -50,6 +56,13 @@ export function LandingTopbar({ currentPath, locale, messages }: LandingTopbarPr
           >
             {messages.pricing}
           </a>
+          <a
+            aria-current={isCurrentPath(currentPath, "/privacy") ? "page" : undefined}
+            className="ghost-link"
+            href={localizePath("/privacy", locale)}
+          >
+            {messages.privacy}
+          </a>
         </div>
         <a
           aria-current={isCurrentPath(currentPath, "/workspace") ? "page" : undefined}
@@ -64,6 +77,7 @@ export function LandingTopbar({ currentPath, locale, messages }: LandingTopbarPr
           githubRepositoryUrl={githubRepositoryUrl}
           locale={locale}
           messages={messages}
+          showLanguageSwitcher={showLanguageSwitcher}
         />
       </nav>
     </header>

@@ -15,6 +15,7 @@ type FormState = "idle" | "submitting" | "success" | "error";
 
 export function PricingWaitlistForm({ buttonLabel, interest, locale }: PricingWaitlistFormProps) {
   const [email, setEmail] = useState("");
+  const [website, setWebsite] = useState("");
   const [formState, setFormState] = useState<FormState>("idle");
   const [message, setMessage] = useState("");
   const [intent, setIntent] = useState("pricing_card");
@@ -43,7 +44,8 @@ export function PricingWaitlistForm({ buttonLabel, interest, locale }: PricingWa
           interest,
           intent,
           locale,
-          source
+          source,
+          website
         })
       });
       const payload = (await response.json().catch(() => null)) as {
@@ -86,6 +88,17 @@ export function PricingWaitlistForm({ buttonLabel, interest, locale }: PricingWa
 
   return (
     <form className="pricing-waitlist-form" onSubmit={handleSubmit}>
+      <label className="pricing-waitlist-form__honeypot" inert>
+        <span>Website</span>
+        <input
+          autoComplete="off"
+          name="website"
+          onChange={(event) => setWebsite(event.target.value)}
+          tabIndex={-1}
+          type="text"
+          value={website}
+        />
+      </label>
       <label>
         <span>{locale === "zh-CN" ? "邮箱" : "Email"}</span>
         <input

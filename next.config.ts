@@ -6,8 +6,61 @@ const privateLanDevOrigins = [
   ...Array.from({ length: 16 }, (_, index) => `172.${16 + index}.*.*`)
 ];
 
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://static.cloudflareinsights.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://*.google-analytics.com https://cloudflareinsights.com",
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "upgrade-insecure-requests"
+].join("; ");
+
+export const securityHeaders = [
+  { key: "Content-Security-Policy", value: contentSecurityPolicy },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(), browsing-topics=()"
+  }
+] as const;
+
 const nextConfig: NextConfig = {
   allowedDevOrigins: privateLanDevOrigins,
+  async headers() {
+    return [
+      {
+        source: "/workspace",
+        headers: [
+          {
+            key: "Link",
+            value: "</sample-markdown-preview.svg>; rel=preload; as=image; type=image/svg+xml, </sample-linked-thumbnail.svg>; rel=preload; as=image; type=image/svg+xml"
+          }
+        ]
+      },
+      {
+        source: "/zh-CN/workspace",
+        headers: [
+          {
+            key: "Link",
+            value: "</sample-markdown-preview.svg>; rel=preload; as=image; type=image/svg+xml, </sample-linked-thumbnail.svg>; rel=preload; as=image; type=image/svg+xml"
+          }
+        ]
+      },
+      {
+        source: "/:path*",
+        headers: [...securityHeaders]
+      }
+    ];
+  },
   reactStrictMode: true,
   turbopack: {
     root: process.cwd()

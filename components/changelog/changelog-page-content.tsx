@@ -10,8 +10,8 @@ export function buildChangelogMetadata(locale: Locale): Metadata {
   const title = locale === "zh-CN" ? "Markdownviewer 更新日志" : "Markdownviewer Changelog";
   const description =
     locale === "zh-CN"
-      ? "按部署顺序记录 Markdownviewer 的最新功能、版本号和产品更新。"
-      : "Latest Markdownviewer features, versioned by deploy date and listed in deployment order.";
+      ? "按部署日期与版本号记录 Markdownviewer 已上线的功能、体验改进、问题修复和测试范围，便于用户核对当前生产版本、最近变化、验证方式与后续产品方向；每个版本条目都对应实际发布批次，方便确认某项能力何时进入线上环境，也能查看对应修复和测试记录。"
+      : "Review shipped Markdownviewer features, UX improvements, fixes, and test coverage by date, and confirm what is live in the current production release.";
   const canonical = `${siteUrl}${localizePath("/changelog", locale)}`;
 
   return {
@@ -28,6 +28,7 @@ export function buildChangelogMetadata(locale: Locale): Metadata {
     openGraph: {
       title,
       description,
+      images: [`${siteUrl}/opengraph-image`],
       url: canonical,
       locale: locale === "zh-CN" ? "zh_CN" : "en_US",
       siteName: "markdownviewer.run",
@@ -45,7 +46,7 @@ export function ChangelogPageContent({ locale = defaultLocale }: ChangelogPageCo
   const isChinese = locale === "zh-CN";
 
   return (
-    <main className="landing changelog-page" lang={locale}>
+    <main className="landing changelog-page" id="main-content" lang={locale}>
       <LandingTopbar currentPath="/changelog" locale={locale} messages={t.landing.nav} />
       <div className="page-shell">
         <section className="changelog-hero">
