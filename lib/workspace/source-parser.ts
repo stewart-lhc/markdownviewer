@@ -1,3 +1,8 @@
+import {
+  getIpAddressFamily,
+  isPublicIpAddress
+} from "@/lib/workspace/public-address";
+
 export type SourceType = "github" | "gist" | "remote" | "markdown";
 
 export type NormalizedSource = {
@@ -18,46 +23,29 @@ function stripUrlNoise(value: string) {
   return value.replace(/[?#].*$/, "");
 }
 
-function isPrivateIPv4(hostname: string) {
-  const parts = hostname.split(".").map((part) => Number.parseInt(part, 10));
-
-  if (parts.length !== 4 || parts.some((part) => Number.isNaN(part) || part < 0 || part > 255)) {
-    return false;
-  }
-
-  const [first, second] = parts;
-
-  return (
-    first === 10 ||
-    first === 127 ||
-    (first === 172 && second >= 16 && second <= 31) ||
-    (first === 192 && second === 168) ||
-    (first === 169 && second === 254)
-  );
-}
-
-function isBlockedIPv6Literal(hostname: string) {
-  if (!hostname.startsWith("[") || !hostname.endsWith("]")) {
-    return false;
-  }
-
-  return true;
-}
-
 export function isAllowedRemoteUrl(value: string) {
   try {
     const url = new URL(value);
-    const hostname = url.hostname.toLowerCase();
+    const hostname = url.hostname.toLowerCase().replace(/\.$/, "");
+    const unwrappedHostname = hostname.startsWith("[") && hostname.endsWith("]")
+      ? hostname.slice(1, -1)
+      : hostname;
+    const addressFamily = getIpAddressFamily(unwrappedHostname);
 
-    if (url.protocol !== "http:" && url.protocol !== "https:") {
+    if (
+      (url.protocol !== "http:" && url.protocol !== "https:") ||
+      !hostname ||
+      url.username ||
+      url.password
+    ) {
       return false;
     }
 
     if (
       blockedHostnames.has(hostname) ||
+      hostname.endsWith(".localhost") ||
       hostname.endsWith(".local") ||
-      isBlockedIPv6Literal(hostname) ||
-      isPrivateIPv4(hostname)
+      (addressFamily !== 0 && !isPublicIpAddress(unwrappedHostname))
     ) {
       return false;
     }

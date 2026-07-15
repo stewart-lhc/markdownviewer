@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { WorkspaceShell } from "@/components/workspace/workspace-shell";
 import { localizePath, type Locale } from "@/lib/i18n/locales";
 import { getMessages } from "@/lib/i18n/messages";
 import { extractHeadings } from "@/lib/markdown/extract-headings";
 import { resolveInitialWorkspaceDocument } from "@/lib/workspace/resolve-initial-document";
+import { enforceImportRateLimit } from "@/lib/server/import-rate-limit";
+import { detectSourceType } from "@/lib/workspace/source-parser";
 
 const siteUrl = "https://markdownviewer.run";
 
@@ -110,9 +113,31 @@ function takeFirst(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
+export function isRemoteWorkspaceSource(value: string | undefined) {
+  return Boolean(
+    value && (
+      value.toLowerCase().startsWith("web+markdownviewer:") ||
+      detectSourceType(value) !== "markdown"
+    )
+  );
+}
+
 export async function WorkspacePageContent({ locale, searchParams }: WorkspacePageContentProps) {
   const resolvedParams = await searchParams;
-  const initialDocument = await resolveInitialWorkspaceDocument(resolvedParams, undefined, locale);
+  const remoteSource = takeFirst(resolvedParams.source);
+  const requestHeaders = isRemoteWorkspaceSource(remoteSource)
+    ? await headers()
+    : null;
+  const initialDocument = await resolveInitialWorkspaceDocument(
+    resolvedParams,
+    undefined,
+    locale,
+    requestHeaders
+      ? async () => {
+          await enforceImportRateLimit(requestHeaders);
+        }
+      : undefined
+  );
   const needsAccessibleHeading = !extractHeadings(initialDocument.markdown).some((heading) => heading.depth === 1);
   const hasExplicitDocument = Boolean(
     takeFirst(resolvedParams.share) ||

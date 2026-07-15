@@ -38,8 +38,18 @@ describe("source parser", () => {
     expect(isAllowedRemoteUrl("https://example.com/readme.md")).toBe(true);
     expect(isAllowedRemoteUrl("http://localhost/readme.md")).toBe(false);
     expect(isAllowedRemoteUrl("http://127.0.0.1/readme.md")).toBe(false);
+    expect(isAllowedRemoteUrl("http://2130706433/readme.md")).toBe(false);
+    expect(isAllowedRemoteUrl("http://0x7f000001/readme.md")).toBe(false);
     expect(isAllowedRemoteUrl("http://[::1]/readme.md")).toBe(false);
     expect(isAllowedRemoteUrl("http://[::ffff:127.0.0.1]/readme.md")).toBe(false);
     expect(isAllowedRemoteUrl("http://192.168.1.20/readme.md")).toBe(false);
+    expect(isAllowedRemoteUrl("http://198.51.100.20/readme.md")).toBe(false);
+    expect(isAllowedRemoteUrl("http://[4000::1]/readme.md")).toBe(false);
+    expect(isAllowedRemoteUrl("http://[fec0::1]/readme.md")).toBe(false);
+    expect(isAllowedRemoteUrl("http://[100:0:0:1::1]/readme.md")).toBe(false);
+    expect(isAllowedRemoteUrl("http://[3fff::1]/readme.md")).toBe(false);
+    expect(isAllowedRemoteUrl("http://[5f00::1]/readme.md")).toBe(false);
+    expect(isAllowedRemoteUrl("https://[2606:4700::1111]/readme.md")).toBe(true);
+    expect(isAllowedRemoteUrl("https://reader:secret@example.com/readme.md")).toBe(false);
   });
 });
