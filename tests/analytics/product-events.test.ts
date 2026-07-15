@@ -2,12 +2,20 @@ import {
   getContentSizeBucket,
   getFileSizeBucket,
   getFileType,
+  getImportFailureReason,
   getSuccessfulJobCount,
   trackProductEvent,
   trackSuccessfulJob
 } from "@/lib/analytics/product-events";
 
 describe("product analytics", () => {
+  it("maps stable import error codes without inspecting private source details", () => {
+    expect(getImportFailureReason({ code: "IMPORT_DNS_BLOCKED" })).toBe("blocked_source");
+    expect(getImportFailureReason({ code: "IMPORT_TIMEOUT" })).toBe("fetch_failed");
+    expect(getImportFailureReason({ code: "IMPORT_TOO_LARGE" })).toBe("too_large");
+    expect(getImportFailureReason({ code: "IMPORT_HTML_REJECTED" })).toBe("unreadable");
+  });
+
   it("reduces content and files to low-cardinality metadata", () => {
     expect(getContentSizeBucket(0)).toBe("empty");
     expect(getContentSizeBucket(999)).toBe("under_1k");

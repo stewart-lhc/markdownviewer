@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- 加固 `/api/import` 与 `/workspace?source=` 共用的服务端抓取边界：逐跳校验 URL、DNS 和实际 socket 地址，阻止私网、保留地址、DNS rebinding、重定向循环与私网跳转。
+- 将远程响应改为带整体 deadline 的有界 byte 流读取，拒绝超限、非 identity 压缩、HTML 和不受支持的媒体类型，同时保留 GitHub raw、Gist、plain Markdown 与多字节文本兼容。
 - 修复首页示例预览错误输出第二个 `<h1>`，并为本身没有一级标题的 workspace 文档提供只供辅助技术和搜索引擎使用的页面标题。
 - 为带查询参数的 workspace 工具状态增加 `noindex` 与规范 URL，并将这些工具链接标记为不参与正常抓取，消除重复标题、重复描述和无标题参数页。
 - 修复空标题锚点、隐藏区域可聚焦、按钮可访问名称、表格缺少名称、缺少跳转主内容入口等可访问性问题。
@@ -13,6 +15,8 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- 新增 Neon/Postgres 原子远程导入限流，API 与 SSR workspace 入口共享计数，并提供稳定错误 code、`429`、`RateLimit-*` 与 `Retry-After` 响应契约。
+- 新增中文远程导入安全 runbook，记录生产必需环境变量、fail-closed 行为、阈值、时钟假设、部署验收与故障排查。
 - 为全站补齐 Open Graph 图片和大图 Twitter Card，并优化过长或过短的页面 title、description。
 - 新增 CSP、`X-Frame-Options`、`X-Content-Type-Options`、Referrer Policy 与 Permissions Policy 响应头。
 - 新增 `/index.md`、`/AGENTS.md`，更新 `/llms.txt`，并支持首页通过 `Accept: text/markdown` 获取机器可读版本。
@@ -23,12 +27,14 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- 将 `/api/import` 收窄为 JSON URL 导入端点；浏览器粘贴 Markdown 继续在本地处理，不进入服务端请求体或远程限流。
 - 让 `entry_point` 和低基数 `source_kind` 从 Landing、pending import 和服务端初始文档解析贯穿 Workspace。
 - 保留 `first_render`、`import_success` 和 `successful_job` 历史事件，同时避免 Starter、Sample、share 与恢复标签页计入核心激活。
 - 将产品事件属性限制在低基数字段白名单内，并阻止正文、完整 URL、文件名、文档标题和 share id 进入 analytics payload。
 
 ### Tests
 
+- 新增 DNS 私网/保留地址、DNS rebinding 固定目标、逐跳重定向、整体超时、chunked 超限、媒体类型、HTML sniff、请求体上限、稳定错误与跨实例持久化限流回归。
 - 使用 SquirrelScan 对生产基线和修复后站点执行全站抓取，并逐页核对 sitemap 中的规范 URL、H1、canonical、Open Graph 与 HTTP 状态。
 - 新增首页、workspace、Markdown 渲染、站点信息页、waitlist 与安全响应头回归测试。
 

@@ -91,6 +91,36 @@ export function normalizeAnalyticsEntryPoint(value: string | undefined) {
 }
 
 export function getImportFailureReason(error: unknown): ImportFailureReason {
+  const code = error && typeof error === "object" && "code" in error
+    ? (error as { code?: unknown }).code
+    : undefined;
+  const reasonByCode: Record<string, ImportFailureReason> = {
+    IMPORT_DNS_BLOCKED: "blocked_source",
+    IMPORT_DNS_FAILED: "fetch_failed",
+    IMPORT_FETCH_FAILED: "fetch_failed",
+    IMPORT_GIST_INVALID: "unreadable",
+    IMPORT_HTML_REJECTED: "unreadable",
+    IMPORT_INVALID_JSON: "invalid_source",
+    IMPORT_RATE_LIMIT_UNAVAILABLE: "fetch_failed",
+    IMPORT_RATE_LIMITED: "fetch_failed",
+    IMPORT_REDIRECT_INVALID: "fetch_failed",
+    IMPORT_REDIRECT_LIMIT: "fetch_failed",
+    IMPORT_REDIRECT_LOOP: "fetch_failed",
+    IMPORT_REQUEST_TOO_LARGE: "too_large",
+    IMPORT_SOURCE_REQUIRED: "invalid_source",
+    IMPORT_TIMEOUT: "fetch_failed",
+    IMPORT_TOO_LARGE: "too_large",
+    IMPORT_UNSUPPORTED_ENCODING: "unreadable",
+    IMPORT_UNSUPPORTED_MEDIA_TYPE: "unreadable",
+    IMPORT_UNSUPPORTED_REQUEST_MEDIA_TYPE: "invalid_source",
+    IMPORT_UPSTREAM_RESPONSE: "fetch_failed",
+    IMPORT_URL_BLOCKED: "blocked_source"
+  };
+
+  if (typeof code === "string" && reasonByCode[code]) {
+    return reasonByCode[code];
+  }
+
   const message = error instanceof Error ? error.message.toLowerCase() : "";
 
   if (message.includes("public http")) {

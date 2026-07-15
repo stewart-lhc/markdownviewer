@@ -2,7 +2,7 @@ import { starterDocument } from "@/lib/workspace/default-document";
 import { getSharedDocument } from "@/lib/share/share-store";
 import { defaultLocale, type Locale } from "@/lib/i18n/locales";
 import { getMessages } from "@/lib/i18n/messages";
-import { loadMarkdownSource } from "@/lib/workspace/load-markdown-source";
+import { loadMarkdownSource } from "@/lib/server/load-markdown-source";
 import {
   getImportFailureReason,
   normalizeAnalyticsEntryPoint,
@@ -106,7 +106,8 @@ function getInitialSourceKind(source: string): AnalyticsSourceKind {
 export async function resolveInitialWorkspaceDocument(
   searchParams: SearchParams,
   fetcher?: typeof fetch,
-  locale: Locale = defaultLocale
+  locale: Locale = defaultLocale,
+  beforeRemoteImport?: () => Promise<void>
 ): Promise<ResolvedWorkspaceDocument> {
   const messages = getMessages(locale).workspace;
   const shareValue = takeFirst(searchParams.share);
@@ -151,6 +152,9 @@ export async function resolveInitialWorkspaceDocument(
     const sourceKind = getInitialSourceKind(sourceValue);
 
     try {
+      if (detectSourceType(sourceValue) !== "markdown") {
+        await beforeRemoteImport?.();
+      }
       const loaded = await loadMarkdownSource(sourceValue, fetcher);
 
       return {

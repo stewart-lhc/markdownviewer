@@ -215,6 +215,12 @@ The `/pricing` page collects early-access interest for future controlled sharing
 
 Production deployments should provide `DATABASE_URL` or `POSTGRES_URL` for Neon/Postgres waitlist storage on Vercel. Cloudflare D1 is retained only as a migration/self-hosting compatibility fallback through `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_D1_DATABASE_ID`, and `CLOUDFLARE_API_TOKEN`. Local development falls back to `.data/waitlist/subscribers.jsonl` when no remote storage credentials are configured.
 
+### Remote Import Security
+
+Remote URL imports through `/api/import` and server-rendered `/workspace?source=` requests share the same SSRF-safe fetch boundary and persistent rate limit. Production deployments must provide `DATABASE_URL` or `POSTGRES_URL` plus an `IMPORT_RATE_LIMIT_SECRET` of at least 32 characters. Production fails closed when the persistent limiter or trusted Vercel client identity is unavailable; browser paste and local-file workflows remain local and do not consume this limit.
+
+The importer validates DNS and the actual pinned socket address on every redirect, applies one overall deadline, reads bounded raw bytes, and accepts only supported Markdown/plain response types. See [the remote import security runbook](docs/import-security-runbook.md) for limits, error codes, environment requirements, and deployment checks.
+
 ### Project Structure
 
 ```text

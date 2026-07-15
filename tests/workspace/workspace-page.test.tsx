@@ -1,9 +1,22 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import WorkspacePage from "@/app/workspace/page";
 import ChineseWorkspacePage from "@/app/zh-CN/workspace/page";
-import { buildWorkspaceMetadata } from "@/components/workspace/workspace-page-content";
+import {
+  buildWorkspaceMetadata,
+  isRemoteWorkspaceSource
+} from "@/components/workspace/workspace-page-content";
 
 describe("workspace page", () => {
+  it("recognizes direct and protocol-handler remote sources before applying the SSR guard", () => {
+    expect(isRemoteWorkspaceSource("https://example.com/README.md")).toBe(true);
+    expect(
+      isRemoteWorkspaceSource(
+        "web+markdownviewer:https%3A%2F%2Fexample.com%2FREADME.md"
+      )
+    ).toBe(true);
+    expect(isRemoteWorkspaceSource("# Local Markdown")).toBe(false);
+  });
+
   it("opens into the split core canvas with minimal controls", async () => {
     const page = await WorkspacePage({
       searchParams: Promise.resolve({})
