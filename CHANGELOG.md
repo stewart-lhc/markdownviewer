@@ -15,6 +15,8 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- 支持直接导入 `https://github.com/owner/repo` 仓库根 URL，通过 GitHub README API 自动识别默认分支，并仅接受 Markdown family、无扩展名和明确的纯文本 README；RST、AsciiDoc 等格式返回稳定的不支持错误。
+- 为 GitHub README API 增加 16 MiB 总预算、128 条上限的短 TTL LRU 正负缓存、同仓库并发请求去重和最多 8 个不同仓库的进程内并发保护，减少匿名 API 配额与实例资源消耗。
 - 新增 Neon/Postgres 原子远程导入限流，API 与 SSR workspace 入口共享计数，并提供稳定错误 code、`429`、`RateLimit-*` 与 `Retry-After` 响应契约。
 - 新增中文远程导入安全 runbook，记录生产必需环境变量、fail-closed 行为、阈值、时钟假设、部署验收与故障排查。
 - 为全站补齐 Open Graph 图片和大图 Twitter Card，并优化过长或过短的页面 title、description。
@@ -27,6 +29,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- GitHub API 与 raw 回退请求继续复用逐跳 DNS/IP pinning、重定向、deadline、媒体类型和响应大小边界；共享底层请求拥有独立 10 秒 deadline，raw bytes 使用严格 UTF-8 解码。客户端保留稳定错误 code，workspace URL 与剪贴板 URL 失败均发送不含源 URL 的低基数 `import_failed`。
 - 将 `/api/import` 收窄为 JSON URL 导入端点；浏览器粘贴 Markdown 继续在本地处理，不进入服务端请求体或远程限流。
 - 让 `entry_point` 和低基数 `source_kind` 从 Landing、pending import 和服务端初始文档解析贯穿 Workspace。
 - 保留 `first_render`、`import_success` 和 `successful_job` 历史事件，同时避免 Starter、Sample、share 与恢复标签页计入核心激活。
@@ -34,6 +37,7 @@ All notable changes to this project are documented in this file.
 
 ### Tests
 
+- 新增 GitHub 仓库根 URL、非 `main` 默认分支、Markdown/纯文本与 RST 格式边界、404/private/empty/no-README/rate-limit、metadata schema、严格 base64/raw UTF-8、缓存 TTL/总字节/LRU、并发去重/上限和 analytics 隐私回归。
 - 新增 DNS 私网/保留地址、DNS rebinding 固定目标、逐跳重定向、整体超时、chunked 超限、媒体类型、HTML sniff、请求体上限、稳定错误与跨实例持久化限流回归。
 - 使用 SquirrelScan 对生产基线和修复后站点执行全站抓取，并逐页核对 sitemap 中的规范 URL、H1、canonical、Open Graph 与 HTTP 状态。
 - 新增首页、workspace、Markdown 渲染、站点信息页、waitlist 与安全响应头回归测试。

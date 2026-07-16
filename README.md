@@ -46,7 +46,7 @@ It is designed to be more than a plain textarea preview. Markdownviewer gives RE
 - **Mermaid diagram rendering** - preview flowcharts and architecture diagrams inside Markdown.
 - **KaTeX math rendering** - read inline and display formulas in technical notes.
 - **Syntax-highlighted code blocks** - keep code-heavy documents readable.
-- **Multiple import paths** - local files, local folders, pasted Markdown, GitHub URLs, Gists, raw Markdown URLs, and sample documents.
+- **Multiple import paths** - local files, local folders, pasted Markdown, GitHub repository roots, GitHub blob/raw URLs, Gists, raw Markdown URLs, and sample documents. A repository root such as `https://github.com/owner/repo` resolves a Markdown, extensionless, or plain-text README on the default branch automatically; formats such as reStructuredText and AsciiDoc are rejected instead of being misrendered as Markdown.
 - **Document-to-Markdown conversion** - convert DOCX, PPTX, XLSX, XLS, CSV, HTML, JSON, XML, and text-heavy PDF files, then open the converted Markdown in a new workspace tab.
 - **Local Folder Workspace** - open a local docs folder in supported desktop browsers, browse Markdown files, follow relative links, and save changes back to disk.
 - **Persistent workspace tabs** - keep multiple Markdown documents open with independent source labels and restored tab state.
@@ -219,7 +219,7 @@ Production deployments should provide `DATABASE_URL` or `POSTGRES_URL` for Neon/
 
 Remote URL imports through `/api/import` and server-rendered `/workspace?source=` requests share the same SSRF-safe fetch boundary and persistent rate limit. Production deployments must provide `DATABASE_URL` or `POSTGRES_URL` plus an `IMPORT_RATE_LIMIT_SECRET` of at least 32 characters. Production fails closed when the persistent limiter or trusted Vercel client identity is unavailable; browser paste and local-file workflows remain local and do not consume this limit.
 
-The importer validates DNS and the actual pinned socket address on every redirect, applies one overall deadline, reads bounded raw bytes, and accepts only supported Markdown/plain response types. See [the remote import security runbook](docs/import-security-runbook.md) for limits, error codes, environment requirements, and deployment checks.
+The importer validates DNS and the actual pinned socket address on every redirect, applies one overall deadline, reads bounded raw bytes, and accepts only supported Markdown/plain response types. GitHub repository imports use the same boundary for both API metadata and validated `raw.githubusercontent.com` downloads, with a bounded short-lived cache to conserve anonymous API quota. See [the remote import security runbook](docs/import-security-runbook.md) for limits, error codes, environment requirements, and deployment checks.
 
 ### Project Structure
 
@@ -277,7 +277,7 @@ MIT License. See [LICENSE](LICENSE).
 - **Mermaid 图表渲染** - 直接在 Markdown 中预览流程图和架构图。
 - **KaTeX 数学公式渲染** - 支持技术笔记中的行内公式和块级公式。
 - **语法高亮代码块** - 让代码密集文档保持可读。
-- **多种导入方式** - 支持本地文件、本地文件夹、粘贴 Markdown、GitHub URL、Gist、raw Markdown URL 和示例文档。
+- **多种导入方式** - 支持本地文件、本地文件夹、粘贴 Markdown、GitHub 仓库根 URL、GitHub blob/raw URL、Gist、raw Markdown URL 和示例文档。粘贴 `https://github.com/owner/repo` 会按默认分支自动读取 Markdown、无扩展名或纯文本 README；reStructuredText、AsciiDoc 等格式会明确拒绝，不会伪装成 Markdown 渲染。
 - **文档转 Markdown** - 支持 DOCX、PPTX、XLSX、XLS、CSV、HTML、JSON、XML 和文本型 PDF，并把转换结果打开为新的 workspace tab。
 - **本地文件夹工作区** - 在支持的桌面浏览器里打开本地 docs 文件夹，浏览 Markdown 文件、跳转相对 links，并保存回磁盘。
 - **持久 workspace tabs** - 多个 Markdown 文档可以独立保存来源标签和恢复状态。

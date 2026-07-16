@@ -887,6 +887,38 @@ describe("WorkspaceShell interactions", () => {
     expect(await findPreviewHeading("BuilderPulse 2026-06-09", { level: 1 })).toBeInTheDocument();
   });
 
+  it("records a pasted URL import failure without exposing the source URL", async () => {
+    const user = userEvent.setup();
+    const pastedUrl = "https://github.com/private-owner/secret-repo";
+    const dataLayer: unknown[] = [];
+    const loadSource = vi.fn().mockRejectedValue(
+      Object.assign(new Error("The GitHub repository was not found or is private."), {
+        code: "IMPORT_GITHUB_REPO_UNAVAILABLE"
+      })
+    );
+
+    Object.defineProperty(window.navigator, "clipboard", {
+      configurable: true,
+      value: { readText: vi.fn().mockResolvedValue(pastedUrl) }
+    });
+    Object.defineProperty(window, "dataLayer", {
+      configurable: true,
+      value: dataLayer,
+      writable: true
+    });
+
+    render(<WorkspaceShell loadSource={loadSource} markdown="" sourceInput="" />);
+    await user.click(screen.getByRole("button", { name: /new tab/i }));
+    await user.click(within(screen.getByRole("dialog", { name: /new tab/i })).getByRole("button", { name: /paste/i }));
+
+    await waitFor(() => {
+      expect(readTrackedEvents(dataLayer, "import_failed")).toEqual([
+        expect.objectContaining({ reason: "invalid_source", source_kind: "github" })
+      ]);
+    });
+    expect(JSON.stringify(dataLayer)).not.toContain(pastedUrl);
+  });
+
   it("shows a localized folder fallback when the browser does not support directory access", async () => {
     const user = userEvent.setup();
 
@@ -2103,6 +2135,68 @@ describe("WorkspaceShell interactions", () => {
     expect(await screen.findByRole("button", { name: /copied/i })).toBeInTheDocument();
     fireEvent.click(document.querySelector(".workspace-share-backdrop") as Element);
     expect(screen.queryByRole("dialog", { name: /share link/i })).not.toBeInTheDocument();
+  });
+
+  it("records an in-workspace URL import failure without exposing the source URL", async () => {
+    const user = userEvent.setup();
+    const sourceUrl = "https://github.com/acme/no-readme";
+    const dataLayer: unknown[] = [];
+    const loadSource = vi.fn().mockRejectedValue(
+      Object.assign(new Error("The GitHub repository does not have a recognized README file."), {
+        code: "IMPORT_GITHUB_README_MISSING"
+      })
+    );
+
+    Object.defineProperty(window, "dataLayer", {
+      configurable: true,
+      value: dataLayer,
+      writable: true
+    });
+    render(<WorkspaceShell loadSource={loadSource} markdown="" sourceInput="" />);
+
+    await user.click(screen.getByRole("button", { name: /^url$/i }));
+    fireEvent.change(screen.getByLabelText(/markdown source url/i), {
+      target: { value: sourceUrl }
+    });
+    await user.click(screen.getByRole("button", { name: /^open$/i }));
+
+    await waitFor(() => {
+      expect(readTrackedEvents(dataLayer, "import_failed")).toEqual([
+        expect.objectContaining({ reason: "unreadable", source_kind: "github" })
+      ]);
+    });
+    expect(JSON.stringify(dataLayer)).not.toContain(sourceUrl);
+  });
+
+  it("maps a busy GitHub import to fetch_failed without exposing the repository URL", async () => {
+    const user = userEvent.setup();
+    const sourceUrl = "https://github.com/acme/busy-repository";
+    const dataLayer: unknown[] = [];
+    const loadSource = vi.fn().mockRejectedValue(
+      Object.assign(new Error("GitHub README imports are temporarily busy."), {
+        code: "IMPORT_GITHUB_BUSY"
+      })
+    );
+
+    Object.defineProperty(window, "dataLayer", {
+      configurable: true,
+      value: dataLayer,
+      writable: true
+    });
+    render(<WorkspaceShell loadSource={loadSource} markdown="" sourceInput="" />);
+
+    await user.click(screen.getByRole("button", { name: /^url$/i }));
+    fireEvent.change(screen.getByLabelText(/markdown source url/i), {
+      target: { value: sourceUrl }
+    });
+    await user.click(screen.getByRole("button", { name: /^open$/i }));
+
+    await waitFor(() => {
+      expect(readTrackedEvents(dataLayer, "import_failed")).toEqual([
+        expect.objectContaining({ reason: "fetch_failed", source_kind: "github" })
+      ]);
+    });
+    expect(JSON.stringify(dataLayer)).not.toContain(sourceUrl);
   });
 
   it("records Share Pro intent from the generated share dialog", async () => {

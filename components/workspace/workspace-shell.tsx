@@ -78,6 +78,7 @@ import {
   getContentSizeBucket,
   getFileSizeBucket,
   getFileType,
+  getImportFailureReason,
   normalizeAnalyticsSourceKind,
   trackProductEvent,
   trackSuccessfulJob,
@@ -2514,6 +2515,12 @@ export function WorkspaceShell({
           activateWorkspaceTab(nextTab, "url", messages.status.loadedSource(result.label));
           return;
         } catch (error) {
+          trackProductEvent("import_failed", {
+            locale,
+            reason: getImportFailureReason(error),
+            source_kind: getRemoteAnalyticsSourceKind(pastedSource),
+            surface: "workspace"
+          });
           setStatusMessage(error instanceof Error ? error.message : messages.status.loadFailed);
           return;
         }
@@ -2766,6 +2773,12 @@ export function WorkspaceShell({
       });
       setStatusMessage(messages.status.loadedSource(result.label));
     } catch (error) {
+      trackProductEvent("import_failed", {
+        locale,
+        reason: getImportFailureReason(error),
+        source_kind: sourceKind,
+        surface: "workspace"
+      });
       setStatusMessage(error instanceof Error ? error.message : messages.status.loadFailed);
     }
   }

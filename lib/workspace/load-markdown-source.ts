@@ -12,18 +12,37 @@ type Fetcher = typeof fetch;
 
 const importApiPath = "/api/import";
 
+export class ImportClientError extends Error {
+  readonly code?: string;
+  readonly status: number;
+
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.name = "ImportClientError";
+    this.code = code;
+    this.status = status;
+  }
+}
+
 async function readImportError(response: Response) {
   try {
-    const payload = (await response.json()) as { error?: string };
+    const payload = (await response.json()) as { code?: unknown; error?: unknown };
 
-    if (payload.error) {
-      return payload.error;
+    if (typeof payload.error === "string" && payload.error) {
+      return new ImportClientError(
+        payload.error,
+        response.status,
+        typeof payload.code === "string" ? payload.code : undefined
+      );
     }
   } catch {
     // Fall through to the generic error below.
   }
 
-  return "Failed to import the requested Markdown source.";
+  return new ImportClientError(
+    "Failed to import the requested Markdown source.",
+    response.status
+  );
 }
 
 export async function loadMarkdownSourceViaApi(
@@ -46,7 +65,7 @@ export async function loadMarkdownSourceViaApi(
   });
 
   if (!response.ok) {
-    throw new Error(await readImportError(response));
+    throw await readImportError(response);
   }
 
   return (await response.json()) as LoadedMarkdownSource;

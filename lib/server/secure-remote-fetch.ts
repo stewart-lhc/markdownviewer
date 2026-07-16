@@ -35,6 +35,7 @@ export type PinnedRequester = (
 ) => Promise<RemoteHttpResponse>;
 
 export type SecureRemoteFetchOptions = {
+  acceptedStatuses?: readonly number[];
   maxRedirects?: number;
   requester?: PinnedRequester;
   resolver?: AddressResolver;
@@ -293,6 +294,7 @@ export async function fetchPublicResponse(
   const resolver = options.resolver ?? defaultAddressResolver;
   const requester = options.requester ?? requestPinnedAddress;
   const maxRedirects = options.maxRedirects ?? defaultImportRedirectLimit;
+  const acceptedStatuses = new Set(options.acceptedStatuses ?? []);
   const seen = new Set<string>();
   let current = assertPublicRemoteUrl(input);
   let redirects = 0;
@@ -368,7 +370,10 @@ export async function fetchPublicResponse(
       continue;
     }
 
-    if (response.status < 200 || response.status >= 300) {
+    if (
+      (response.status < 200 || response.status >= 300) &&
+      !acceptedStatuses.has(response.status)
+    ) {
       response.abort();
       throw importError(
         "IMPORT_UPSTREAM_RESPONSE",

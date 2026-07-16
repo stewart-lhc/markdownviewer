@@ -14,6 +14,11 @@ describe("product analytics", () => {
     expect(getImportFailureReason({ code: "IMPORT_TIMEOUT" })).toBe("fetch_failed");
     expect(getImportFailureReason({ code: "IMPORT_TOO_LARGE" })).toBe("too_large");
     expect(getImportFailureReason({ code: "IMPORT_HTML_REJECTED" })).toBe("unreadable");
+    expect(getImportFailureReason({ code: "IMPORT_GITHUB_RATE_LIMITED" })).toBe("fetch_failed");
+    expect(getImportFailureReason({ code: "IMPORT_GITHUB_BUSY" })).toBe("fetch_failed");
+    expect(getImportFailureReason({ code: "IMPORT_GITHUB_README_MISSING" })).toBe("unreadable");
+    expect(getImportFailureReason({ code: "IMPORT_GITHUB_README_UNSUPPORTED" })).toBe("unreadable");
+    expect(getImportFailureReason({ code: "IMPORT_GITHUB_REPO_UNAVAILABLE" })).toBe("invalid_source");
   });
 
   it("reduces content and files to low-cardinality metadata", () => {
