@@ -105,6 +105,30 @@ describe("secure remote fetch", () => {
     expect(callback).toHaveBeenCalledWith(null, publicAddress.address, 4);
   });
 
+  it("rejects non-success statuses by default but can return explicitly accepted statuses", async () => {
+    const rejected = response(404, { "content-type": "application/json" });
+    const accepted = response(404, { "content-type": "application/json" });
+    const requester = vi.fn().mockResolvedValueOnce(rejected).mockResolvedValueOnce(accepted);
+    const baseOptions = {
+      requester,
+      resolver: vi.fn().mockResolvedValue([publicAddress]),
+      signal: new AbortController().signal
+    };
+
+    await expect(
+      fetchPublicResponse("https://api.github.com/repos/acme/missing/readme", baseOptions)
+    ).rejects.toMatchObject({ code: "IMPORT_UPSTREAM_RESPONSE" });
+    expect(rejected.abort).toHaveBeenCalledTimes(1);
+
+    const result = await fetchPublicResponse(
+      "https://api.github.com/repos/acme/missing/readme",
+      { ...baseOptions, acceptedStatuses: [404] }
+    );
+
+    expect(result.response).toBe(accepted);
+    expect(accepted.abort).not.toHaveBeenCalled();
+  });
+
   it("blocks a redirect to a private address before the second request", async () => {
     const firstResponse = response(302, { location: "http://127.0.0.1/admin" });
     const requester = vi.fn().mockResolvedValue(firstResponse);

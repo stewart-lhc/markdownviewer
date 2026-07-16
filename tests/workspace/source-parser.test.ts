@@ -12,10 +12,43 @@ describe("source parser", () => {
     expect(detectSourceType("https://github.com/acme/repo/raw/main/docs/guide.mdx")).toBe(
       "github"
     );
+    expect(detectSourceType("https://github.com/acme/repo")).toBe("github");
+    expect(detectSourceType("https://github.com/acme/repo/?tab=readme#readme")).toBe(
+      "github"
+    );
     expect(detectSourceType("https://gist.github.com/alex/123456")).toBe("gist");
     expect(detectSourceType("https://example.com/docs/guide.md")).toBe("remote");
     expect(detectSourceType("https://example.com/docs/download?id=readme")).toBe("remote");
     expect(detectSourceType("# Title\n\nHello")).toBe("markdown");
+  });
+
+  it("only classifies strict GitHub repository roots as repository imports", () => {
+    expect(normalizeSourceInput("https://github.com/acme/repo/?tab=readme#readme")).toMatchObject({
+      type: "github",
+      githubRepository: { owner: "acme", repo: "repo" }
+    });
+
+    for (const url of [
+      "https://github.com/acme/repo/issues",
+      "https://github.com/acme/repo/tree/main",
+      "https://github.com/acme/repo/settings",
+      "https://github.com/features/copilot",
+      "https://github.com/settings/profile",
+      "https://github.com/stars/octocat",
+      "https://github.com/security/advisories",
+      "https://github.com/site/policy",
+      "https://github.com/customer-stories/example",
+      "https://github.com/acme//repo",
+      "http://github.com/acme/repo",
+      "https://github.example.com/acme/repo"
+    ]) {
+      expect(normalizeSourceInput(url).githubRepository, url).toBeUndefined();
+    }
+
+    expect(normalizeSourceInput("https://github.com/acme/repo.git")).toMatchObject({
+      type: "github",
+      githubRepository: { owner: "acme", repo: "repo" }
+    });
   });
 
   it("normalizes GitHub blob and raw URLs", () => {
