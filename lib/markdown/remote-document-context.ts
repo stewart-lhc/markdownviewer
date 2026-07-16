@@ -5,8 +5,8 @@ export type RemoteDocumentContext =
   | { kind: "remote"; documentUrl: string };
 
 const maxContextFieldLength = 4_096;
-const githubOwnerPattern = /^[a-z0-9](?:[a-z0-9-]{0,38})$/i;
-const githubRepositoryPattern = /^[a-z0-9._-]{1,100}$/i;
+const githubOwnerPattern = /^(?!.*--)[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/i;
+const githubRepositoryPattern = /^(?!\.{1,2}$)[a-z0-9._-]{1,100}$/i;
 
 type GitHubLocation = Extract<RemoteDocumentContext, { kind: "github" }>;
 
