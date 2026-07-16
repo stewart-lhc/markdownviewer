@@ -1,9 +1,11 @@
 import type { ImportErrorCode } from "@/lib/server/import-errors";
+import type { RemoteDocumentContext } from "@/lib/markdown/remote-document-context";
 
 type CachedSuccess = {
   kind: "success";
   markdown: string;
   resolvedUrl?: string;
+  sourceContext?: RemoteDocumentContext;
 };
 
 type CachedFailure = {
@@ -60,7 +62,14 @@ export class GitHubReadmeCache {
 
     this.entries.delete(key);
     this.entries.set(key, entry);
-    return { ...entry.value };
+    return entry.value.kind === "success"
+      ? {
+          ...entry.value,
+          ...(entry.value.sourceContext
+            ? { sourceContext: { ...entry.value.sourceContext } }
+            : {})
+        }
+      : { ...entry.value };
   }
 
   setFailure(key: string, value: Omit<CachedFailure, "kind">) {
@@ -76,10 +85,20 @@ export class GitHubReadmeCache {
     );
   }
 
-  setSuccess(key: string, markdown: string, resolvedUrl?: string) {
+  setSuccess(
+    key: string,
+    markdown: string,
+    resolvedUrl?: string,
+    sourceContext?: RemoteDocumentContext
+  ) {
     this.set(
       key,
-      { kind: "success", markdown, ...(resolvedUrl ? { resolvedUrl } : {}) },
+      {
+        kind: "success",
+        markdown,
+        ...(resolvedUrl ? { resolvedUrl } : {}),
+        ...(sourceContext ? { sourceContext: { ...sourceContext } } : {})
+      },
       this.positiveTtlMs
     );
   }
@@ -99,7 +118,12 @@ export class GitHubReadmeCache {
 
   private set(key: string, value: GitHubReadmeCacheValue, ttlMs: number) {
     const byteSize = value.kind === "success"
-      ? Buffer.byteLength(value.markdown, "utf8") + Buffer.byteLength(value.resolvedUrl ?? "", "utf8")
+      ? Buffer.byteLength(value.markdown, "utf8") +
+        Buffer.byteLength(value.resolvedUrl ?? "", "utf8") +
+        Buffer.byteLength(
+          value.sourceContext ? JSON.stringify(value.sourceContext) : "",
+          "utf8"
+        )
       : Buffer.byteLength(value.message, "utf8") + Buffer.byteLength(value.code, "utf8");
 
     this.delete(key);

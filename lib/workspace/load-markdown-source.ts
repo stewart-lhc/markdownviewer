@@ -1,9 +1,14 @@
 import { detectSourceType } from "@/lib/workspace/source-parser";
+import {
+  normalizeRemoteDocumentContext,
+  type RemoteDocumentContext
+} from "@/lib/markdown/remote-document-context";
 
 export type LoadedMarkdownSource = {
   markdown: string;
   label: string;
   resolvedUrl?: string;
+  sourceContext?: RemoteDocumentContext;
 };
 
 export const maxImportedMarkdownCharacters = 2_000_000;
@@ -68,5 +73,34 @@ export async function loadMarkdownSourceViaApi(
     throw await readImportError(response);
   }
 
-  return (await response.json()) as LoadedMarkdownSource;
+  const payload = await response.json() as unknown;
+
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    throw new ImportClientError(
+      "Failed to import the requested Markdown source.",
+      response.status
+    );
+  }
+
+  const value = payload as Record<string, unknown>;
+
+  if (
+    typeof value.markdown !== "string" ||
+    typeof value.label !== "string" ||
+    (value.resolvedUrl !== undefined && typeof value.resolvedUrl !== "string")
+  ) {
+    throw new ImportClientError(
+      "Failed to import the requested Markdown source.",
+      response.status
+    );
+  }
+
+  const sourceContext = normalizeRemoteDocumentContext(value.sourceContext);
+
+  return {
+    markdown: value.markdown,
+    label: value.label,
+    ...(value.resolvedUrl ? { resolvedUrl: value.resolvedUrl } : {}),
+    ...(sourceContext ? { sourceContext } : {})
+  };
 }

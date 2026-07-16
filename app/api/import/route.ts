@@ -185,7 +185,12 @@ export function createImportPostHandler(dependencies: ImportRouteDependencies = 
       const source = await readImportBody(request);
       const loaded = await loadSource(source);
 
-      return NextResponse.json(loaded, {
+      return NextResponse.json({
+        markdown: loaded.markdown,
+        label: loaded.label,
+        ...(loaded.resolvedUrl ? { resolvedUrl: loaded.resolvedUrl } : {}),
+        ...(loaded.sourceContext ? { sourceContext: loaded.sourceContext } : {})
+      }, {
         headers: importRateLimitHeaders(rateLimit)
       });
     } catch (error) {
