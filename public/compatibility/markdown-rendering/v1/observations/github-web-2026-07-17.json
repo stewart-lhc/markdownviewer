@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "observationId": "github-web-2026-07-17-fixture-v1",
+  "observedAt": "2026-07-17T19:27:02+08:00",
+  "observer": "Markdownviewer project, manual observation",
+  "source": {
+    "fixtureVersion": "1.0.0",
+    "sha256": "292f9798ac03a5b6023a21ff63e15f3d912bebe4b768d7e53e59905a97068dc3",
+    "repository": "stewart-lhc/markdownviewer",
+    "commit": "6fdc1d1f6d6d6019e33bacf553597c09d75ae6f8",
+    "path": "public/fixtures/markdown-rendering/v1/fixture.md",
+    "permalink": "https://github.com/stewart-lhc/markdownviewer/blob/6fdc1d1f6d6d6019e33bacf553597c09d75ae6f8/public/fixtures/markdown-rendering/v1/fixture.md"
+  },
+  "environment": {
+    "product": "GitHub Web",
+    "surface": "repository Markdown file preview",
+    "rendererVersion": null,
+    "rendererVersionAvailability": "not publicly exposed",
+    "liveUnversionedRenderer": true
+  },
+  "method": {
+    "kind": "manual visual observation",
+    "browser": "Google Chrome 150.0.7871.116",
+    "authState": "not recorded"
+  },
+  "limitations": [
+    "The fixture source is immutable, but GitHub's hosted renderer is live and may change.",
+    "This record preserves case-level human observations, not GitHub's renderer output or implementation.",
+    "Results apply only to this fixture, surface, and observation time; they are not platform-wide support claims."
+  ],
+  "cases": [
+    {
+      "caseId": "commonmark-structure",
+      "status": "observed",
+      "finding": "The heading, emphasis, quote, nested lists, escape, and thematic break were visible with structural formatting."
+    },
+    {
+      "caseId": "gfm-table-task-strike",
+      "status": "observed",
+      "finding": "The table, disabled task items, and strikethrough output were visible."
+    },
+    {
+      "caseId": "autolinks-and-references",
+      "status": "observed",
+      "finding": "Explicit, automatic, fragment, and reference links were visible with the intended destinations."
+    },
+    {
+      "caseId": "footnotes",
+      "status": "observed",
+      "finding": "A numbered footnote reference, definition, and back-reference were visible."
+    },
+    {
+      "caseId": "syntax-highlight",
+      "status": "observed",
+      "finding": "The TypeScript fence was presented as a language-aware code block with highlighted tokens."
+    },
+    {
+      "caseId": "mermaid-flowchart",
+      "status": "observed",
+      "finding": "Diagram output was visible for this single Mermaid fixture fence during the manual browser observation."
+    },
+    {
+      "caseId": "katex-math",
+      "status": "observed",
+      "finding": "Inline and display math appeared as mathematical output for this fixture."
+    },
+    {
+      "caseId": "relative-resources",
+      "status": "observed",
+      "finding": "The relative image and note resolved beside the commit-pinned fixture path."
+    },
+    {
+      "caseId": "unsafe-url-sanitization",
+      "status": "observed",
+      "finding": "The javascript destination appeared as text without a navigable link target."
+    },
+    {
+      "caseId": "long-document-checkpoints",
+      "status": "observed",
+      "finding": "Checkpoint headings 01 through 12 and the final checkpoint content were visible."
+    },
+    {
+      "caseId": "raw-html-not-interpreted",
+      "status": "observed",
+      "finding": "This single details probe appeared as a disclosure element; interactivity was not separately recorded."
+    },
+    {
+      "caseId": "soft-breaks-become-br",
+      "status": "observed",
+      "finding": "The two source lines appeared as normal paragraph whitespace without an explicit visible line break."
+    }
+  ]
+}
