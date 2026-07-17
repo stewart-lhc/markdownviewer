@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://github.com/stewart-lhc/markdownviewer#readme
+    about: Review setup, workflows, limitations, and data-handling guidance.
+  - name: Questions and support
+    url: https://markdownviewer.run/contact
+    about: Ask a usage question without sharing private documents, complete private URLs, credentials, or production data.

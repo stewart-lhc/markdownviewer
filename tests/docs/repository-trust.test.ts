@@ -9,6 +9,22 @@ import { describe, expect, it } from "vitest";
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const readme = readFileSync(resolve(repoRoot, "README.md"), "utf8");
 
+function readRequiredRepositoryFile(path: string) {
+  const absolutePath = resolve(repoRoot, path);
+
+  expect(existsSync(absolutePath), `${path} should exist`).toBe(true);
+
+  return existsSync(absolutePath) ? readFileSync(absolutePath, "utf8") : "";
+}
+
+function expectIssueFormStructure(issueForm: string) {
+  expect(issueForm).toMatch(/^name:\s*\S.+$/mu);
+  expect(issueForm).toMatch(/^description:\s*\S.+$/mu);
+  expect(issueForm).toMatch(/^title:\s*.+$/mu);
+  expect(issueForm).toMatch(/^labels:\s*.+$/mu);
+  expect(issueForm).toMatch(/^body:\s*$/mu);
+}
+
 const forbiddenPhrases = [
   "Backlink-Friendly Description",
   "Suggested anchor text",
@@ -146,5 +162,65 @@ describe("repository trust surface", () => {
     }
 
     expect(invalidTargets).toEqual([]);
+  });
+
+  it("documents a reproducible contribution, verification, and review workflow", () => {
+    const contributing = readRequiredRepositoryFile("CONTRIBUTING.md");
+
+    expect(contributing).toMatch(/open an issue|start with an issue|issue first/iu);
+    expect(contributing).toContain("Node.js");
+    expect(contributing).toContain("npm install");
+    expect(contributing).toContain("npm run dev");
+    expect(contributing).toContain("npm test");
+    expect(contributing).toContain("npm run build -- --webpack");
+    expect(contributing).toMatch(/privacy/iu);
+    expect(contributing).toMatch(/security/iu);
+    expect(contributing).toContain("README.md");
+    expect(contributing).toContain("CHANGELOG.md");
+    expect(contributing).toMatch(/release impact/iu);
+    expect(contributing).toMatch(/do not commit[^\n]*(?:secret|token)/iu);
+    expect(contributing).toMatch(/do not (?:commit|include)[^\n]*(?:user content|private URL|production data)/iu);
+  });
+
+  it("collects actionable bug reports without requesting private material", () => {
+    const bugReport = readRequiredRepositoryFile(".github/ISSUE_TEMPLATE/bug_report.yml");
+
+    expectIssueFormStructure(bugReport);
+    for (const field of ["reproduction", "browser", "source", "privacy"]) {
+      expect(bugReport).toMatch(new RegExp(`^\\s+-?\\s*id:\\s*${field}$`, "mu"));
+    }
+
+    expect(bugReport).toMatch(/do not (?:paste|include|upload|attach|share)[^\n]*(?:private content|private Markdown)/iu);
+    expect(bugReport).toMatch(/do not (?:paste|include|upload|attach|share)[^\n]*full private URL/iu);
+    expect(bugReport).toMatch(/do not (?:paste|include|upload|attach|share)[^\n]*(?:secret|token)/iu);
+  });
+
+  it("frames feature requests around the user problem and bounded outcome", () => {
+    const featureRequest = readRequiredRepositoryFile(".github/ISSUE_TEMPLATE/feature_request.yml");
+
+    expectIssueFormStructure(featureRequest);
+    for (const field of ["problem", "workflow", "outcome", "alternatives", "scope"]) {
+      expect(featureRequest).toMatch(new RegExp(`^\\s+-?\\s*id:\\s*${field}$`, "mu"));
+    }
+  });
+
+  it("offers only real documentation and question routes while the security channel is gated", () => {
+    const config = readRequiredRepositoryFile(".github/ISSUE_TEMPLATE/config.yml");
+
+    expect(config).toMatch(/^blank_issues_enabled:\s*false$/mu);
+    expect(config).toMatch(/^contact_links:\s*$/mu);
+    expect(config).toMatch(/documentation/iu);
+    expect(config).toMatch(/question/iu);
+    expect(config).not.toMatch(/security/iu);
+  });
+
+  it("keeps the pull request checklist focused on delivery evidence and trust impact", () => {
+    const pullRequestTemplate = readRequiredRepositoryFile(".github/PULL_REQUEST_TEMPLATE.md");
+
+    for (const heading of ["Scope", "Tests", "Screenshots", "Docs and release impact", "Security and privacy"]) {
+      expect(pullRequestTemplate).toMatch(new RegExp(`^## ${heading}$`, "mu"));
+    }
+
+    expect(pullRequestTemplate).toMatch(/- \[ \]/u);
   });
 });
