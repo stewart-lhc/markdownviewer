@@ -552,6 +552,16 @@ function parseCliArguments(argv) {
   };
 }
 
+function inferCliAction(argv) {
+  const storageFlag = argv.indexOf("--storage");
+  const commandArguments = storageFlag >= 0
+    ? argv.filter(
+        (_value, index) => index !== storageFlag && index !== storageFlag + 1
+      )
+    : argv;
+  return commandArguments[0] === "delete" ? "delete" : "stats";
+}
+
 export async function runShareAdminCli(
   argv,
   {
@@ -615,10 +625,11 @@ if (isMainModule()) {
     process.stdout.write(`${JSON.stringify(output)}\n`);
     process.exitCode = exitCode;
   } catch (error) {
+    const commandArguments = process.argv.slice(2);
     const storageIndex = process.argv.indexOf("--storage");
     const output = formatShareAdminFailure(
       error,
-      process.argv[2],
+      inferCliAction(commandArguments),
       storageIndex >= 0 ? process.argv[storageIndex + 1] : undefined
     );
     process.stderr.write(`${JSON.stringify(output)}\n`);

@@ -437,6 +437,37 @@ describe("share admin package CLI", () => {
     ).rejects.toMatchObject({ code: "SHARE_ADMIN_BLOB_CREDENTIALS_REQUIRED" });
   });
 
+  it("classifies a storage-first delete failure as delete without echoing its ID", async () => {
+    const directory = await createTemporaryDirectory("storage-first-failure");
+    const id = "starter";
+    const result = spawnSync(
+      process.env.ComSpec || "cmd.exe",
+      [
+        "/d",
+        "/s",
+        "/c",
+        `npm run share:admin -- --storage local delete ${id} --reason test`
+      ],
+      {
+        cwd: projectRoot,
+        env: safeSubprocessEnv(directory),
+        encoding: "utf8",
+        windowsHide: true
+      }
+    );
+
+    expect(result.status).toBe(3);
+    const output = JSON.parse(result.stderr.trim().split(/\r?\n/).at(-1)!);
+    expect(output).toEqual({
+      action: "delete",
+      result: "error",
+      storage: "local",
+      code: "SHARE_ADMIN_INVALID_ID",
+      timestamp: expect.any(String)
+    });
+    expect(JSON.stringify(output)).not.toContain(id);
+  });
+
   it("runs stats through npm on Windows with an explicitly isolated local adapter", async () => {
     const directory = await createTemporaryDirectory("subprocess-ok");
     const result = spawnSync(
