@@ -8,4 +8,3 @@ export const metadata = buildMarkdownCompatibilityLabMetadata();
 export default function MarkdownRenderingCompatibilityPage() {
   return <MarkdownCompatibilityLab />;
 }
-

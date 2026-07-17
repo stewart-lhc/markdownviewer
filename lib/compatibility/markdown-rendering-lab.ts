@@ -200,4 +200,3 @@ export const markdownRenderingLab = {
     }
   ]
 } as const satisfies MarkdownRenderingLab;
-

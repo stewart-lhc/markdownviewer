@@ -31,4 +31,3 @@
 - 运行全量 Vitest、TypeScript/production build 和 `git diff --check`。
 - 子 agent 做代码复核，另一子 agent 独立复验。
 - 推送 Draft PR，明确依赖 #11，保留合并/部署人工门。
-

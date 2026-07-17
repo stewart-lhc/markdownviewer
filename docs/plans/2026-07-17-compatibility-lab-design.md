@@ -61,4 +61,3 @@ Draft PR 可以包含实现、测试和本地截图，但以下内容必须等�
 - #9 完成前不声称已提供 private vulnerability reporting。
 - 未合并部署前不写 production screenshot 或 production event 到达结论。
 - 未获得外部发布人工确认前不在 HN、Reddit、Awesome List 等渠道发布。
-
