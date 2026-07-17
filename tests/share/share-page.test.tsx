@@ -145,24 +145,27 @@ describe("share page", () => {
     );
   });
 
-  it("keeps every anonymous share page out of search indexes", async () => {
-    const metadata = await buildShareMetadata({
-      locale: "en",
-      params: Promise.resolve({ id: "starter-doc" })
-    });
+  it.each(["en", "zh-CN"] as const)(
+    "keeps every %s anonymous share page out of search indexes",
+    async (locale) => {
+      const metadata = await buildShareMetadata({
+        locale,
+        params: Promise.resolve({ id: "starter-doc" })
+      });
 
-    expect(metadata.robots).toMatchObject({
-      index: false,
-      follow: false,
-      googleBot: {
+      expect(metadata.robots).toMatchObject({
         index: false,
         follow: false,
-        noarchive: true,
-        noimageindex: true,
-        nosnippet: true
-      }
-    });
-  });
+        googleBot: {
+          index: false,
+          follow: false,
+          noarchive: true,
+          noimageindex: true,
+          nosnippet: true
+        }
+      });
+    }
+  );
 
   it("renders a generated share link document instead of treating it as a fake id", async () => {
     const id = encodeMarkdownShare("# Shared from workspace\n\nGenerated links should open directly.");

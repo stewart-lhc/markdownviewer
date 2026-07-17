@@ -150,7 +150,7 @@ Expected: 因 admin 模块和 CLI 尚不存在而 FAIL。
 
 - [ ] **Step 6: 实现 Blob/local adapter、stats 与物理删除**
 
-`scripts/share-admin.mjs` 同时导出可依赖注入的业务函数，并以 `import.meta.url` 入口判断保护 CLI 参数解析与 exit code；不引入 `tsx` 等额外 runtime。`stats` 不读取对象正文；`delete` 不接受任意 pathname，审计输出仅含截断 hash 和元数据。
+`scripts/share-admin.mjs` 同时导出可依赖注入的业务函数，并以 `import.meta.url` 入口判断保护 CLI 参数解析与 exit code；不引入 `tsx` 等额外 runtime。`stats` 不读取对象正文；`delete` 不接受任意 pathname，审计输出仅含截断 hash 和元数据。CLI 强制要求 `--storage local|blob`，不得根据凭据或目录静默选择 adapter；生产管理只允许显式 `--storage blob`，local adapter 仅用于隔离演练且 stat 后 unlink 不具备 Blob ETag 条件删除的原子性。
 
 - [ ] **Step 7: 运行 Task 2 定向测试与本地删除演练**
 
@@ -158,7 +158,7 @@ Expected: 因 admin 模块和 CLI 尚不存在而 FAIL。
 $env:TEMP='D:\tmp\markdownviewer-issue8-task2'; $env:TMP=$env:TEMP; .\node_modules\.bin\vitest.cmd run tests/share/share-store-credentials.test.ts tests/share/share-admin.test.ts tests/share/share-route.test.ts tests/share/share-page.test.tsx
 ```
 
-在隔离临时目录创建测试 share，用 CLI `delete --reason test` 删除，再通过 `getSharedDocument` 确认不可读；另以子进程真实运行一次 `npm run share:admin -- stats` 和一个可控 warning case，验证 Windows 下 `import.meta.url` 入口判断和 exit code。不得连接或删除生产 Blob。
+在隔离临时目录创建测试 share，用 CLI `delete <id> --reason test --storage local` 删除，再通过 `getSharedDocument` 确认不可读；另以子进程真实运行一次 `npm run share:admin -- stats --storage local` 和一个可控 warning case，验证 Windows 下 `import.meta.url` 入口判断和 exit code。命令缺少 `--storage` 必须失败，不得 silent fallback；演练不得连接或删除生产 Blob。
 
 - [ ] **Step 8: 提交 Task 2**
 

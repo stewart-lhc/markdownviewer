@@ -86,9 +86,11 @@
 新增一个可直接由 Node.js 执行、同时导出可测试纯函数的 ESM 脚本；不依赖额外的 TypeScript runtime：
 
 ```text
-npm run share:admin -- stats
-npm run share:admin -- delete <id> --reason <fixed-enum>
+npm run share:admin -- stats --storage blob
+npm run share:admin -- delete <id> --reason <fixed-enum> --storage blob
 ```
+
+`--storage local|blob` 是强制参数。CLI 不根据当前目录、凭据或运行环境猜测存储目标，也不会在 Blob 凭据缺失或 Blob 操作失败时静默回退到 local；生产管理只能显式使用 `--storage blob`。
 
 允许的删除原因：`abuse`、`copyright`、`malware`、`privacy`、`owner-request`、`test`。
 
@@ -103,7 +105,7 @@ npm run share:admin -- delete <id> --reason <fixed-enum>
 
 `stats` 使用 `list({prefix:"shares/",cursor,limit})` 分页汇总对象数、总字节与 24 小时增长，输出预算比例和 `ok|warning|critical`。阈值可由环境变量覆盖；warning/critical 使用非零 exit code，便于 Task Scheduler 或其他外部监控接管。POST 热路径绝不调用 `list`。脚本的 CLI 入口只负责参数解析和 exit code，Blob/local adapter、统计和删除函数从同一 `.mjs` 文件导出给 Vitest，避免复制实现。
 
-本地开发的 `.data/shares` 也支持同一 CLI 语义，便于在不触碰生产数据时完成真实删除演练。
+本地存储也支持同一 CLI 语义，但必须显式传入 `--storage local` 并通过 `MARKDOWNVIEWER_SHARE_LOCAL_DIRECTORY` 指向绝对的隔离目录。local adapter 只用于开发和删除演练，不是生产管理路径；它的 stat 后 unlink 无法提供 Blob ETag 条件删除的原子性。生产管理只能显式使用 `--storage blob`，且不存在 silent fallback。
 
 ## 搜索索引纵深
 

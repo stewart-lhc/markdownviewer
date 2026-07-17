@@ -434,6 +434,8 @@ Markdownviewer 带有 web app manifest 和 service worker，因此生产构建�
 
 旧的压缩 `md-...` 链接仍可读取，但新的分享默认使用存储记录。
 
+生产配置、容量检查、滥用举报与可信删除流程见 [分享安全与存储治理 Runbook](docs/share-safety-runbook.md)。
+
 ### 项目结构
 
 ```text
