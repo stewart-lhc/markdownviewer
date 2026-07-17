@@ -2,6 +2,7 @@ export type ProductEventProperties = Record<string, string | number | boolean | 
 
 export type AnalyticsEntryPoint =
   | "ai-markdown-viewer"
+  | "awesome-list"
   | "compatibility-lab"
   | "document-to-markdown-converter"
   | "github-flavored-markdown-viewer"
@@ -9,7 +10,11 @@ export type AnalyticsEntryPoint =
   | "markdown-file-viewer-online"
   | "markdown-math-preview"
   | "mermaid-markdown-viewer"
-  | "readme-viewer";
+  | "product-hunt"
+  | "reddit"
+  | "readme-viewer"
+  | "show-hn"
+  | "uneed";
 
 export type CompatibilityAssetKind =
   | "workspace_sample"
@@ -86,6 +91,23 @@ export const successfulJobCountStorageKey = "markdownviewer.analytics.successful
 
 const allowedEntryPoints = new Set<AnalyticsEntryPoint>([
   "ai-markdown-viewer",
+  "awesome-list",
+  "compatibility-lab",
+  "document-to-markdown-converter",
+  "github-flavored-markdown-viewer",
+  "home",
+  "markdown-file-viewer-online",
+  "markdown-math-preview",
+  "mermaid-markdown-viewer",
+  "product-hunt",
+  "reddit",
+  "readme-viewer",
+  "show-hn",
+  "uneed"
+]);
+
+const allowedAnalyticsPages = new Set([
+  "ai-markdown-viewer",
   "compatibility-lab",
   "document-to-markdown-converter",
   "github-flavored-markdown-viewer",
@@ -100,6 +122,16 @@ export function normalizeAnalyticsEntryPoint(value: string | undefined) {
   return value && allowedEntryPoints.has(value as AnalyticsEntryPoint)
     ? (value as AnalyticsEntryPoint)
     : undefined;
+}
+
+export function resolveAnalyticsEntryPoint(fallback?: AnalyticsEntryPoint) {
+  if (typeof window === "undefined") {
+    return fallback;
+  }
+
+  const queryEntryPoint = new URLSearchParams(window.location.search).get("entry") ?? "";
+
+  return normalizeAnalyticsEntryPoint(queryEntryPoint) ?? fallback;
 }
 
 export function getImportFailureReason(error: unknown): ImportFailureReason {
@@ -253,8 +285,14 @@ const allowedShareActions = new Set(["open", "copy", "template"]);
 const allowedSurfaces = new Set(["compatibility-lab", "home", "seo-landing", "workspace"]);
 
 function normalizeProductEventProperty(key: string, value: string | number | boolean) {
-  if (key === "entry_point" || key === "page") {
+  if (key === "entry_point") {
     return typeof value === "string" ? normalizeAnalyticsEntryPoint(value) : undefined;
+  }
+
+  if (key === "page") {
+    return typeof value === "string" && allowedAnalyticsPages.has(value)
+      ? value
+      : undefined;
   }
 
   if (key === "source_kind") {
@@ -321,16 +359,6 @@ function sanitizeProductEventProperties(properties: ProductEventProperties) {
   );
 }
 
-function getEntryPoint() {
-  if (typeof window === "undefined") {
-    return undefined;
-  }
-
-  const entryPoint = new URLSearchParams(window.location.search).get("entry") ?? "";
-
-  return normalizeAnalyticsEntryPoint(entryPoint);
-}
-
 export function trackProductEvent(eventName: string, properties: ProductEventProperties = {}) {
   if (typeof window === "undefined") {
     return;
@@ -343,7 +371,7 @@ export function trackProductEvent(eventName: string, properties: ProductEventPro
       : undefined;
   const payload = sanitizeProductEventProperties({
     ...properties,
-    entry_point: explicitEntryPoint ?? getEntryPoint()
+    entry_point: resolveAnalyticsEntryPoint(explicitEntryPoint)
   });
 
   analyticsWindow.dataLayer = analyticsWindow.dataLayer ?? [];

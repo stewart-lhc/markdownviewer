@@ -56,7 +56,7 @@ const allowedStatuses = new Set<MarkdownRenderingLabObservationStatus>([
 ]);
 
 describe("Markdown rendering lab data", () => {
-  it("pins the fixture version, SHA-256, license, and immutable evidence", () => {
+  it("pins the fixture version, SHA-256, license, and evidence inputs", () => {
     const fixtureSha256 = createHash("sha256")
       .update(readFileSync(fixturePath))
       .digest("hex");

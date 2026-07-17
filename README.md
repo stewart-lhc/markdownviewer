@@ -71,7 +71,7 @@ It is designed to be more than a plain textarea preview. Markdownviewer gives RE
 
 | Version | Date | Product update |
 | --- | --- | --- |
-| **26.717** | 2026-07-17 | Published a versioned Markdown rendering fixture and a reproducible Compatibility Lab with immutable evidence, public JSON, explicit environment versions, real screenshots, and documented differences instead of compatibility rankings. |
+| **26.717** | 2026-07-17 | Published a versioned Markdown rendering fixture and a reproducible Compatibility Lab with commit-pinned inputs, an append-only observation record, public JSON, explicit environment versions, real screenshots, and documented differences instead of compatibility rankings; prepared a human-gated developer launch runbook with fixed low-cardinality attribution. |
 | **26.716** | 2026-07-16 | Completed a production-led full-site SEO audit: restored one H1 per canonical page, consolidated parameterized workspace states, completed social metadata, fixed accessibility and link defects, added security headers, and refreshed machine-readable crawler resources. |
 | **26.714** | 2026-07-14 | Matched the README viewer page to current Search Console queries, expanded it to six focused FAQ answers with structured data, and moved Paste/File/Sample/URL actions directly into the landing experience with preserved activation attribution. |
 | **26.713** | 2026-07-13 | Reframed the landing page around preview, conversion, and sharing jobs; balanced focused Markdown routes into a responsive 4 + 3 directory; expanded query-informed FAQ content and structured data; and anchored the collapsed tabs-sidebar control at the workspace upper-left edge. |
