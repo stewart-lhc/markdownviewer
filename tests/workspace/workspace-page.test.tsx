@@ -1,10 +1,50 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import { afterEach, vi } from "vitest";
 import WorkspacePage from "@/app/workspace/page";
 import ChineseWorkspacePage from "@/app/zh-CN/workspace/page";
 import {
   buildWorkspaceMetadata,
   isRemoteWorkspaceSource
 } from "@/components/workspace/workspace-page-content";
+
+const initialDocumentFixture = vi.hoisted(() => ({
+  value: undefined as
+    | undefined
+    | {
+        analyticsContext: { importOutcome: "success"; sourceKind: "remote-url" };
+        markdown: string;
+        sourceContext: {
+          kind: "remote";
+          documentUrl: string;
+        };
+        sourceInput: string;
+      }
+}));
+
+vi.mock("@/lib/workspace/resolve-initial-document", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/workspace/resolve-initial-document")>();
+
+  return {
+    ...actual,
+    resolveInitialWorkspaceDocument: (...args: Parameters<typeof actual.resolveInitialWorkspaceDocument>) =>
+      initialDocumentFixture.value
+        ? Promise.resolve(initialDocumentFixture.value)
+        : actual.resolveInitialWorkspaceDocument(...args)
+  };
+});
+
+vi.mock("next/headers", () => ({
+  headers: vi.fn(async () => new Headers())
+}));
+
+vi.mock("@/lib/server/import-rate-limit", () => ({
+  enforceImportRateLimit: vi.fn(async () => undefined)
+}));
+
+afterEach(() => {
+  initialDocumentFixture.value = undefined;
+  vi.unstubAllGlobals();
+});
 
 describe("workspace page", () => {
   it("recognizes direct and protocol-handler remote sources before applying the SSR guard", () => {
@@ -109,6 +149,28 @@ describe("workspace page", () => {
       expect.objectContaining({
         event: "activation_completed"
       })
+    );
+  });
+
+  it("carries a remote document context through the server page boundary", async () => {
+    initialDocumentFixture.value = {
+      analyticsContext: { importOutcome: "success", sourceKind: "remote-url" },
+      markdown: "# Remote\n\n![Remote shot](./images/shot.png)",
+      sourceContext: {
+        kind: "remote",
+        documentUrl: "https://example.com/docs/README.md"
+      },
+      sourceInput: "https://example.com/docs/README.md"
+    };
+    const page = await WorkspacePage({
+      searchParams: Promise.resolve({ source: "https://example.com/docs/README.md" })
+    });
+
+    render(page);
+
+    expect(await screen.findByRole("img", { name: "Remote shot" })).toHaveAttribute(
+      "src",
+      "https://example.com/docs/images/shot.png"
     );
   });
 });

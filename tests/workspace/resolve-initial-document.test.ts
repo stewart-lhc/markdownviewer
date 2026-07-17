@@ -87,6 +87,13 @@ describe("resolveInitialWorkspaceDocument", () => {
     });
     expect(result.sourceInput).toBe("https://github.com/acme/repo/blob/main/README.md");
     expect(result.markdown).toBe("# Loaded on the server");
+    expect(result.sourceContext).toEqual({
+      kind: "github",
+      owner: "acme",
+      repo: "repo",
+      ref: "main",
+      path: "README.md"
+    });
   });
 
   it.each([

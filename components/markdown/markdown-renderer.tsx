@@ -12,10 +12,13 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { CodeBlock } from "@/components/markdown/code-block";
 import { MermaidBlock } from "@/components/markdown/mermaid-block";
+import type { RemoteDocumentContext } from "@/lib/markdown/remote-document-context";
+import { resolveRemoteMarkdownUrl } from "@/lib/markdown/remote-url-transform";
 
 type MarkdownRendererProps = {
   markdown: string;
   onLinkClick?: (href: string) => boolean | void;
+  sourceContext?: RemoteDocumentContext;
   variant?: "default" | "compact";
 };
 
@@ -208,6 +211,7 @@ function getNodeTextWithSpaces(node: ReactNode): string {
 export const MarkdownRenderer = memo(function MarkdownRenderer({
   markdown,
   onLinkClick,
+  sourceContext,
   variant = "default"
 }: MarkdownRendererProps) {
   const hasMath = mathPattern.test(markdown);
@@ -225,6 +229,11 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({
       ensureKatexStylesheet();
     }
   }, [hasMath]);
+
+  const urlTransform = useMemo(
+    () => (url: string, key: string) => resolveRemoteMarkdownUrl(url, key, sourceContext),
+    [sourceContext]
+  );
 
   const components = useMemo<ComponentProps<typeof ReactMarkdown>["components"]>(
     () => ({
@@ -340,6 +349,7 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({
         components={components}
         rehypePlugins={rehypePlugins}
         remarkPlugins={remarkPlugins}
+        urlTransform={urlTransform}
       >
         {markdown}
       </ReactMarkdown>

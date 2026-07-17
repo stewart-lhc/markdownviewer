@@ -161,6 +161,7 @@ export async function WorkspacePageContent({ locale, searchParams }: WorkspacePa
         initialEditorPresentationMode="rich"
         locale={locale}
         markdown={initialDocument.markdown}
+        sourceContext={initialDocument.sourceContext}
         sourceInput={initialDocument.sourceInput}
         tabRestoreStrategy={hasExplicitDocument ? "merge" : "restore"}
       />

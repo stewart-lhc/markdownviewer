@@ -28,6 +28,32 @@ const workspaceTabsWidthStorageKey = "markdownviewer.workspace.tabs.width";
 const workspaceLightTemplateStorageKey = "markdownviewer.workspace.template.light";
 const workspaceDarkTemplateStorageKey = "markdownviewer.workspace.template.dark";
 const mockedConvertDocumentToMarkdown = vi.mocked(convertDocumentToMarkdown);
+const githubSourceContext = {
+  kind: "github",
+  owner: "acme",
+  repo: "docs",
+  ref: "main",
+  path: "guides/README.md"
+} as const;
+
+function readBlobText(blob: Blob) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.addEventListener("load", () => resolve(String(reader.result)));
+    reader.addEventListener("error", () => reject(reader.error));
+    reader.readAsText(blob);
+  });
+}
+
+function readActiveStoredWorkspaceTab() {
+  const stored = JSON.parse(window.localStorage.getItem(workspaceTabsStorageKey) ?? "{}") as {
+    activeTabId?: string;
+    tabs?: Array<Record<string, unknown>>;
+  };
+
+  return stored.tabs?.find((tab) => tab.id === stored.activeTabId);
+}
 
 function readStoredRecentActivityItems() {
   const payload = JSON.parse(window.localStorage.getItem(recentActivityStorageKey) ?? "{}") as {
@@ -828,6 +854,31 @@ describe("WorkspaceShell interactions", () => {
     expect(readTrackedEvents(dataLayer, "activation_completed")).toHaveLength(0);
   });
 
+  it("does not inherit remote source context into a blank tab", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <WorkspaceShell
+        markdown="# Remote"
+        sourceContext={githubSourceContext}
+        sourceInput="https://github.com/acme/docs/blob/main/guides/README.md"
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: /new tab/i }));
+    await user.click(within(screen.getByRole("dialog", { name: /new tab/i })).getByRole("button", { name: /blank/i }));
+
+    const richEditor = screen.getByTestId("editor-rich-surface");
+    await waitForRichEditorReady(richEditor);
+    const editor = getStackeditEditor(richEditor);
+    act(() => {
+      editor.replace(0, editor.getContent().length, "# Blank local\n\n![Blank](./blank.png)\n");
+    });
+    await switchWorkspaceMode(user, "preview");
+
+    expect(await screen.findByRole("img", { name: "Blank" })).toHaveAttribute("src", "./blank.png");
+  });
+
   it("records each successful in-place file import as a separate activation", async () => {
     const user = userEvent.setup();
     const dataLayer: unknown[] = [];
@@ -859,15 +910,60 @@ describe("WorkspaceShell interactions", () => {
     ]);
   });
 
+  it("clears a remote source context when a local file replaces the active tab", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <WorkspaceShell
+        markdown="# Remote"
+        sourceContext={githubSourceContext}
+        sourceInput="https://github.com/acme/docs/blob/main/guides/README.md"
+      />
+    );
+
+    await user.upload(
+      screen.getByLabelText(/upload markdown or convertible document/i),
+      new File(["# Local file\n\n![Local](./local.png)"], "local.md", { type: "text/markdown" })
+    );
+
+    expect(await screen.findByRole("img", { name: "Local" })).toHaveAttribute("src", "./local.png");
+    window.dispatchEvent(new Event("pagehide"));
+    expect(readActiveStoredWorkspaceTab()).not.toHaveProperty("sourceContext");
+  });
+
+  it("clears a remote source context when pasted Markdown replaces the active tab", async () => {
+    const user = userEvent.setup();
+
+    Object.defineProperty(window.navigator, "clipboard", {
+      configurable: true,
+      value: { readText: vi.fn().mockResolvedValue("# Pasted local\n\n![Pasted](./pasted.png)") }
+    });
+
+    render(
+      <WorkspaceShell
+        markdown="# Remote"
+        sourceContext={githubSourceContext}
+        sourceInput="https://github.com/acme/docs/blob/main/guides/README.md"
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: /^paste$/i }));
+
+    expect(await screen.findByRole("img", { name: "Pasted" })).toHaveAttribute("src", "./pasted.png");
+    window.dispatchEvent(new Event("pagehide"));
+    expect(readActiveStoredWorkspaceTab()).not.toHaveProperty("sourceContext");
+  });
+
   it("imports a pasted URL into a new workspace tab", async () => {
     const user = userEvent.setup();
     const pastedUrl = "https://github.com/BuilderPulse/BuilderPulse/blob/main/zh%2F2026%2F2026-06-09.md";
     const readText = vi.fn().mockResolvedValue(pastedUrl);
     const loadSource = vi.fn().mockResolvedValue({
-      markdown: "# BuilderPulse 2026-06-09",
+      markdown: "# BuilderPulse 2026-06-09\n\n![Remote shot](./images/shot.png)",
       label: "GitHub source",
       resolvedUrl:
-        "https://raw.githubusercontent.com/BuilderPulse/BuilderPulse/main/zh%2F2026%2F2026-06-09.md"
+        "https://raw.githubusercontent.com/BuilderPulse/BuilderPulse/main/zh%2F2026%2F2026-06-09.md",
+      sourceContext: githubSourceContext
     });
 
     Object.defineProperty(window.navigator, "clipboard", {
@@ -885,6 +981,10 @@ describe("WorkspaceShell interactions", () => {
     });
     expect(getWorkspaceTabButton(/builderpulse 2026-06-09/i)).toHaveAttribute("aria-current", "page");
     expect(await findPreviewHeading("BuilderPulse 2026-06-09", { level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Remote shot" })).toHaveAttribute(
+      "src",
+      "https://raw.githubusercontent.com/acme/docs/main/guides/images/shot.png"
+    );
   });
 
   it("records a pasted URL import failure without exposing the source URL", async () => {
@@ -1051,6 +1151,27 @@ describe("WorkspaceShell interactions", () => {
     await user.click(within(refreshedPreviewPanel).getByRole("link", { name: "Guide" }));
 
     expect(await findPreviewHeading("Guide", { level: 1 })).toBeInTheDocument();
+  });
+
+  it("clears a remote source context when a folder document replaces the active tab", async () => {
+    const user = userEvent.setup();
+    const { root } = createFolderFixture();
+    mockDirectoryPicker(root);
+
+    render(
+      <WorkspaceShell
+        markdown="# Remote"
+        sourceContext={githubSourceContext}
+        sourceInput="https://github.com/acme/docs/blob/main/guides/README.md"
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: /^folder$/i }));
+    await user.click(await screen.findByRole("treeitem", { name: "README.md" }));
+    expect(await findPreviewHeading("Home", { level: 1 })).toBeInTheDocument();
+
+    window.dispatchEvent(new Event("pagehide"));
+    expect(readActiveStoredWorkspaceTab()).not.toHaveProperty("sourceContext");
   });
 
   it("keeps the tabs toggle at the workspace left edge when the split view sidebar is collapsed", async () => {
@@ -1278,8 +1399,9 @@ describe("WorkspaceShell interactions", () => {
           {
             createdAt: 2,
             id: "tab-beta",
-            markdown: "# Persisted beta",
+            markdown: "# Persisted beta\n\n![Persisted shot](./images/shot.png)",
             previewScrollTop: 240,
+            sourceContext: githubSourceContext,
             sourceInput: "https://example.com/beta.md",
             updatedAt: 2
           }
@@ -1302,6 +1424,10 @@ describe("WorkspaceShell interactions", () => {
       })
     ).toBeInTheDocument();
     expect(screen.getByTestId("preview-scroll-region")).toHaveProperty("scrollTop", 240);
+    expect(screen.getByRole("img", { name: "Persisted shot" })).toHaveAttribute(
+      "src",
+      "https://raw.githubusercontent.com/acme/docs/main/guides/images/shot.png"
+    );
   });
 
   it("persists open workspace tabs before the page is hidden", async () => {
@@ -2137,6 +2263,91 @@ describe("WorkspaceShell interactions", () => {
     expect(screen.queryByRole("dialog", { name: /share link/i })).not.toBeInTheDocument();
   });
 
+  it("stores URL source context, preserves it across tab switches, and exports resolved markup", async () => {
+    const user = userEvent.setup();
+    const exportedBlobs: Blob[] = [];
+    const loadSource = vi.fn().mockResolvedValue({
+      label: "GitHub source",
+      markdown: "# Remote guide\n\n[API](../api.md)\n\n![Remote shot](./images/shot.png)",
+      resolvedUrl: "https://github.com/acme/docs/blob/main/guides/README.md",
+      sourceContext: githubSourceContext
+    });
+
+    Object.defineProperty(URL, "createObjectURL", {
+      configurable: true,
+      value: vi.fn((blob: Blob) => {
+        exportedBlobs.push(blob);
+        return "blob:remote-export";
+      })
+    });
+    Object.defineProperty(URL, "revokeObjectURL", {
+      configurable: true,
+      value: vi.fn()
+    });
+
+    render(<WorkspaceShell loadSource={loadSource} markdown="" sourceInput="" />);
+
+    await user.click(screen.getByRole("button", { name: /^url$/i }));
+    fireEvent.change(screen.getByLabelText(/markdown source url/i), {
+      target: { value: "https://github.com/acme/docs/blob/main/guides/README.md" }
+    });
+    await user.click(screen.getByRole("button", { name: /^open$/i }));
+
+    expect(await screen.findByRole("img", { name: "Remote shot" })).toHaveAttribute(
+      "src",
+      "https://raw.githubusercontent.com/acme/docs/main/guides/images/shot.png"
+    );
+
+    await user.click(screen.getByRole("button", { name: /new tab/i }));
+    await user.click(within(screen.getByRole("dialog", { name: /new tab/i })).getByRole("button", { name: /blank/i }));
+    await user.click(getWorkspaceTabButton(/remote guide/i));
+    await switchWorkspaceMode(user, "preview");
+
+    expect(await screen.findByRole("link", { name: "API" })).toHaveAttribute(
+      "href",
+      "https://github.com/acme/docs/blob/main/api.md"
+    );
+
+    await user.click(within(screen.getByTestId("preview-panel")).getByRole("button", { name: /^more$/i }));
+    await user.click(within(screen.getByRole("menu")).getByRole("button", { name: /export html/i }));
+
+    expect(exportedBlobs).toHaveLength(1);
+    expect(await readBlobText(exportedBlobs[0])).toContain(
+      'src="https://raw.githubusercontent.com/acme/docs/main/guides/images/shot.png"'
+    );
+
+    window.dispatchEvent(new Event("pagehide"));
+    expect(readActiveStoredWorkspaceTab()).toHaveProperty("sourceContext", githubSourceContext);
+  });
+
+  it("clears a stale remote context when a URL import returns no source context", async () => {
+    const user = userEvent.setup();
+    const loadSource = vi.fn().mockResolvedValue({
+      label: "Generic source",
+      markdown: "# Generic\n\n![Relative](./images/local.png)",
+      resolvedUrl: "https://example.com/docs/README.md"
+    });
+
+    render(
+      <WorkspaceShell
+        loadSource={loadSource}
+        markdown="# Remote"
+        sourceContext={githubSourceContext}
+        sourceInput="https://github.com/acme/docs/blob/main/guides/README.md"
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: /^url$/i }));
+    fireEvent.change(screen.getByLabelText(/markdown source url/i), {
+      target: { value: "https://example.com/docs/README.md" }
+    });
+    await user.click(screen.getByRole("button", { name: /^open$/i }));
+
+    expect(await screen.findByRole("img", { name: "Relative" })).toHaveAttribute("src", "./images/local.png");
+    window.dispatchEvent(new Event("pagehide"));
+    expect(readActiveStoredWorkspaceTab()).not.toHaveProperty("sourceContext");
+  });
+
   it("records an in-workspace URL import failure without exposing the source URL", async () => {
     const user = userEvent.setup();
     const sourceUrl = "https://github.com/acme/no-readme";
@@ -2472,6 +2683,32 @@ describe("WorkspaceShell interactions", () => {
       ).toBeInTheDocument();
     });
     expect(screen.getByText("Converted upload.docx to Markdown.")).toBeInTheDocument();
+  });
+
+  it("does not inherit remote source context into a converted document tab", async () => {
+    const user = userEvent.setup();
+    mockedConvertDocumentToMarkdown.mockResolvedValue({
+      markdown: "# Converted local\n\n![Converted](./converted.png)",
+      label: "Converted document",
+      sourceName: "local.docx"
+    });
+
+    render(
+      <WorkspaceShell
+        markdown="# Remote"
+        sourceContext={githubSourceContext}
+        sourceInput="https://github.com/acme/docs/blob/main/guides/README.md"
+      />
+    );
+
+    await user.upload(
+      screen.getByLabelText(/convert document to markdown/i),
+      new File(["demo"], "local.docx", {
+        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      })
+    );
+
+    expect(await screen.findByRole("img", { name: "Converted" })).toHaveAttribute("src", "./converted.png");
   });
 
   it("converts a supported document selected from the new tab file picker", async () => {

@@ -228,6 +228,31 @@ describe("MarkdownRenderer", () => {
     expect(screen.getByRole("link", { name: "Accessible heading" })).toHaveAttribute("href", "#accessible-heading");
   });
 
+  it("resolves remote relative links and images without reviving unsafe URLs", () => {
+    render(
+      <MarkdownRenderer
+        markdown={"[API](../api.md#auth)\n\n![Shot](./images/shot.png)\n\n[Unsafe](javascript:alert(1))"}
+        sourceContext={{
+          kind: "github",
+          owner: "acme",
+          repo: "docs",
+          ref: "main",
+          path: "guides/README.md"
+        }}
+      />
+    );
+
+    expect(screen.getByRole("link", { name: "API" })).toHaveAttribute(
+      "href",
+      "https://github.com/acme/docs/blob/main/api.md#auth"
+    );
+    expect(screen.getByRole("img", { name: "Shot" })).toHaveAttribute(
+      "src",
+      "https://raw.githubusercontent.com/acme/docs/main/guides/images/shot.png"
+    );
+    expect(screen.getByText("Unsafe").closest("a")).toHaveAttribute("href", "");
+  });
+
   it("labels rendered task list checkboxes", () => {
     render(<MarkdownRenderer markdown={"- [x] Done\n- [ ] Later"} />);
 

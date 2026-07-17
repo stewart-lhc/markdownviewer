@@ -88,6 +88,10 @@ import {
 } from "@/lib/analytics/product-events";
 import { defaultLocale, localizePath, type Locale } from "@/lib/i18n/locales";
 import { getMessages, type WorkspaceMessages } from "@/lib/i18n/messages";
+import {
+  normalizeRemoteDocumentContext,
+  type RemoteDocumentContext
+} from "@/lib/markdown/remote-document-context";
 import { extractHeadings, type ExtractedHeading } from "@/lib/markdown/extract-headings";
 import {
   parsePendingWorkspaceImport,
@@ -129,6 +133,7 @@ const workspaceModeCycleOrder: WorkspaceMode[] = ["preview", "split", "editor"];
 type WorkspaceShellProps = {
   sourceInput: string;
   markdown: string;
+  sourceContext?: RemoteDocumentContext;
   mode?: WorkspaceMode;
   initialAnalyticsContext?: InitialWorkspaceAnalyticsContext;
   initialStatusMessage?: string;
@@ -174,6 +179,7 @@ type WorkspaceTab = {
   savedMarkdownHash?: string;
   sourceKind?: WorkspaceSourceKind;
   sourceInput: string;
+  sourceContext?: RemoteDocumentContext;
   updatedAt: number;
 };
 
@@ -382,13 +388,19 @@ function createWorkspaceTabId() {
   return `workspace-tab-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function createWorkspaceTab(markdown = "", sourceInput = "", id = createWorkspaceTabId()): WorkspaceTab {
+function createWorkspaceTab(
+  markdown = "",
+  sourceInput = "",
+  id = createWorkspaceTabId(),
+  sourceContext?: RemoteDocumentContext
+): WorkspaceTab {
   const now = Date.now();
 
   return {
     createdAt: now,
     id,
     markdown,
+    sourceContext,
     sourceInput,
     updatedAt: now
   };
@@ -397,10 +409,11 @@ function createWorkspaceTab(markdown = "", sourceInput = "", id = createWorkspac
 function createInitialWorkspaceTab(
   markdown: string,
   sourceInput: string,
-  analyticsContext?: InitialWorkspaceAnalyticsContext
+  analyticsContext?: InitialWorkspaceAnalyticsContext,
+  sourceContext?: RemoteDocumentContext
 ) {
   return {
-    ...createWorkspaceTab(markdown, sourceInput, initialWorkspaceTabId),
+    ...createWorkspaceTab(markdown, sourceInput, initialWorkspaceTabId, sourceContext),
     activationEligible:
       analyticsContext?.importOutcome === "success" && Boolean(markdown.trim()),
     analyticsActivationId: initialWorkspaceTabId,
@@ -459,6 +472,7 @@ function normalizeStoredWorkspaceTab(value: unknown, index: number): WorkspaceTa
   const hasExplicitSave = typeof record.hasExplicitSave === "boolean" ? record.hasExplicitSave : undefined;
   const savedMarkdownHash = typeof record.savedMarkdownHash === "string" ? record.savedMarkdownHash : undefined;
   const sourceKind = normalizeAnalyticsSourceKind(record.sourceKind);
+  const sourceContext = normalizeRemoteDocumentContext(record.sourceContext);
   const sourceInput = typeof record.sourceInput === "string" ? record.sourceInput : "";
   const createdAt = typeof record.createdAt === "number" && Number.isFinite(record.createdAt)
     ? record.createdAt
@@ -487,6 +501,7 @@ function normalizeStoredWorkspaceTab(value: unknown, index: number): WorkspaceTa
     previewScrollTop,
     savedMarkdownHash,
     sourceKind,
+    sourceContext,
     sourceInput,
     updatedAt
   };
@@ -854,6 +869,7 @@ function getSystemWorkspaceColorScheme(): WorkspaceColorScheme {
 export function WorkspaceShell({
   sourceInput,
   markdown,
+  sourceContext,
   mode = "split",
   initialAnalyticsContext,
   initialStatusMessage,
@@ -865,7 +881,7 @@ export function WorkspaceShell({
 }: WorkspaceShellProps) {
   const messages = getMessages(locale).workspace;
   const [tabs, setTabs] = useState<WorkspaceTab[]>(() => [
-    createInitialWorkspaceTab(markdown, sourceInput, initialAnalyticsContext)
+    createInitialWorkspaceTab(markdown, sourceInput, initialAnalyticsContext, sourceContext)
   ]);
   const [activeTabId, setActiveTabId] = useState(initialWorkspaceTabId);
   const [currentMarkdown, setCurrentMarkdown] = useState(markdown);
@@ -1338,7 +1354,7 @@ export function WorkspaceShell({
 
     if (tabRestoreStrategy === "merge") {
       const initialTab = {
-        ...createWorkspaceTab(markdown, sourceInput),
+        ...createWorkspaceTab(markdown, sourceInput, undefined, sourceContext),
         activationEligible:
           initialAnalyticsContext?.importOutcome === "success" && Boolean(markdown.trim()),
         analyticsActivationId: initialWorkspaceTabId,
@@ -2273,6 +2289,7 @@ export function WorkspaceShell({
         hasExplicitSave: true,
         markdown: document.markdown,
         savedMarkdownHash: savedHash,
+        sourceContext: undefined,
         sourceInput: `folder:${entry.path}`,
         sourceKind: "folder-file"
       });
@@ -2323,6 +2340,7 @@ export function WorkspaceShell({
         hasExplicitSave: true,
         markdown: nextMarkdown,
         savedMarkdownHash: hashMarkdown(nextMarkdown),
+        sourceContext: undefined,
         sourceInput: `folder:${created.path}`,
         sourceKind: "folder-file"
       });
@@ -2343,6 +2361,7 @@ export function WorkspaceShell({
       kind: "import",
       statusMessage: pendingImport.statusMessage ?? messages.status.loadedFile("Markdown file"),
       tab: createExplicitImportTab(pendingImport.markdown, pendingImport.sourceInput, {
+        sourceContext: undefined,
         sourceKind: pendingImport.sourceKind
       })
     };
@@ -2409,6 +2428,7 @@ export function WorkspaceShell({
     const fileName = decodeFileName(file.name);
     const nextMarkdown = await readFileContents(file);
     const nextTab = createExplicitImportTab(nextMarkdown, `file:${fileName}`, {
+      sourceContext: undefined,
       sourceKind: "file-import"
     });
 
@@ -2435,6 +2455,7 @@ export function WorkspaceShell({
       const nextSourceInput = `converted:${sourceName}`;
       const nextTitle = deriveRecentActivityTitle(result.markdown, nextSourceInput, messages);
       const nextTab = createExplicitImportTab(result.markdown, nextSourceInput, {
+        sourceContext: undefined,
         sourceKind: "converted-file"
       });
 
@@ -2473,6 +2494,7 @@ export function WorkspaceShell({
     }
 
     const nextTab = createExplicitImportTab("", "", {
+      sourceContext: undefined,
       sourceKind: "draft"
     });
 
@@ -2503,6 +2525,7 @@ export function WorkspaceShell({
           const resolvedUrl = result.resolvedUrl ?? pastedSource;
           const sourceKind = getRemoteAnalyticsSourceKind(pastedSource);
           const nextTab = createExplicitImportTab(result.markdown, resolvedUrl, {
+            sourceContext: result.sourceContext,
             sourceKind
           });
 
@@ -2527,6 +2550,7 @@ export function WorkspaceShell({
       }
 
       const nextTab = createExplicitImportTab(pasted, "", {
+        sourceContext: undefined,
         sourceKind: "paste"
       });
 
@@ -2549,6 +2573,7 @@ export function WorkspaceShell({
       }
     } catch {
       const nextTab = createExplicitImportTab("", "", {
+        sourceContext: undefined,
         sourceKind: "draft"
       });
 
@@ -2762,6 +2787,7 @@ export function WorkspaceShell({
         analyticsActivationId: createWorkspaceTabId(),
         hasExplicitImportChoice: true,
         markdown: result.markdown,
+        sourceContext: result.sourceContext,
         sourceInput: resolvedUrl,
         sourceKind
       });
@@ -2809,6 +2835,7 @@ export function WorkspaceShell({
         analyticsActivationId: createWorkspaceTabId(),
         hasExplicitImportChoice: true,
         markdown: nextMarkdown,
+        sourceContext: undefined,
         sourceInput: `file:${fileName}`,
         sourceKind: "file-import"
       });
@@ -2854,6 +2881,7 @@ export function WorkspaceShell({
           analyticsActivationId: createWorkspaceTabId(),
           hasExplicitImportChoice: true,
           markdown: pasted,
+          sourceContext: undefined,
           sourceKind: "paste"
         });
         trackProductEvent("import_success", {
@@ -2867,6 +2895,7 @@ export function WorkspaceShell({
         updateActiveTabMetadata({
           activationEligible: false,
           hasExplicitImportChoice: true,
+          sourceContext: undefined,
           sourceKind: "draft"
         });
         handleWorkspaceModeChange("editor");
@@ -2876,6 +2905,7 @@ export function WorkspaceShell({
       updateActiveTabMetadata({
         activationEligible: false,
         hasExplicitImportChoice: true,
+        sourceContext: undefined,
         sourceKind: "draft"
       });
       handleWorkspaceModeChange("editor");
@@ -4079,7 +4109,11 @@ export function WorkspaceShell({
                 style={previewReaderStyle}
                 tabIndex={0}
               >
-                <MarkdownRenderer markdown={previewMarkdown} onLinkClick={handlePreviewLinkClick} />
+                <MarkdownRenderer
+                  markdown={previewMarkdown}
+                  onLinkClick={handlePreviewLinkClick}
+                  sourceContext={activeTab?.sourceContext}
+                />
               </div>
               {compactWorkspace ? (
                 <>
@@ -4168,6 +4202,7 @@ export function WorkspaceShell({
             onClose={() => setImmersiveReaderOpen(false)}
             onLinkClick={handlePreviewLinkClick}
             readerStyle={previewReaderStyle}
+            sourceContext={activeTab?.sourceContext}
           />
         ) : null}
       </section>

@@ -14,6 +14,7 @@ import { MarkdownRenderer } from "@/components/markdown/markdown-renderer";
 import type { Locale } from "@/lib/i18n/locales";
 import type { WorkspaceMessages } from "@/lib/i18n/messages";
 import type { ExtractedHeading } from "@/lib/markdown/extract-headings";
+import type { RemoteDocumentContext } from "@/lib/markdown/remote-document-context";
 
 type ImmersiveReaderOverlayProps = {
   documentTitle: string;
@@ -25,6 +26,7 @@ type ImmersiveReaderOverlayProps = {
   onClose: () => void;
   onLinkClick?: (href: string) => boolean | void;
   readerStyle: CSSProperties;
+  sourceContext?: RemoteDocumentContext;
 };
 
 export function ImmersiveReaderOverlay({
@@ -36,7 +38,8 @@ export function ImmersiveReaderOverlay({
   messages,
   onClose,
   onLinkClick,
-  readerStyle
+  readerStyle,
+  sourceContext
 }: ImmersiveReaderOverlayProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const navRootRef = useRef<HTMLDivElement | null>(null);
@@ -263,7 +266,7 @@ export function ImmersiveReaderOverlay({
         style={readerStyle}
       >
         <article aria-label={documentTitle} className="immersive-reader-document">
-          <MarkdownRenderer markdown={markdown} onLinkClick={onLinkClick} />
+          <MarkdownRenderer markdown={markdown} onLinkClick={onLinkClick} sourceContext={sourceContext} />
         </article>
       </div>
     </div>
