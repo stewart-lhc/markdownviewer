@@ -7,6 +7,7 @@ import AiMarkdownViewerPage from "@/app/use-cases/ai-markdown-viewer/page";
 import DocumentToMarkdownConverterPage from "@/app/use-cases/document-to-markdown-converter/page";
 import MarkdownFileViewerOnlinePage from "@/app/use-cases/markdown-file-viewer-online/page";
 import ReadmeViewerPage from "@/app/use-cases/readme-viewer/page";
+import { SeoLandingAnalytics } from "@/components/seo/seo-landing-analytics";
 
 const seoRoutes = [
   ["readme-viewer", ReadmeViewerPage],
@@ -31,6 +32,44 @@ function landingViewsFor(dataLayer: unknown[], entryPoint: string) {
 }
 
 describe("seo landing routes", () => {
+  it("records a new landing view when the same analytics instance changes entry point", async () => {
+    const dataLayer: unknown[] = [];
+
+    Object.defineProperty(window, "dataLayer", {
+      configurable: true,
+      value: dataLayer,
+      writable: true
+    });
+
+    const { rerender } = render(
+      <StrictMode>
+        <SeoLandingAnalytics entryPoint="readme-viewer" />
+      </StrictMode>
+    );
+
+    await waitFor(() => {
+      expect(landingViewsFor(dataLayer, "readme-viewer")).toHaveLength(1);
+    });
+
+    rerender(
+      <StrictMode>
+        <SeoLandingAnalytics entryPoint="readme-viewer" />
+      </StrictMode>
+    );
+    expect(landingViewsFor(dataLayer, "readme-viewer")).toHaveLength(1);
+
+    rerender(
+      <StrictMode>
+        <SeoLandingAnalytics entryPoint="mermaid-markdown-viewer" />
+      </StrictMode>
+    );
+
+    await waitFor(() => {
+      expect(landingViewsFor(dataLayer, "mermaid-markdown-viewer")).toHaveLength(1);
+    });
+    expect(landingViewsFor(dataLayer, "readme-viewer")).toHaveLength(1);
+  });
+
   it.each(seoRoutes)(
     "records exactly one landing view for %s in React StrictMode",
     async (entryPoint, Page) => {

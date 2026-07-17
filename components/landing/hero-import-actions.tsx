@@ -33,16 +33,22 @@ export function HeroImportActions({
   const messages = getMessages(locale).landing.hero;
   const workspaceMessages = getMessages(locale).workspace;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const landingViewTrackedRef = useRef(false);
+  const trackedLandingViewKeyRef = useRef<string | null>(null);
   const [status, setStatus] = useState<string>();
   const workspacePath = localizePath("/workspace", locale);
 
   useEffect(() => {
-    if (!trackLandingView || landingViewTrackedRef.current) {
+    if (!trackLandingView) {
       return;
     }
 
-    landingViewTrackedRef.current = true;
+    const landingViewKey = JSON.stringify([entryPoint, locale, page, surface]);
+
+    if (trackedLandingViewKeyRef.current === landingViewKey) {
+      return;
+    }
+
+    trackedLandingViewKeyRef.current = landingViewKey;
     trackProductEvent("landing_view", {
       entry_point: entryPoint,
       locale,

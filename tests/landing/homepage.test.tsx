@@ -3,9 +3,65 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { vi } from "vitest";
 import HomePage from "@/app/page";
 import ChineseHomePage from "@/app/zh-CN/page";
+import { HeroImportActions } from "@/components/landing/hero-import-actions";
 import { pendingWorkspaceImportKey } from "@/lib/workspace/pending-import";
 
 describe("homepage", () => {
+  it("records a new landing view when the hero analytics key changes", async () => {
+    const dataLayer: unknown[] = [];
+
+    Object.defineProperty(window, "dataLayer", {
+      configurable: true,
+      value: dataLayer,
+      writable: true
+    });
+
+    const { rerender } = render(
+      <StrictMode>
+        <HeroImportActions entryPoint="home" locale="en" page="home" surface="home" />
+      </StrictMode>
+    );
+
+    await waitFor(() => {
+      expect(dataLayer).toContainEqual({
+        event: "landing_view",
+        entry_point: "home",
+        locale: "en",
+        page: "home",
+        surface: "home"
+      });
+    });
+
+    rerender(
+      <StrictMode>
+        <HeroImportActions entryPoint="home" locale="en" page="home" surface="home" />
+      </StrictMode>
+    );
+    expect(dataLayer).toHaveLength(1);
+
+    rerender(
+      <StrictMode>
+        <HeroImportActions
+          entryPoint="readme-viewer"
+          locale="zh-CN"
+          page="readme-viewer"
+          surface="seo-landing"
+        />
+      </StrictMode>
+    );
+
+    await waitFor(() => {
+      expect(dataLayer).toContainEqual({
+        event: "landing_view",
+        entry_point: "readme-viewer",
+        locale: "zh-CN",
+        page: "readme-viewer",
+        surface: "seo-landing"
+      });
+    });
+    expect(dataLayer).toHaveLength(2);
+  });
+
   it("shows direct actions for file, url, and sample import", () => {
     const { container } = render(<HomePage />);
 

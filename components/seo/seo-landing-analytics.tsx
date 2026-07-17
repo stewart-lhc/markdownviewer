@@ -11,14 +11,14 @@ type SeoLandingAnalyticsProps = {
 };
 
 export function SeoLandingAnalytics({ entryPoint }: SeoLandingAnalyticsProps) {
-  const landingViewTrackedRef = useRef(false);
+  const trackedEntryPointRef = useRef<AnalyticsEntryPoint | null>(null);
 
   useEffect(() => {
-    if (landingViewTrackedRef.current) {
+    if (trackedEntryPointRef.current === entryPoint) {
       return;
     }
 
-    landingViewTrackedRef.current = true;
+    trackedEntryPointRef.current = entryPoint;
     trackProductEvent("landing_view", {
       entry_point: entryPoint,
       locale: "en",
