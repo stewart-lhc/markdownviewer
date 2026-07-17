@@ -1,6 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createElement, type ComponentProps } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import ReactMarkdown from "react-markdown";
 import { describe, expect, it } from "vitest";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -16,10 +19,34 @@ const forbiddenPhrases = [
 ];
 
 function markdownTargets(markdown: string) {
-  return Array.from(markdown.matchAll(/!?\[[^\]]*\]\(([^)]+)\)/g), ([, rawTarget]) => {
-    const withoutTitle = rawTarget.trim().replace(/^<|>$/g, "").split(/\s+["']/u, 1)[0];
-    return withoutTitle.split(/[?#]/u, 1)[0];
-  }).filter(Boolean);
+  const targets: string[] = [];
+
+  renderToStaticMarkup(
+    createElement(
+      ReactMarkdown,
+      {
+        components: {
+          a({ children, href }: ComponentProps<"a">) {
+            if (href) {
+              targets.push(href);
+            }
+
+            return createElement("a", { href }, children);
+          },
+          img({ alt, src }: ComponentProps<"img">) {
+            if (src) {
+              targets.push(src);
+            }
+
+            return createElement("img", { alt, src });
+          }
+        }
+      },
+      markdown
+    )
+  );
+
+  return targets;
 }
 
 describe("repository trust surface", () => {
@@ -58,16 +85,42 @@ describe("repository trust surface", () => {
     expect(chinese).toMatch(/生产[^\n]*不(?:会|得)[^\n]*(?:回退|降级)[^\n]*本地/u);
   });
 
+  it("describes conversion temp-file cleanup without promising crash-proof deletion", () => {
+    expect(readme).not.toContain("converted in server memory");
+    expect(readme).not.toContain("上传到服务端内存");
+    expect(readme).toMatch(/OS temporary directory[^\n]*`finally`[^\n]*persistent storage/iu);
+    expect(readme).toMatch(/process or host failure[^\n]*interrupt cleanup/iu);
+    expect(readme).toMatch(/OS 临时目录[^\n]*`finally`[^\n]*持久存储/u);
+    expect(readme).toMatch(/进程或宿主异常退出[^\n]*中断清理/u);
+  });
+
   it("distinguishes the latest tagged release from newer hosted-app updates", () => {
     expect(readme).toContain("v0.2.0");
     expect(readme).toMatch(/May 30, 2026[^\n]*PWA/iu);
     expect(readme).toMatch(/newer hosted web-app updates[^\n]*CHANGELOG\.md[^\n]*not represented by a newer GitHub tag/iu);
   });
 
+  it("collects reference-style links and images without truncating balanced parentheses", () => {
+    const fixture = [
+      "[guide][ref]",
+      "![architecture][image-ref]",
+      "",
+      "[ref]: docs/guide(with-parens).md",
+      "[image-ref]: public/images/diagram(with-parens).png"
+    ].join("\n");
+
+    expect(markdownTargets(fixture)).toEqual([
+      "docs/guide(with-parens).md",
+      "public/images/diagram(with-parens).png"
+    ]);
+  });
+
   it("keeps every relative Markdown link and image inside the repository", () => {
     const invalidTargets: string[] = [];
 
-    for (const target of markdownTargets(readme)) {
+    for (const renderedTarget of markdownTargets(readme)) {
+      const target = renderedTarget.split(/[?#]/u, 1)[0];
+
       if (/^(?:[a-z][a-z\d+.-]*:|\/\/|#)/iu.test(target)) {
         continue;
       }
