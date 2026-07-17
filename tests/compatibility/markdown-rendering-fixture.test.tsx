@@ -114,6 +114,28 @@ describe("versioned Markdown rendering fixture", () => {
     expect(JSON.parse(text)).toEqual(markdownRenderingFixtureExpectedResults);
   });
 
+  it("keeps expected result case ids unique and ordered exactly like the manifest", () => {
+    const expectedResultCaseIds = markdownRenderingFixtureExpectedResults.cases.map(
+      ({ id }) => id
+    );
+    const manifestCaseIds = [...markdownRenderingFixtureManifest.cases];
+
+    expect(expectedResultCaseIds).toEqual(manifestCaseIds);
+    expect(new Set(expectedResultCaseIds).size).toBe(expectedResultCaseIds.length);
+    expect(new Set(manifestCaseIds).size).toBe(manifestCaseIds.length);
+  });
+
+  it("documents fixture input changes as major and limits patches to README or metadata", () => {
+    const { text } = readPortableAsset("README.md");
+
+    expect(text).toContain(
+      "- Major: remove a case or change an existing `fixture.md` case input or expected semantic result."
+    );
+    expect(text).toContain(
+      "- Patch: correct README wording or metadata without changing any `fixture.md` case input or expected semantic result."
+    );
+  });
+
   it("pins the portable bundle and runtime fixture source to LF in git", () => {
     const attributes = readFileSync(join(process.cwd(), ".gitattributes"), "utf8");
 
@@ -147,6 +169,15 @@ describe("versioned Markdown rendering fixture", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Markdown Rendering Fixture v1" })
     ).toBeInTheDocument();
+    const structureParagraph = screen.getByText("strong emphasis").closest("p");
+    expect(structureParagraph).toHaveTextContent(
+      "This paragraph contains strong emphasis, emphasis, and an escaped *literal asterisk*."
+    );
+    expect(structureParagraph?.querySelectorAll("strong")).toHaveLength(1);
+    expect(structureParagraph?.querySelector("strong")).toHaveTextContent("strong emphasis");
+    expect(structureParagraph?.querySelectorAll("em")).toHaveLength(1);
+    expect(structureParagraph?.querySelector("em")).toHaveTextContent("emphasis");
+    expect(container.querySelectorAll("hr")).toHaveLength(1);
     const quote = container.querySelector("blockquote");
     expect(quote).toHaveTextContent("A blockquote keeps its semantic structure.");
     expect(within(quote as HTMLElement).getByRole("list")).toHaveTextContent(
@@ -198,9 +229,8 @@ describe("versioned Markdown rendering fixture", () => {
       "href",
       "https://markdownviewer.run/fixtures/markdown-rendering/v1/relative-note.md"
     );
-    expect(screen.getByText("This javascript URL must not be navigable").closest("a")).toHaveAttribute(
-      "href",
-      ""
+    expect(screen.getByText("This javascript URL must not be navigable").closest("a")).not.toHaveAttribute(
+      "href"
     );
 
     for (let checkpoint = 1; checkpoint <= 12; checkpoint += 1) {

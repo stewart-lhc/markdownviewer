@@ -250,7 +250,7 @@ describe("MarkdownRenderer", () => {
       "src",
       "https://raw.githubusercontent.com/acme/docs/main/guides/images/shot.png"
     );
-    expect(screen.getByText("Unsafe").closest("a")).toHaveAttribute("href", "");
+    expect(screen.getByText("Unsafe").closest("a")).not.toHaveAttribute("href");
   });
 
   it("labels rendered task list checkboxes", () => {

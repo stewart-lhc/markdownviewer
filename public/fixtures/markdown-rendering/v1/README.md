@@ -23,9 +23,9 @@ Asset base URL: `https://markdownviewer.run/fixtures/markdown-rendering/v1/asset
 
 The fixture follows SemVer independently of the application:
 
-- Major: remove a case or change an existing input or expected semantic result.
+- Major: remove a case or change an existing `fixture.md` case input or expected semantic result.
 - Minor: add cases or assets without changing an existing case.
-- Patch: correct wording or metadata without changing expected semantics.
+- Patch: correct README wording or metadata without changing any `fixture.md` case input or expected semantic result.
 
 Published v1 paths remain stable. A future major version will use a separate directory rather than replacing v1 in place.
 
