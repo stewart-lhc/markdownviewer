@@ -136,6 +136,45 @@ describe("repository trust surface", () => {
     expect(readme).toMatch(/anonymous share pages?[^\n]*`?noindex`?/iu);
   });
 
+  it("describes the repository screenshot as the actual split Feature Atlas workspace", () => {
+    expect(readme).toMatch(
+      /!\[(?=[^\]]*Markdown Feature Atlas)(?=[^\]]*split editor)(?=[^\]]*rendered preview)[^\]]+\]\(public\/feature-screenshots\/readme-ai-workspace\.webp\)/iu
+    );
+    expect(readme).not.toMatch(/!\[[^\]]*showing a README[^\]]*\]\(public\/feature-screenshots\/readme-ai-workspace\.webp\)/iu);
+  });
+
+  it("links the repository contribution guide", () => {
+    expect(readme).toMatch(/\[[^\]]*contribut[^\]]*\]\(CONTRIBUTING\.md\)/iu);
+  });
+
+  it("discloses persisted waitlist context and conditional confirmation delivery in both languages", () => {
+    const chineseHeading = readme.search(/^## 中文/mu);
+    expect(chineseHeading).toBeGreaterThan(-1);
+
+    const english = readme.slice(0, chineseHeading);
+    const chinese = readme.slice(chineseHeading);
+
+    for (const field of ["email", "interest", "intent", "locale", "source"]) {
+      expect(english).toMatch(new RegExp(`persist[^\\n]*${field}`, "iu"));
+    }
+    expect(english).toMatch(/persist[^\n]*(?:user-agent|user agent|request metadata)/iu);
+    expect(english).toMatch(/intent[^\n]*80/iu);
+    expect(english).toMatch(/locale[^\n]*20/iu);
+    expect(english).toMatch(/source[^\n]*80/iu);
+    expect(english).toMatch(/(?:user-agent|user agent|request metadata)[^\n]*240/iu);
+    expect(english).toMatch(/Resend[^\n]*only when[^\n]*configured/iu);
+
+    for (const field of ["邮箱", "interest", "intent", "locale", "source"]) {
+      expect(chinese).toMatch(new RegExp(`持久[^\\n]*${field}`, "u"));
+    }
+    expect(chinese).toMatch(/持久[^\n]*(?:User-Agent|user agent|请求元数据)/iu);
+    expect(chinese).toMatch(/intent[^\n]*80/iu);
+    expect(chinese).toMatch(/locale[^\n]*20/iu);
+    expect(chinese).toMatch(/source[^\n]*80/iu);
+    expect(chinese).toMatch(/(?:User-Agent|user agent|请求元数据)[^\n]*240/iu);
+    expect(chinese).toMatch(/Resend[^\n]*仅在[^\n]*配置[^\n]*确认/u);
+  });
+
   it("documents production share requirements without a silent local fallback in both languages", () => {
     const chineseHeading = readme.search(/^## 中文/mu);
     expect(chineseHeading).toBeGreaterThan(-1);

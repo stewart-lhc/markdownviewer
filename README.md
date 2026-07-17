@@ -4,7 +4,7 @@ Markdownviewer is an open-source workspace for reading, checking, converting, an
 
 [Live](https://markdownviewer.run/) · [Workspace](https://markdownviewer.run/workspace) · [MIT License](LICENSE)
 
-![Markdownviewer workspace showing a README with rendered code, navigation, and editor controls](public/feature-screenshots/readme-ai-workspace.webp)
+![Markdown Feature Atlas shown in a split editor and rendered preview](public/feature-screenshots/readme-ai-workspace.webp)
 
 ## Quick Start
 
@@ -36,7 +36,7 @@ GitHub blob/raw URLs, Gists, and ordinary public Markdown URLs remain supported.
 | GitHub, Gist, raw, or public URL import | The URL is sent to the hardened `/api/import` boundary. The server fetches public content with SSRF controls, bounded reads, redirect validation, and persistent rate limiting. See the [remote import security runbook](docs/import-security-runbook.md). |
 | Document conversion | One selected file is uploaded to `/api/convert`. The original input is written to a unique OS temporary directory for conversion; a `finally` block removes that directory after the conversion attempt, and the route does not write the input or output to configured persistent storage. An abrupt process or host failure can interrupt cleanup, so operators should treat OS temp storage as ephemeral rather than a retention guarantee. |
 | Stored share | Markdown content is written to configured share storage. Anonymous share pages are `noindex` by default. See the [share safety and storage governance runbook](docs/share-safety-runbook.md). |
-| Waitlist | The submitted email and interest are stored by the server; Resend sends the confirmation message. |
+| Waitlist | The server persists the email address, selected interest, intent (up to 80 characters), locale (up to 20), source (up to 80), and bounded request metadata (the User-Agent value, up to 240). Resend sends a confirmation message only when it is configured; otherwise no confirmation email is sent. |
 
 The hosted service's current disclosure is available in the [Privacy Policy](https://markdownviewer.run/privacy). Self-hosters are responsible for their own analytics, retention, subprocessors, and user disclosures.
 
@@ -83,7 +83,7 @@ The package version remains `0.2.0`. CalVer entries in the changelog describe ho
 
 ## Contributing and security
 
-Small, focused fixes can be proposed directly as pull requests; discuss larger behavior or architecture changes in a [GitHub issue](https://github.com/stewart-lhc/markdownviewer/issues) first. Keep tests and user-facing documentation aligned, and never commit secrets, user content, private repository URLs, or production data.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the development, test, review, and documentation workflow. Small, focused fixes can be proposed directly as pull requests; discuss larger behavior or architecture changes in a [GitHub issue](https://github.com/stewart-lhc/markdownviewer/issues) first. Keep tests and user-facing documentation aligned, and never commit secrets, user content, private repository URLs, or production data.
 
 A private vulnerability reporting channel has not yet been confirmed for this repository, so this README does not invent a placeholder contact. Do not disclose vulnerability details, tokens, database URLs, user content, or exploitable payloads in a public issue.
 
@@ -103,7 +103,7 @@ Markdownviewer 是一个开源的浏览器 Markdown 工作区，用于阅读、�
 
 ### 数据处理与已知限制
 
-粘贴、本地文件和本地文件夹默认在浏览器处理。远程 URL 会发送到安全 import 边界；文档转换会把原文件临时写入唯一的 OS 临时目录，并在转换尝试结束后的 `finally` 中清理，该 route 不会把输入或输出写入已配置的持久存储。进程或宿主异常退出可能中断清理，因此 OS 临时目录是短期工作区而非零残留承诺。主动创建分享时，Markdown 正文会写入已配置的 share storage；waitlist 邮箱会进入服务端存储并由 Resend 发送确认。匿名分享页默认 `noindex`。详细边界见[隐私政策](https://markdownviewer.run/zh-CN/privacy)、[远程导入 Runbook](docs/import-security-runbook.md)和[分享安全 Runbook](docs/share-safety-runbook.md)。
+粘贴、本地文件和本地文件夹默认在浏览器处理。远程 URL 会发送到安全 import 边界；文档转换会把原文件临时写入唯一的 OS 临时目录，并在转换尝试结束后的 `finally` 中清理，该 route 不会把输入或输出写入已配置的持久存储。进程或宿主异常退出可能中断清理，因此 OS 临时目录是短期工作区而非零残留承诺。主动创建分享时，Markdown 正文会写入已配置的 share storage。waitlist 会持久化邮箱、interest、intent（最多 80 字符）、locale（最多 20 字符）、source（最多 80 字符）以及有界请求元数据（User-Agent，最多 240 字符）；Resend 仅在完成配置时发送确认邮件，未配置时不会发送。匿名分享页默认 `noindex`。详细边界见[隐私政策](https://markdownviewer.run/zh-CN/privacy)、[远程导入 Runbook](docs/import-security-runbook.md)和[分享安全 Runbook](docs/share-safety-runbook.md)。
 
 GitHub 仓库根导入不支持 private repository，也不会把 RST/AsciiDoc 转换成 Markdown。本地文件夹读写受 File System Access API 的浏览器支持限制；文本型 PDF 的转换效果优于扫描件或复杂排版；远程图片与链接仍依赖源站可用。
 
