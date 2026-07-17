@@ -201,7 +201,7 @@ On Chromium-based desktop browsers that support PWA file handling, install the a
 
 ### Share Link Storage
 
-New share links are created through `/api/share` and open at canonical `/share/{id}` URLs. This keeps links short, avoids URL-size failures for large Markdown files, and gives shared Markdown an independent public page that can be linked and crawled.
+New share links are created through `/api/share` and open at canonical `/share/{id}` URLs. This keeps links short, avoids URL-size failures for large Markdown files, and gives shared Markdown an independent public page for direct access and sharing. Anonymous share pages are `noindex` by default and do not enter search indexes.
 
 Shared pages can open the document in the workspace, open an editable local copy, or use the shared Markdown as a template. These actions do not overwrite the original share. The browser also keeps a local Recent list for newly created shares, share copies/templates, and converted documents so returning users can continue without an account.
 
@@ -426,7 +426,7 @@ Markdownviewer 带有 web app manifest 和 service worker，因此生产构建�
 
 ### 分享链接存储
 
-新的分享链接通过 `/api/share` 创建，并在规范的 `/share/{id}` URL 打开。这能保持链接短小，避免大 Markdown 文件导致 URL 超长，也让分享文档拥有独立公开页面，便于链接和抓取。
+新的分享链接通过 `/api/share` 创建，并在规范的 `/share/{id}` URL 打开。这能保持链接短小，避免大 Markdown 文件导致 URL 超长，也让分享文档拥有便于直接访问和传播的独立公开页面。匿名分享页默认 `noindex`，不会进入搜索索引。
 
 分享页可以把文档打开到工作区，也可以打开一个可编辑的本地副本，或把分享内容作为模板使用。这些动作不会覆盖原分享。浏览器还会在本地保存最近创建的分享、分享副本/模板和转换后的文档，让回访用户无需账号也能继续。
 

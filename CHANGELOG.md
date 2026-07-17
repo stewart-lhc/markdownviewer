@@ -248,7 +248,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
-- Changed sharing from compressed URL-state links to stored share records, improving link size, reliability, and public page crawlability.
+- Changed sharing from compressed URL-state links to stored share records, improving link size, reliability, and direct access.
 - Kept legacy `md-...` share URLs readable while making new share links use the formal stored-share flow.
 - Restored the top-left Markdownviewer logo on share pages.
 - Fixed preview margin decrease/increase controls so M- and M+ update the actual reader margin instead of leaving the share page unchanged.
