@@ -2126,8 +2126,7 @@ describe("WorkspaceShell interactions", () => {
     const user = userEvent.setup();
     const loadSource = vi.fn().mockResolvedValue({
       markdown: "# Imported from URL",
-      label: "Remote source",
-      sourceContext: githubSourceContext
+      label: "Remote source"
     });
     const createObjectURL = vi.fn(() => "blob:download");
     const revokeObjectURL = vi.fn();
@@ -2214,12 +2213,6 @@ describe("WorkspaceShell interactions", () => {
 
     await user.click(screen.getByRole("button", { name: /share link/i }));
 
-    expect(createShare).toHaveBeenCalledWith(
-      "# Imported from URL",
-      "Imported from URL",
-      githubSourceContext
-    );
-
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/\/share\/imported-from-url-ab12cd34$/));
     });
@@ -2268,6 +2261,37 @@ describe("WorkspaceShell interactions", () => {
     expect(await screen.findByRole("button", { name: /copied/i })).toBeInTheDocument();
     fireEvent.click(document.querySelector(".workspace-share-backdrop") as Element);
     expect(screen.queryByRole("dialog", { name: /share link/i })).not.toBeInTheDocument();
+  });
+
+  it("passes remote source context when sharing the active remote document", async () => {
+    const user = userEvent.setup();
+    const createShare = vi.fn().mockResolvedValue({
+      id: "remote-share-a1b2c3d4",
+      title: "Remote share"
+    });
+    const writeText = vi.fn().mockResolvedValue(undefined);
+
+    Object.defineProperty(window.navigator, "clipboard", {
+      configurable: true,
+      value: { writeText }
+    });
+
+    render(
+      <WorkspaceShell
+        createShare={createShare}
+        markdown="# Remote share"
+        sourceContext={githubSourceContext}
+        sourceInput="https://github.com/acme/docs/blob/main/guides/README.md"
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: /share link/i }));
+
+    expect(createShare).toHaveBeenCalledWith(
+      "# Remote share",
+      "Remote share",
+      githubSourceContext
+    );
   });
 
   it("does not pass remote source context when sharing an ordinary document", async () => {
