@@ -17,6 +17,7 @@ export type SeoLandingPage = Readonly<{
   faqHeading?: string;
   h1: string;
   intro: string;
+  lastModified: string;
   path: string;
   primaryKeywords: readonly string[];
   relatedSlugs: readonly string[];
@@ -32,6 +33,7 @@ export const seoLandingPages = [
   {
     slug: "readme-viewer",
     path: "/use-cases/readme-viewer",
+    lastModified: "2026-07-16",
     title: "README Viewer Online - Preview README.md Files Instantly",
     description:
       "Open a local README.md file, paste Markdown, or load a raw GitHub URL. Preview GFM, tables, code, Mermaid diagrams, and edit beside the rendered result.",
@@ -112,6 +114,7 @@ export const seoLandingPages = [
   {
     slug: "github-flavored-markdown-viewer",
     path: "/features/github-flavored-markdown-viewer",
+    lastModified: "2026-07-16",
     title: "GitHub Flavored Markdown Viewer Online",
     description:
       "Render GitHub Flavored Markdown online with tables, task lists, fenced code blocks, links, README files, and technical docs.",
@@ -168,6 +171,7 @@ export const seoLandingPages = [
   {
     slug: "mermaid-markdown-viewer",
     path: "/features/mermaid-markdown-viewer",
+    lastModified: "2026-07-16",
     title: "Mermaid Markdown Viewer - Preview Diagrams Online",
     description:
       "Preview Mermaid diagrams inside Markdown documents online with live Markdown rendering, code blocks, README support, and export-friendly reading.",
@@ -224,6 +228,7 @@ export const seoLandingPages = [
   {
     slug: "markdown-math-preview",
     path: "/features/markdown-math-preview",
+    lastModified: "2026-07-16",
     title: "Markdown Math Preview - KaTeX and LaTeX Viewer",
     description:
       "Preview Markdown with math notation online using KaTeX rendering for formulas, technical notes, lecture notes, README files, and docs.",
@@ -280,6 +285,7 @@ export const seoLandingPages = [
   {
     slug: "ai-markdown-viewer",
     path: "/use-cases/ai-markdown-viewer",
+    lastModified: "2026-07-16",
     title: "AI Markdown Viewer - Read ChatGPT and Claude Markdown",
     description:
       "Turn Markdown from ChatGPT, Claude, Cursor, Copilot, and coding agents into a clean live preview for review, editing, export, and sharing.",
@@ -337,6 +343,7 @@ export const seoLandingPages = [
   {
     slug: "markdown-file-viewer-online",
     path: "/use-cases/markdown-file-viewer-online",
+    lastModified: "2026-07-16",
     title: "Markdown File Viewer Online - Open .md Files in Browser",
     description:
       "Open and preview .md, .markdown, and Markdown text files online with live rendering, local file support, raw URL import, and export tools.",
@@ -394,6 +401,7 @@ export const seoLandingPages = [
   {
     slug: "document-to-markdown-converter",
     path: "/use-cases/document-to-markdown-converter",
+    lastModified: "2026-07-16",
     title: "Document to Markdown Converter Online",
     description:
       "Convert DOCX, PPTX, XLSX, CSV, HTML, JSON, XML, and text-heavy PDF files to Markdown, then review the result in a live Markdown workspace.",
