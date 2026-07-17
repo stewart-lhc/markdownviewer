@@ -2,6 +2,10 @@ import { randomBytes, createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { get, put } from "@vercel/blob";
+import {
+  normalizeRemoteDocumentContext,
+  type RemoteDocumentContext
+} from "@/lib/markdown/remote-document-context";
 import { starterDocument } from "@/lib/workspace/default-document";
 import { decodeMarkdownShare } from "@/lib/share/share-codec";
 
@@ -12,6 +16,7 @@ export type SharedDocument = {
   id: string;
   markdown: string;
   source: SharedDocumentSource;
+  sourceContext?: RemoteDocumentContext;
   title: string;
 };
 
@@ -20,6 +25,7 @@ type StoredSharedDocument = {
   contentHash: string;
   id: string;
   markdown: string;
+  sourceContext?: RemoteDocumentContext;
   title: string;
 };
 
@@ -89,21 +95,27 @@ function deriveShareTitle(markdown: string, requestedTitle?: string) {
 }
 
 function toStoredDocument(document: SharedDocument): StoredSharedDocument {
+  const sourceContext = normalizeRemoteDocumentContext(document.sourceContext);
+
   return {
     createdAt: document.createdAt,
     contentHash: createHash("sha256").update(document.markdown).digest("hex"),
     id: document.id,
     markdown: document.markdown,
+    ...(sourceContext ? { sourceContext } : {}),
     title: document.title
   };
 }
 
 function fromStoredDocument(document: StoredSharedDocument): SharedDocument {
+  const sourceContext = normalizeRemoteDocumentContext(document.sourceContext);
+
   return {
     createdAt: document.createdAt,
     id: document.id,
     markdown: document.markdown,
     source: "stored",
+    ...(sourceContext ? { sourceContext } : {}),
     title: document.title
   };
 }
@@ -125,6 +137,7 @@ function parseStoredDocument(value: string) {
     contentHash: typeof parsed.contentHash === "string" ? parsed.contentHash : "",
     id: parsed.id,
     markdown: parsed.markdown,
+    sourceContext: normalizeRemoteDocumentContext(parsed.sourceContext),
     title: parsed.title
   });
 }
@@ -223,7 +236,11 @@ export async function getSharedDocument(id: string) {
   return getLegacyUrlDocument(id);
 }
 
-export async function createSharedDocument(markdown: string, title?: string) {
+export async function createSharedDocument(
+  markdown: string,
+  title?: string,
+  sourceContext?: RemoteDocumentContext
+) {
   const normalizedMarkdown = markdown.trimEnd();
 
   if (!normalizedMarkdown.trim()) {
@@ -235,6 +252,7 @@ export async function createSharedDocument(markdown: string, title?: string) {
   }
 
   const documentTitle = deriveShareTitle(normalizedMarkdown, title);
+  const normalizedSourceContext = normalizeRemoteDocumentContext(sourceContext);
   let lastError: unknown;
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -243,6 +261,7 @@ export async function createSharedDocument(markdown: string, title?: string) {
       id: createShareId(documentTitle),
       markdown: normalizedMarkdown,
       source: "stored",
+      ...(normalizedSourceContext ? { sourceContext: normalizedSourceContext } : {}),
       title: documentTitle
     };
 

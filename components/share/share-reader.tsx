@@ -17,6 +17,7 @@ import { getMessages } from "@/lib/i18n/messages";
 import type { Locale } from "@/lib/i18n/locales";
 import { trackProductEvent } from "@/lib/analytics/product-events";
 import { extractHeadings } from "@/lib/markdown/extract-headings";
+import type { RemoteDocumentContext } from "@/lib/markdown/remote-document-context";
 import {
   clampPreviewFontSize,
   clampPreviewLineHeight,
@@ -56,6 +57,7 @@ type ShareReaderProps = {
   markdown: string;
   openWorkspaceHref: string;
   shareId: string;
+  sourceContext?: RemoteDocumentContext;
   useTemplateHref: string;
 };
 
@@ -76,6 +78,7 @@ export function ShareReader({
   markdown,
   openWorkspaceHref,
   shareId,
+  sourceContext,
   useTemplateHref
 }: ShareReaderProps) {
   const localizedMessages = getMessages(locale);
@@ -357,7 +360,7 @@ export function ShareReader({
           ref={previewRef}
           style={previewReaderStyle}
         >
-          <MarkdownRenderer markdown={markdown} />
+          <MarkdownRenderer markdown={markdown} sourceContext={sourceContext} />
         </div>
         <div className="workspace-preview-bottom-bar share-reader-bottom-bar">
           <div className="workspace-preview-bottom-controls">
@@ -418,6 +421,7 @@ export function ShareReader({
           messages={messages.preview}
           onClose={() => setImmersiveReaderOpen(false)}
           readerStyle={previewReaderStyle}
+          sourceContext={sourceContext}
         />
       ) : null}
       {shortcutHelpOpen ? (

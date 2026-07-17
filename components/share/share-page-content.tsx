@@ -73,6 +73,7 @@ export async function SharePageContent({ locale, params }: SharePageContentProps
           markdown={document.markdown}
           openWorkspaceHref={openWorkspaceHref}
           shareId={id}
+          sourceContext={document.sourceContext}
           useTemplateHref={useTemplateHref}
         />
       </div>

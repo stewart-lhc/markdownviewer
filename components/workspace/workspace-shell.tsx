@@ -139,7 +139,11 @@ type WorkspaceShellProps = {
   initialStatusMessage?: string;
   initialEditorPresentationMode?: EditorPresentationMode;
   locale?: Locale;
-  createShare?: (markdown: string, title?: string) => Promise<CreateShareResult>;
+  createShare?: (
+    markdown: string,
+    title?: string,
+    sourceContext?: RemoteDocumentContext
+  ) => Promise<CreateShareResult>;
   loadSource?: (input: string) => Promise<LoadedMarkdownSource>;
   tabRestoreStrategy?: WorkspaceTabRestoreStrategy;
 };
@@ -2951,7 +2955,7 @@ export function WorkspaceShell({
     showShareCopyState("idle");
 
     try {
-      const share = await createShare(currentMarkdown, headings[0]?.text);
+      const share = await createShare(currentMarkdown, headings[0]?.text, activeTab?.sourceContext);
       const shareUrl = `${window.location.origin}${localizePath(`/share/${share.id}`, locale)}`;
       const shareHref = localizePath(`/share/${share.id}`, locale);
       setShareUrl(shareUrl);

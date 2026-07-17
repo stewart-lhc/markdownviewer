@@ -145,9 +145,12 @@ export async function resolveInitialWorkspaceDocument(
       };
     }
 
+    const sourceContext = normalizeRemoteDocumentContext(sharedDocument.sourceContext);
+
     return {
       analyticsContext: analyticsContext("share"),
       markdown: sharedDocument.markdown,
+      ...(sourceContext ? { sourceContext } : {}),
       sourceInput: `share:${shareValue}:${shareAction}`,
       statusMessage: getShareStatusMessage(shareAction, messages)
     };

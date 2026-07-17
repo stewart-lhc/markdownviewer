@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { resolveInitialWorkspaceDocument } from "@/lib/workspace/resolve-initial-document";
 import { importError } from "@/lib/server/import-errors";
+import { createSharedDocument } from "@/lib/share/share-store";
 
 describe("resolveInitialWorkspaceDocument", () => {
   it("falls back to the starter sample when no source is provided", async () => {
@@ -244,6 +245,25 @@ describe("resolveInitialWorkspaceDocument", () => {
     expect(result.analyticsContext).toEqual({
       sourceKind: "share"
     });
+    expect(result).not.toHaveProperty("sourceContext");
+  });
+
+  it("preserves a shared remote document context when opening it in the workspace", async () => {
+    const sourceContext = {
+      kind: "github",
+      owner: "acme",
+      repo: "docs",
+      ref: "main",
+      path: "guides/README.md"
+    } as const;
+    const shared = await createSharedDocument("# Shared remote guide", undefined, sourceContext);
+
+    const result = await resolveInitialWorkspaceDocument({
+      share: shared.id
+    });
+
+    expect(result.sourceInput).toBe(`share:${shared.id}:open`);
+    expect(result.sourceContext).toEqual(sourceContext);
   });
 
   it("marks shared documents opened as editable copies", async () => {
