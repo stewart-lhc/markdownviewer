@@ -1,12 +1,30 @@
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { readdir, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import shareIdPatterns from "../lib/share/share-id-patterns.json" with { type: "json" };
+
+let patternsPath;
+try {
+  patternsPath = fileURLToPath(
+    new URL("../lib/share/share-id-patterns.json", import.meta.url)
+  );
+} catch {
+  // Vite rewrites import.meta.url during tests. npm scripts run from the repo root.
+  patternsPath = path.resolve(
+    process.cwd(),
+    "lib",
+    "share",
+    "share-id-patterns.json"
+  );
+}
+const shareIdPatterns = JSON.parse(readFileSync(patternsPath, "utf8"));
 const currentStoredShareIdPattern = new RegExp(shareIdPatterns.current);
 const historicalStoredShareIdPattern = new RegExp(shareIdPatterns.historical);
 
 const sharePrefix = "shares/";
+const maxStatsPages = 10_000;
+const storageTargets = new Set(["local", "blob"]);
 const allowedDeleteReasons = new Set([
   "abuse",
   "copyright",
@@ -56,15 +74,26 @@ function isoTimestamp(now) {
   return now().toISOString();
 }
 
-function notFoundDeletionResult(id, reason, now) {
+function notFoundDeletionResult(id, reason, storage, now) {
   return {
     action: "delete",
     result: "not-found",
+    storage,
     reason,
     idHash: hashShareId(id),
     bytes: 0,
     timestamp: isoTimestamp(now)
   };
+}
+
+function requireStorageTarget(value) {
+  if (!storageTargets.has(value)) {
+    throw adminError(
+      "SHARE_ADMIN_INVALID_STORAGE_TARGET",
+      "Storage must be explicitly set to local or blob."
+    );
+  }
+  return value;
 }
 
 function requireFiniteNumber(env, name, fallback, { min, max = Infinity }) {
@@ -142,6 +171,7 @@ export async function getShareStorageStats({
   }
 
   const thresholds = readShareStorageThresholds(env);
+  const storage = requireStorageTarget(adapter.storage);
   const currentTime = now();
   const cutoff = currentTime.getTime() - 24 * 60 * 60 * 1000;
   let cursor;
@@ -149,15 +179,29 @@ export async function getShareStorageStats({
   let bytes = 0;
   let growth24hObjects = 0;
   let growth24hBytes = 0;
+  let pageCount = 0;
+  const seenCursors = new Set();
 
   do {
+    pageCount += 1;
+    if (pageCount > maxStatsPages) {
+      throw adminError(
+        "SHARE_ADMIN_INVALID_STORAGE_RESPONSE",
+        "Storage pagination exceeded the safety limit."
+      );
+    }
+
     const page = await adapter.listPage({
       prefix: sharePrefix,
       cursor,
       limit: 1000
     });
 
-    if (!page || !Array.isArray(page.objects)) {
+    if (
+      !page ||
+      !Array.isArray(page.objects) ||
+      typeof page.hasMore !== "boolean"
+    ) {
       throw adminError("SHARE_ADMIN_INVALID_STORAGE_RESPONSE", "Invalid storage list response.");
     }
 
@@ -190,7 +234,22 @@ export async function getShareStorageStats({
       }
     }
 
-    cursor = page.cursor || undefined;
+    if (page.hasMore) {
+      if (
+        typeof page.cursor !== "string" ||
+        !page.cursor ||
+        seenCursors.has(page.cursor)
+      ) {
+        throw adminError(
+          "SHARE_ADMIN_INVALID_STORAGE_RESPONSE",
+          "Storage pagination did not provide a new cursor."
+        );
+      }
+      seenCursors.add(page.cursor);
+      cursor = page.cursor;
+    } else {
+      cursor = undefined;
+    }
   } while (cursor);
 
   const usagePercent = Number(((bytes / thresholds.budgetBytes) * 100).toFixed(2));
@@ -209,6 +268,7 @@ export async function getShareStorageStats({
   return {
     action: "stats",
     result,
+    storage,
     objects,
     bytes,
     growth24hObjects,
@@ -243,6 +303,8 @@ export async function deleteStoredShare(
     throw adminError("SHARE_ADMIN_INVALID_ADAPTER", "A storage adapter is required.");
   }
 
+  const storage = requireStorageTarget(adapter.storage);
+
   const pathname = getSharePathname(id);
   let metadata;
 
@@ -253,7 +315,7 @@ export async function deleteStoredShare(
       throw error;
     }
 
-    return notFoundDeletionResult(id, reason, now);
+    return notFoundDeletionResult(id, reason, storage, now);
   }
 
   if (
@@ -275,12 +337,13 @@ export async function deleteStoredShare(
     if (!adapter.isNotFoundError(error)) {
       throw error;
     }
-    return notFoundDeletionResult(id, reason, now);
+    return notFoundDeletionResult(id, reason, storage, now);
   }
 
   return {
     action: "delete",
     result: "deleted",
+    storage,
     reason,
     idHash: hashShareId(id),
     bytes: metadata.size,
@@ -307,21 +370,33 @@ function localPathFromPathname(directory, pathname) {
 }
 
 function localEtag(file) {
-  return `${file.size}-${file.mtimeMs}`;
+  return [
+    file.dev,
+    file.ino,
+    file.size,
+    file.mtimeNs,
+    file.ctimeNs
+  ].join(":");
 }
 
 export function createLocalShareAdapter(directory) {
   const resolvedDirectory = path.resolve(directory);
 
+  // Rehearsal only: Node cannot atomically unlink-if-stat. This stronger
+  // fingerprint narrows TOCTOU risk, but production deletion must use Blob ETags.
   return {
+    storage: "local",
     async head(pathname) {
-      const file = await stat(localPathFromPathname(resolvedDirectory, pathname));
+      const file = await stat(
+        localPathFromPathname(resolvedDirectory, pathname),
+        { bigint: true }
+      );
       if (!file.isFile()) {
         throw adminError("SHARE_ADMIN_NOT_A_FILE", "The backing object is not a file.");
       }
       return {
         pathname,
-        size: file.size,
+        size: Number(file.size),
         uploadedAt: file.birthtime,
         etag: localEtag(file)
       };
@@ -329,7 +404,7 @@ export function createLocalShareAdapter(directory) {
 
     async delete(pathname, { ifMatch } = {}) {
       const filePath = localPathFromPathname(resolvedDirectory, pathname);
-      const file = await stat(filePath);
+      const file = await stat(filePath, { bigint: true });
       if (!ifMatch || localEtag(file) !== ifMatch) {
         throw adminError(
           "SHARE_ADMIN_PRECONDITION_FAILED",
@@ -345,7 +420,7 @@ export function createLocalShareAdapter(directory) {
 
     async listPage({ cursor }) {
       if (cursor) {
-        return { objects: [] };
+        return { objects: [], hasMore: false };
       }
 
       let entries;
@@ -353,7 +428,7 @@ export function createLocalShareAdapter(directory) {
         entries = await readdir(resolvedDirectory, { withFileTypes: true });
       } catch (error) {
         if (error && typeof error === "object" && error.code === "ENOENT") {
-          return { objects: [] };
+          return { objects: [], hasMore: false };
         }
         throw error;
       }
@@ -361,34 +436,37 @@ export function createLocalShareAdapter(directory) {
       const objects = [];
       for (const entry of entries) {
         if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
-        const file = await stat(path.join(resolvedDirectory, entry.name));
+        const file = await stat(path.join(resolvedDirectory, entry.name), {
+          bigint: true
+        });
         objects.push({
           pathname: `${sharePrefix}${entry.name}`,
-          size: file.size,
+          size: Number(file.size),
           uploadedAt: file.birthtime,
           etag: localEtag(file)
         });
       }
-      return { objects };
+      return { objects, hasMore: false };
     }
   };
 }
 
-export async function createBlobShareAdapter(blobModule) {
+export async function createBlobShareAdapter(blobModule, commandOptions = {}) {
   const blob = blobModule || (await import("@vercel/blob"));
 
   return {
+    storage: "blob",
     async head(pathname) {
-      return blob.head(pathname);
+      return blob.head(pathname, commandOptions);
     },
     async delete(pathname, options) {
-      return blob.del(pathname, options);
+      return blob.del(pathname, { ...options, ...commandOptions });
     },
     isNotFoundError(error) {
       return error instanceof blob.BlobNotFoundError;
     },
     async listPage(options) {
-      const result = await blob.list(options);
+      const result = await blob.list({ ...options, ...commandOptions });
       return {
         objects: result.blobs.map((entry) => ({
           pathname: entry.pathname,
@@ -396,41 +474,82 @@ export async function createBlobShareAdapter(blobModule) {
           uploadedAt: entry.uploadedAt,
           etag: entry.etag
         })),
-        cursor: result.hasMore ? result.cursor : undefined
+        cursor: result.hasMore ? result.cursor : undefined,
+        hasMore: result.hasMore
       };
     }
   };
 }
 
-export async function createDefaultShareAdapter(env = process.env) {
-  if (env.MARKDOWNVIEWER_SHARE_LOCAL_DIRECTORY) {
-    return createLocalShareAdapter(env.MARKDOWNVIEWER_SHARE_LOCAL_DIRECTORY);
+export async function createShareAdapter(storage, env = process.env) {
+  const target = requireStorageTarget(storage);
+
+  if (target === "local") {
+    const directory = env.MARKDOWNVIEWER_SHARE_LOCAL_DIRECTORY;
+    if (!directory || !path.isAbsolute(directory)) {
+      throw adminError(
+        "SHARE_ADMIN_LOCAL_DIRECTORY_REQUIRED",
+        "Local storage requires an explicit absolute directory."
+      );
+    }
+    return createLocalShareAdapter(directory);
   }
 
   const hasToken = Boolean(env.BLOB_READ_WRITE_TOKEN);
   const hasOidc = Boolean(env.BLOB_STORE_ID && env.VERCEL_OIDC_TOKEN);
-  if (hasToken || hasOidc) {
-    return createBlobShareAdapter();
-  }
-
-  if (env.VERCEL) {
+  if (!hasToken && !hasOidc) {
     throw adminError(
-      "SHARE_ADMIN_STORAGE_NOT_CONFIGURED",
-      "Share storage credentials are required in the Vercel runtime."
+      "SHARE_ADMIN_BLOB_CREDENTIALS_REQUIRED",
+      "Blob storage requires explicit credentials."
     );
   }
-
-  return createLocalShareAdapter(path.join(process.cwd(), ".data", "shares"));
+  const commandOptions = hasToken
+    ? { token: env.BLOB_READ_WRITE_TOKEN }
+    : {
+        storeId: env.BLOB_STORE_ID,
+        oidcToken: env.VERCEL_OIDC_TOKEN
+      };
+  return createBlobShareAdapter(undefined, commandOptions);
 }
 
-function parseDeleteArguments(argv) {
-  if (argv.length !== 4 || argv[0] !== "delete" || argv[2] !== "--reason") {
+function parseCliArguments(argv) {
+  const storageFlag = argv.indexOf("--storage");
+  if (
+    storageFlag < 0 ||
+    storageFlag !== argv.lastIndexOf("--storage") ||
+    storageFlag + 1 >= argv.length
+  ) {
     throw adminError(
       "SHARE_ADMIN_INVALID_ARGUMENTS",
-      "Usage: delete <stored-id> --reason <reason>."
+      "Usage requires --storage local|blob."
     );
   }
-  return { id: argv[1], reason: argv[3] };
+
+  const storage = requireStorageTarget(argv[storageFlag + 1]);
+  const commandArguments = argv.filter(
+    (_value, index) => index !== storageFlag && index !== storageFlag + 1
+  );
+
+  if (commandArguments.length === 1 && commandArguments[0] === "stats") {
+    return { command: "stats", storage };
+  }
+
+  if (
+    commandArguments.length !== 4 ||
+    commandArguments[0] !== "delete" ||
+    commandArguments[2] !== "--reason"
+  ) {
+    throw adminError(
+      "SHARE_ADMIN_INVALID_ARGUMENTS",
+      "Usage: delete <stored-id> --reason <reason> --storage local|blob."
+    );
+  }
+  return {
+    command: "delete",
+    id: commandArguments[1],
+    reason: commandArguments[3],
+    storage
+  };
 }
 
 export async function runShareAdminCli(
@@ -441,15 +560,25 @@ export async function runShareAdminCli(
     adapter: suppliedAdapter
   } = {}
 ) {
-  const adapter = suppliedAdapter || (await createDefaultShareAdapter(env));
+  const parsed = parseCliArguments(argv);
+  const adapter = suppliedAdapter || (await createShareAdapter(parsed.storage, env));
 
-  if (argv.length === 1 && argv[0] === "stats") {
+  if (adapter.storage !== parsed.storage) {
+    throw adminError(
+      "SHARE_ADMIN_STORAGE_TARGET_MISMATCH",
+      "The adapter does not match the explicit storage target."
+    );
+  }
+
+  if (parsed.command === "stats") {
     const output = await getShareStorageStats({ adapter, env, now });
     return { output, exitCode: statusExitCode(output.result) };
   }
 
-  const { id, reason } = parseDeleteArguments(argv);
-  const output = await deleteStoredShare(id, reason, { adapter, now });
+  const output = await deleteStoredShare(parsed.id, parsed.reason, {
+    adapter,
+    now
+  });
   return { output, exitCode: 0 };
 }
 
@@ -465,11 +594,13 @@ export function isMainModule(metaUrl = import.meta.url, argv1 = process.argv[1])
 export function formatShareAdminFailure(
   error,
   action,
+  storage,
   now = () => new Date()
 ) {
   return {
     action: action === "delete" ? "delete" : "stats",
     result: "error",
+    storage: storageTargets.has(storage) ? storage : "unknown",
     code:
       error instanceof ShareAdminError
         ? error.code
@@ -484,7 +615,12 @@ if (isMainModule()) {
     process.stdout.write(`${JSON.stringify(output)}\n`);
     process.exitCode = exitCode;
   } catch (error) {
-    const output = formatShareAdminFailure(error, process.argv[2]);
+    const storageIndex = process.argv.indexOf("--storage");
+    const output = formatShareAdminFailure(
+      error,
+      process.argv[2],
+      storageIndex >= 0 ? process.argv[storageIndex + 1] : undefined
+    );
     process.stderr.write(`${JSON.stringify(output)}\n`);
     process.exitCode = 3;
   }

@@ -8,6 +8,7 @@ import { isStoredShareIdCandidate as isStoredShareIdCandidateTs } from "@/lib/sh
 
 const temporaryDirectories = new Set<string>();
 const projectRoot = process.cwd();
+const originalEnv = { ...process.env };
 
 async function loadAdminModule() {
   return import(pathToFileURL(path.join(projectRoot, "scripts", "share-admin.mjs")).href);
@@ -43,7 +44,19 @@ function safeSubprocessEnv(directory: string, extra: Record<string, string> = {}
   };
 }
 
+function storedSharePayload(id: string, markdown = "# CLI rehearsal") {
+  return JSON.stringify({
+    createdAt: "2026-07-17T00:00:00.000Z",
+    contentHash: createHash("sha256").update(markdown).digest("hex"),
+    id,
+    markdown,
+    title: "CLI rehearsal"
+  });
+}
+
 afterEach(async () => {
+  process.env = { ...originalEnv };
+  vi.resetModules();
   await Promise.all(
     [...temporaryDirectories].map((directory) =>
       rm(directory, { recursive: true, force: true })
@@ -83,6 +96,7 @@ describe("share admin deletion", () => {
   it("requires a safe stored candidate, a fixed reason and an exact backing object", async () => {
     const { deleteStoredShare } = await loadAdminModule();
     const adapter = {
+      storage: "local",
       head: vi.fn(),
       delete: vi.fn(),
       isNotFoundError: () => false
@@ -105,6 +119,7 @@ describe("share admin deletion", () => {
     const id = "s_0123456789abcdef01234567_release";
     const pathname = `shares/${id}.json`;
     const adapter = {
+      storage: "blob",
       head: vi.fn().mockResolvedValue({ pathname, size: 321, etag: "etag-1" }),
       delete: vi.fn().mockResolvedValue(undefined),
       isNotFoundError: () => false
@@ -120,6 +135,7 @@ describe("share admin deletion", () => {
     expect(result).toEqual({
       action: "delete",
       result: "deleted",
+      storage: "blob",
       reason: "privacy",
       idHash: createHash("sha256").update(id).digest("hex").slice(0, 16),
       bytes: 321,
@@ -136,6 +152,7 @@ describe("share admin deletion", () => {
 
     const missing = await deleteStoredShare(id, "owner-request", {
       adapter: {
+        storage: "local",
         head: vi.fn().mockRejectedValue(notFound),
         delete: vi.fn(),
         isNotFoundError: (error: unknown) => error === notFound
@@ -146,6 +163,7 @@ describe("share admin deletion", () => {
 
     const disappeared = await deleteStoredShare(id, "owner-request", {
       adapter: {
+        storage: "local",
         head: vi.fn().mockResolvedValue({
           pathname: `shares/${id}.json`,
           size: 12,
@@ -161,6 +179,7 @@ describe("share admin deletion", () => {
     await expect(
       deleteStoredShare(id, "owner-request", {
         adapter: {
+          storage: "local",
           head: vi.fn().mockRejectedValue(authFailure),
           delete: vi.fn(),
           isNotFoundError: () => false
@@ -176,6 +195,7 @@ describe("share admin deletion", () => {
     await expect(
       deleteStoredShare(id, "test", {
         adapter: {
+          storage: "blob",
           head: vi.fn().mockResolvedValue({
             pathname: "shares/another.json",
             size: 1,
@@ -250,16 +270,18 @@ describe("share storage stats", () => {
           { pathname: "shares/a.json", size: 400, uploadedAt: new Date("2026-07-17T10:00:00Z") },
           { pathname: "shares/b.json", size: 600, uploadedAt: new Date("2026-07-15T10:00:00Z") }
         ],
+        hasMore: true,
         cursor: "page-2"
       })
       .mockResolvedValueOnce({
         objects: [
           { pathname: "shares/c.json", size: 500, uploadedAt: new Date("2026-07-17T11:00:00Z") }
-        ]
+        ],
+        hasMore: false
       });
 
     const result = await getShareStorageStats({
-      adapter: { listPage },
+      adapter: { storage: "blob", listPage },
       now: () => new Date("2026-07-17T12:00:00Z"),
       env: {
         MARKDOWNVIEWER_SHARE_STORAGE_BUDGET_BYTES: "10000",
@@ -283,6 +305,7 @@ describe("share storage stats", () => {
     expect(result).toMatchObject({
       action: "stats",
       result: "ok",
+      storage: "blob",
       objects: 3,
       bytes: 1500,
       growth24hObjects: 2,
@@ -297,12 +320,14 @@ describe("share storage stats", () => {
     const { getShareStorageStats, statusExitCode } = await loadAdminModule();
     const now = () => new Date("2026-07-17T12:00:00Z");
     const adapter = (size: number, count = 1) => ({
+      storage: "blob",
       listPage: vi.fn().mockResolvedValue({
         objects: Array.from({ length: count }, (_, index) => ({
           pathname: `shares/${index}.json`,
           size: index === 0 ? size : 0,
           uploadedAt: new Date("2026-07-17T11:00:00Z")
-        }))
+        })),
+        hasMore: false
       })
     });
 
@@ -340,6 +365,33 @@ describe("share storage stats", () => {
     expect(result).toMatchObject({ result: "ok", objects: 0, bytes: 0 });
   });
 
+  it("fails closed on missing or repeated pagination cursors", async () => {
+    const { getShareStorageStats } = await loadAdminModule();
+
+    await expect(
+      getShareStorageStats({
+        adapter: {
+          storage: "blob",
+          listPage: vi.fn().mockResolvedValue({ objects: [], hasMore: true })
+        },
+        env: {}
+      })
+    ).rejects.toMatchObject({ code: "SHARE_ADMIN_INVALID_STORAGE_RESPONSE" });
+
+    await expect(
+      getShareStorageStats({
+        adapter: {
+          storage: "blob",
+          listPage: vi
+            .fn()
+            .mockResolvedValueOnce({ objects: [], hasMore: true, cursor: "same" })
+            .mockResolvedValueOnce({ objects: [], hasMore: true, cursor: "same" })
+        },
+        env: {}
+      })
+    ).rejects.toMatchObject({ code: "SHARE_ADMIN_INVALID_STORAGE_RESPONSE" });
+  });
+
   it("redacts arbitrary storage error messages and codes from CLI failures", async () => {
     const { formatShareAdminFailure } = await loadAdminModule();
     const failure = Object.assign(new Error("token=super-secret title=private"), {
@@ -349,12 +401,14 @@ describe("share storage stats", () => {
     const output = formatShareAdminFailure(
       failure,
       "delete",
+      "blob",
       () => new Date("2026-07-17T12:00:00Z")
     );
 
     expect(output).toEqual({
       action: "delete",
       result: "error",
+      storage: "blob",
       code: "SHARE_ADMIN_OPERATION_FAILED",
       timestamp: "2026-07-17T12:00:00.000Z"
     });
@@ -364,11 +418,30 @@ describe("share storage stats", () => {
 });
 
 describe("share admin package CLI", () => {
+  it("requires an explicit storage target and explicit credentials", async () => {
+    const { runShareAdminCli } = await loadAdminModule();
+
+    await expect(runShareAdminCli(["stats"], { env: {} })).rejects.toMatchObject({
+      code: "SHARE_ADMIN_INVALID_ARGUMENTS"
+    });
+    await expect(
+      runShareAdminCli(["stats", "--storage", "local"], { env: {} })
+    ).rejects.toMatchObject({ code: "SHARE_ADMIN_LOCAL_DIRECTORY_REQUIRED" });
+    await expect(
+      runShareAdminCli(["stats", "--storage", "blob"], { env: {} })
+    ).rejects.toMatchObject({ code: "SHARE_ADMIN_BLOB_CREDENTIALS_REQUIRED" });
+    await expect(
+      runShareAdminCli(["stats", "--storage", "blob"], {
+        env: { MARKDOWNVIEWER_SHARE_LOCAL_DIRECTORY: "D:\\tmp\\must-not-fallback" }
+      })
+    ).rejects.toMatchObject({ code: "SHARE_ADMIN_BLOB_CREDENTIALS_REQUIRED" });
+  });
+
   it("runs stats through npm on Windows with an explicitly isolated local adapter", async () => {
     const directory = await createTemporaryDirectory("subprocess-ok");
     const result = spawnSync(
       process.env.ComSpec || "cmd.exe",
-      ["/d", "/s", "/c", "npm run share:admin -- stats"],
+      ["/d", "/s", "/c", "npm run share:admin -- stats --storage local"],
       {
         cwd: projectRoot,
         env: safeSubprocessEnv(directory),
@@ -381,6 +454,7 @@ describe("share admin package CLI", () => {
     expect(JSON.parse(result.stdout.trim().split(/\r?\n/).at(-1)!)).toMatchObject({
       action: "stats",
       result: "ok",
+      storage: "local",
       objects: 0
     });
   });
@@ -390,7 +464,7 @@ describe("share admin package CLI", () => {
     await writeFile(path.join(directory, "budget.json"), "12345", "utf8");
     const result = spawnSync(
       process.env.ComSpec || "cmd.exe",
-      ["/d", "/s", "/c", "npm run share:admin -- stats"],
+      ["/d", "/s", "/c", "npm run share:admin -- stats --storage local"],
       {
         cwd: projectRoot,
         env: safeSubprocessEnv(directory, {
@@ -406,7 +480,60 @@ describe("share admin package CLI", () => {
     expect(result.status).toBe(2);
     expect(JSON.parse(result.stdout.trim().split(/\r?\n/).at(-1)!)).toMatchObject({
       action: "stats",
-      result: "critical"
+      result: "critical",
+      storage: "local"
     });
+  });
+
+  it("deletes through the real npm CLI and makes the share unreadable to the application", async () => {
+    const directory = await createTemporaryDirectory("subprocess-delete");
+    const id = "s_222222222222222222222222_cli-rehearsal";
+    await writeFile(
+      path.join(directory, `${id}.json`),
+      storedSharePayload(id),
+      "utf8"
+    );
+
+    process.env = safeSubprocessEnv(directory);
+    vi.resetModules();
+    const { getSharedDocument: getBeforeDelete } = await import(
+      "@/lib/share/share-store"
+    );
+    await expect(getBeforeDelete(id)).resolves.toMatchObject({
+      id,
+      markdown: "# CLI rehearsal"
+    });
+
+    const result = spawnSync(
+      process.env.ComSpec || "cmd.exe",
+      [
+        "/d",
+        "/s",
+        "/c",
+        `npm run share:admin -- delete ${id} --reason test --storage local`
+      ],
+      {
+        cwd: projectRoot,
+        env: safeSubprocessEnv(directory),
+        encoding: "utf8",
+        windowsHide: true
+      }
+    );
+
+    expect(result.status, result.stderr).toBe(0);
+    const output = JSON.parse(result.stdout.trim().split(/\r?\n/).at(-1)!);
+    expect(output).toMatchObject({
+      action: "delete",
+      result: "deleted",
+      storage: "local",
+      reason: "test"
+    });
+    expect(JSON.stringify(output)).not.toContain(id);
+
+    vi.resetModules();
+    const { getSharedDocument: getAfterDelete } = await import(
+      "@/lib/share/share-store"
+    );
+    await expect(getAfterDelete(id)).resolves.toBeNull();
   });
 });
