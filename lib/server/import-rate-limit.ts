@@ -29,6 +29,7 @@ export type ImportRateLimitOptions = {
   databaseUrl?: string | null;
   isProduction?: boolean;
   isVercel?: boolean;
+  keyNamespace?: string;
   limit?: number;
   now?: Date;
   secret?: string | null;
@@ -119,8 +120,9 @@ export function getTrustedImportClientAddress(
   return injected ? normalizeClientAddress(injected) : "127.0.0.1";
 }
 
-function hashClientAddress(address: string, secret: string) {
-  return createHmac("sha256", secret).update(address).digest("hex");
+function hashClientAddress(address: string, secret: string, keyNamespace?: string) {
+  const input = keyNamespace ? `${keyNamespace}\0${address}` : address;
+  return createHmac("sha256", secret).update(input).digest("hex");
 }
 
 export async function consumeImportRateLimit(
@@ -176,7 +178,11 @@ export async function consumeImportRateLimit(
   }
 
   const sql = options.sql ?? getSqlClient(databaseUrl as string);
-  const keyHash = hashClientAddress(clientAddress, effectiveSecret);
+  const keyHash = hashClientAddress(
+    clientAddress,
+    effectiveSecret,
+    options.keyNamespace
+  );
 
   try {
     await ensureSchema(sql);
