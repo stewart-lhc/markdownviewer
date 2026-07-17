@@ -124,13 +124,12 @@ describe("share store hardening", () => {
     expect(loaded).toMatchObject({ id: created.id, source: "stored", sourceContext });
   });
 
-  it("rejects an oversized Blob from metadata without touching its stream", async () => {
+  it("cancels an oversized Blob response rejected from metadata", async () => {
     const id = "s_00112233445566778899aabb_large";
-    let read = false;
+    let cancelled = false;
     const stream = {
-      getReader() {
-        read = true;
-        throw new Error("oversized metadata must short-circuit before reading");
+      async cancel() {
+        cancelled = true;
       }
     } as unknown as ReadableStream<Uint8Array>;
     const get = vi.fn().mockResolvedValue({
@@ -144,7 +143,24 @@ describe("share store hardening", () => {
     const { getSharedDocument } = await import("@/lib/share/share-store");
 
     await expect(getSharedDocument(id)).resolves.toBeNull();
-    expect(read).toBe(false);
+    expect(cancelled).toBe(true);
+  });
+
+  it("best-effort cancels a Blob response with an unexpected status", async () => {
+    const id = "s_00112233445566778899aabb_status";
+    const cancel = vi.fn().mockResolvedValue(undefined);
+    const get = vi.fn().mockResolvedValue({
+      statusCode: 502,
+      blob: { pathname: `shares/${id}.json`, size: 0 },
+      stream: { cancel }
+    });
+    vi.doMock("@vercel/blob", () => ({ get, put: vi.fn() }));
+    configureBlob();
+
+    const { getSharedDocument } = await import("@/lib/share/share-store");
+
+    await expect(getSharedDocument(id)).resolves.toBeNull();
+    expect(cancel).toHaveBeenCalledOnce();
   });
 
   it("cancels a Blob stream that exceeds the byte limit despite small metadata", async () => {
@@ -205,8 +221,10 @@ describe("share store hardening", () => {
   it("rejects a Blob whose returned pathname does not match the requested id", async () => {
     const id = "s_00112233445566778899aabb_pathname";
     const payload = storedPayload(id);
+    const cancel = vi.fn().mockResolvedValue(undefined);
     const get = vi.fn().mockResolvedValue({
       ...blobResult(id, payload),
+      stream: { cancel },
       blob: {
         pathname: "shares/s_ffeeddccbbaa998877665544_other.json",
         size: new TextEncoder().encode(payload).byteLength
@@ -218,6 +236,7 @@ describe("share store hardening", () => {
     const { getSharedDocument } = await import("@/lib/share/share-store");
 
     await expect(getSharedDocument(id)).resolves.toBeNull();
+    expect(cancel).toHaveBeenCalledOnce();
   });
 
   it.each([
@@ -272,13 +291,14 @@ describe("share store hardening", () => {
   it("prefers an exact stored object for an ambiguous md-* id, then falls back to legacy decoding", async () => {
     const id = "md-abcdefgh";
     const payload = storedPayload(id, "# Exact stored object");
+    const decodeMarkdownShare = vi.fn(
+      (value: string) => value === id ? "# Legacy decoded object" : null
+    );
     const get = vi.fn()
       .mockResolvedValueOnce(blobResult(id, payload))
       .mockResolvedValueOnce(null);
     vi.doMock("@vercel/blob", () => ({ get, put: vi.fn() }));
-    vi.doMock("@/lib/share/share-codec", () => ({
-      decodeMarkdownShare: (value: string) => value === id ? "# Legacy decoded object" : null
-    }));
+    vi.doMock("@/lib/share/share-codec", () => ({ decodeMarkdownShare }));
     configureBlob();
 
     const { getSharedDocument } = await import("@/lib/share/share-store");
@@ -291,6 +311,87 @@ describe("share store hardening", () => {
       markdown: "# Legacy decoded object",
       source: "legacy-url"
     });
+    expect(decodeMarkdownShare).toHaveBeenCalledOnce();
+  });
+
+  it("does not decode an ambiguous legacy id after a Blob read error", async () => {
+    const id = "md-abcdefgh";
+    const decodeMarkdownShare = vi.fn().mockReturnValue("# Legacy decoded object");
+    const get = vi.fn().mockRejectedValue(new Error("Blob authentication failed"));
+    vi.doMock("@vercel/blob", () => ({ get, put: vi.fn() }));
+    vi.doMock("@/lib/share/share-codec", () => ({ decodeMarkdownShare }));
+    configureBlob();
+
+    const { getSharedDocument } = await import("@/lib/share/share-store");
+
+    await expect(getSharedDocument(id)).resolves.toBeNull();
+    expect(decodeMarkdownShare).not.toHaveBeenCalled();
+  });
+
+  it("does not decode an ambiguous legacy id when its exact Blob is invalid", async () => {
+    const id = "md-abcdefgh";
+    const payload = JSON.stringify({
+      ...JSON.parse(storedPayload(id)),
+      contentHash: "0".repeat(64)
+    });
+    const decodeMarkdownShare = vi.fn().mockReturnValue("# Legacy decoded object");
+    const get = vi.fn().mockResolvedValue(blobResult(id, payload));
+    vi.doMock("@vercel/blob", () => ({ get, put: vi.fn() }));
+    vi.doMock("@/lib/share/share-codec", () => ({ decodeMarkdownShare }));
+    configureBlob();
+
+    const { getSharedDocument } = await import("@/lib/share/share-store");
+
+    await expect(getSharedDocument(id)).resolves.toBeNull();
+    expect(decodeMarkdownShare).not.toHaveBeenCalled();
+  });
+
+  it("does not decode an ambiguous legacy id when its exact local file is corrupt", async () => {
+    const directory = path.join("D:\\tmp", `share-store-${Date.now()}-${Math.random()}`);
+    const id = "md-abcdefgh";
+    const decodeMarkdownShare = vi.fn().mockReturnValue("# Legacy decoded object");
+    configureLocal(directory);
+    await mkdir(directory, { recursive: true });
+    await writeFile(path.join(directory, `${id}.json`), "{", "utf8");
+    vi.doMock("@/lib/share/share-codec", () => ({ decodeMarkdownShare }));
+
+    const { getSharedDocument } = await import("@/lib/share/share-store");
+
+    await expect(getSharedDocument(id)).resolves.toBeNull();
+    expect(decodeMarkdownShare).not.toHaveBeenCalled();
+  });
+
+  it("decodes an ambiguous legacy id only after an exact local ENOENT", async () => {
+    const directory = path.join("D:\\tmp", `share-store-${Date.now()}-${Math.random()}`);
+    const id = "md-abcdefgh";
+    const decodeMarkdownShare = vi.fn().mockReturnValue("# Legacy decoded object");
+    configureLocal(directory);
+    vi.doMock("@/lib/share/share-codec", () => ({ decodeMarkdownShare }));
+
+    const { getSharedDocument } = await import("@/lib/share/share-store");
+
+    await expect(getSharedDocument(id)).resolves.toMatchObject({
+      markdown: "# Legacy decoded object",
+      source: "legacy-url"
+    });
+    expect(decodeMarkdownShare).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["empty", "   ", "SHARE_CONTENT_REQUIRED", 400],
+    ["oversized", "x".repeat(500_001), "SHARE_CONTENT_TOO_LARGE", 413]
+  ])("returns a structured error for %s Markdown", async (_label, markdown, code, status) => {
+    const put = vi.fn();
+    vi.doMock("@vercel/blob", () => ({ get: vi.fn(), put }));
+    configureBlob();
+
+    const { createSharedDocument } = await import("@/lib/share/share-store");
+
+    await expect(createSharedDocument(markdown)).rejects.toMatchObject({
+      code,
+      status
+    });
+    expect(put).not.toHaveBeenCalled();
   });
 });
 
