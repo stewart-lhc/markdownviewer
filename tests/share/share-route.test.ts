@@ -85,7 +85,7 @@ describe("share route", () => {
 
     const payload = (await response.json()) as { id: string; title: string };
 
-    expect(payload.id).toMatch(/^stored-share-[a-z0-9_-]+$/);
+    expect(payload.id).toMatch(/^s_[0-9a-f]{24}_stored-share$/);
     expect(payload.id).not.toContain("md-");
     expect(payload.id.length).toBeLessThan(90);
     expect(payload.title).toBe("Stored share");
