@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const readme = readFileSync(resolve(repoRoot, "README.md"), "utf8");
+const changelog = readFileSync(resolve(repoRoot, "CHANGELOG.md"), "utf8");
 
 function readRequiredRepositoryFile(path: string) {
   const absolutePath = resolve(repoRoot, path);
@@ -66,6 +67,24 @@ function markdownTargets(markdown: string) {
 }
 
 describe("repository trust surface", () => {
+  it("records the repository trust cleanup as the latest CalVer entry without release overclaims", () => {
+    const versionHeadings = [...changelog.matchAll(/^## .+$/gmu)];
+    expect(versionHeadings[0]?.[0]).toBe("## 26.717 - 2026-07-17");
+
+    const latestEntry = changelog.slice(
+      versionHeadings[0]?.index ?? 0,
+      versionHeadings[1]?.index ?? changelog.length
+    );
+
+    expect(latestEntry).toMatch(/README[^\n]*(?:backlink|anchor|SEO|索链)/iu);
+    expect(latestEntry).toMatch(/README[^\n]*(?:Data handling|数据处理)/iu);
+    expect(latestEntry).toContain("CONTRIBUTING.md");
+    expect(latestEntry).toMatch(/Issue[^\n]*PR[^\n]*templates?/iu);
+    expect(latestEntry).toMatch(/v0\.2\.0[^\n]*(?:May 30, 2026|2026-05-30)[^\n]*(?:PWA|file-opening|文件打开)/iu);
+    expect(latestEntry).not.toMatch(/(?:GitHub Release metadata|GitHub Release 元数据)[^\n]*(?:has been|was|已)(?:\s+been)?\s*(?:updated|更新)/iu);
+    expect(latestEntry).not.toMatch(/#(?:7|8)[^\n]*(?:deployed|production|已部署|生产)/iu);
+  });
+
   it("removes backlink, anchor-text, and SEO keyword-list copy", () => {
     for (const phrase of forbiddenPhrases) {
       expect(readme).not.toContain(phrase);

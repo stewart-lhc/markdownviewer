@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented in this file.
 
+## 26.717 - 2026-07-17
+
+### Changed
+
+- 删除 README 中面向 backlink、anchor text 和 SEO keyword list 的索链文案，将仓库入口收敛为可复现的产品使用、开发与贡献路径。
+- 补齐 README 的 Data handling、已知限制、自托管生产依赖和匿名分享 `noindex` 边界，并保持中英文说明与实际实现一致。
+- 新增 `CONTRIBUTING.md`、结构化 Bug/Feature Issue Forms 和轻量 PR template，要求提供验证证据并避免提交 secret、私有内容或生产数据。
+- 澄清双轨版本记录：`v0.2.0` 仍只代表 2026-05-30 的 PWA 与文件打开里程碑；后续 hosted web-app 变化继续由 CalVer changelog 记录。本条目不修改 GitHub Release metadata，也不创建新 tag 或 Release。
+
 ## 26.716 - 2026-07-16
 
 ### Fixed
