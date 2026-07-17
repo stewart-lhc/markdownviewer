@@ -16,6 +16,10 @@ describe("seo landing page data", () => {
 
   it("keeps every page complete enough to avoid thin landing pages", () => {
     for (const page of seoLandingPages) {
+      expect(page.lastModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(new Date(`${page.lastModified}T00:00:00.000Z`).toISOString()).toBe(
+        `${page.lastModified}T00:00:00.000Z`
+      );
       expect(page.title.length).toBeGreaterThan(20);
       expect(page.description.length).toBeGreaterThan(80);
       expect(page.h1.length).toBeGreaterThan(10);

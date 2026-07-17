@@ -20,28 +20,42 @@ type HeroImportActionsProps = {
   locale: Locale;
   page?: string;
   surface?: string;
+  trackLandingView?: boolean;
 };
 
 export function HeroImportActions({
   entryPoint = "home",
   locale,
   page = "home",
-  surface = "home"
+  surface = "home",
+  trackLandingView = true
 }: HeroImportActionsProps) {
   const messages = getMessages(locale).landing.hero;
   const workspaceMessages = getMessages(locale).workspace;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const trackedLandingViewKeyRef = useRef<string | null>(null);
   const [status, setStatus] = useState<string>();
   const workspacePath = localizePath("/workspace", locale);
 
   useEffect(() => {
+    if (!trackLandingView) {
+      return;
+    }
+
+    const landingViewKey = JSON.stringify([entryPoint, locale, page, surface]);
+
+    if (trackedLandingViewKeyRef.current === landingViewKey) {
+      return;
+    }
+
+    trackedLandingViewKeyRef.current = landingViewKey;
     trackProductEvent("landing_view", {
       entry_point: entryPoint,
       locale,
       page,
       surface
     });
-  }, [entryPoint, locale, page, surface]);
+  }, [entryPoint, locale, page, surface, trackLandingView]);
 
   function trackSourceSelected(sourceKind: AnalyticsSourceKind) {
     trackProductEvent("source_selected", {

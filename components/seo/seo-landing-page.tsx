@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LandingTopbar } from "@/components/landing/topbar";
 import { HeroImportActions } from "@/components/landing/hero-import-actions";
+import { SeoLandingAnalytics } from "@/components/seo/seo-landing-analytics";
 import { getMessages } from "@/lib/i18n/messages";
 import {
   getSeoLandingPage,
@@ -126,6 +127,7 @@ export function SeoLandingPageContent({ slug }: SeoLandingPageContentProps) {
 
   return (
     <main className="landing seo-landing-page" lang="en">
+      <SeoLandingAnalytics entryPoint={page.slug} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(buildFaqJsonLd(page)) }}
@@ -151,6 +153,7 @@ export function SeoLandingPageContent({ slug }: SeoLandingPageContentProps) {
               locale="en"
               page={page.slug}
               surface="seo-landing"
+              trackLandingView={false}
             />
           ) : (
             <div className="hero-actions">

@@ -117,7 +117,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }),
     ...seoLandingPages.map((page) => ({
       url: `${siteUrl}${page.path}`,
-      lastModified,
+      lastModified: new Date(`${page.lastModified}T00:00:00.000Z`),
       changeFrequency: "monthly" as const,
       priority: 0.75
     }))

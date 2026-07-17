@@ -10,6 +10,13 @@ All notable changes to this project are documented in this file.
 - 补齐 README 的 Data handling、已知限制、自托管生产依赖和匿名分享 `noindex` 边界，并保持中英文说明与实际实现一致。
 - 新增 `CONTRIBUTING.md`、结构化 Bug/Feature Issue Forms 和轻量 PR template，要求提供验证证据并避免提交 secret、私有内容或生产数据。
 - 澄清双轨版本记录：`v0.2.0` 仍只代表 2026-05-30 的 PWA 与文件打开里程碑；后续 hosted web-app 变化继续由 CalVer changelog 记录。本条目不修改 GitHub Release metadata，也不创建新 tag 或 Release。
+- 为七个 SEO 落地页统一低基数 `landing_view` 口径，避免 React StrictMode 重放造成双计，同时在客户端复用组件并切换入口时保留新的合法 page view。
+- 将七个 SEO 页面的 sitemap `lastModified` 固定到各页面实际输出变更日期，不再随无关的产品更新自动漂移；页面正文、metadata、canonical 和路由继续冻结到 GSC 观察门满足。
+- 新增 2026-07-17 GSC 逐页基线与 Keep / Improve / Consolidate 候选决策记录；低流量查询隐私阈值、多域 GA4 和尚未上线的 `activation_completed` 均明确标记为不可直接比较边界。
+
+### Tests
+
+- 新增七个 SEO route 与首页在 StrictMode 下的 landing view 精确计数、同实例 prop-change 归因，以及 sitemap 日期不随未来产品更新时间漂移的回归测试。
 
 ## 26.716 - 2026-07-16
 
