@@ -1,2 +1,3 @@
 public/fixtures/markdown-rendering/v1/** text eol=lf
 lib/compatibility/markdown-rendering-fixture.ts text eol=lf
+public/compatibility/markdown-rendering/v1/observations/** text eol=lf

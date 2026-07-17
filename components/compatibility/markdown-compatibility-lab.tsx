@@ -93,7 +93,7 @@ export function buildMarkdownCompatibilityLabMetadata(): Metadata {
   const title = "Markdown Rendering Compatibility Lab | Markdownviewer";
 
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: { canonical: canonicalUrl },
     robots: { follow: true, index: true },
@@ -196,7 +196,7 @@ export function MarkdownCompatibilityLab() {
           <div className="compat-lab__section-head">
             <p className="eyebrow">Environments</p>
             <h2 id="compat-lab-environments">Named test environments</h2>
-            <p>GitHub is a dated hosted snapshot; CommonMark output comes from a fixed reference implementation; Markdownviewer is tied to a tested app commit.</p>
+            <p>GitHub is a dated human observation of a live hosted renderer; CommonMark output comes from a fixed reference implementation; Markdownviewer is tied to a tested app commit.</p>
           </div>
           <div className="compat-lab__environment-grid">
             {markdownRenderingLab.environments.map((environment) => (
@@ -208,7 +208,10 @@ export function MarkdownCompatibilityLab() {
                 <h3>{environment.label}</h3>
                 <p className="compat-lab__version">{environment.version}</p>
                 <p>{environment.method}</p>
-                <a href={environment.evidenceUrl}>Inspect environment evidence</a>
+                <a href={environment.evidenceUrl}>Inspect {environment.label} evidence</a>
+                {environment.liveUrl ? (
+                  <a href={environment.liveUrl}>Rerun in {environment.label}</a>
+                ) : null}
               </article>
             ))}
           </div>
@@ -220,7 +223,12 @@ export function MarkdownCompatibilityLab() {
             <h2 id="compat-lab-results">Case-by-case observations</h2>
             <p>States are textual as well as visual. “Extension unavailable” is a scope boundary, not a failed conformance claim.</p>
           </div>
-          <div className="compat-lab__table-wrap">
+          <div
+            aria-label="Scrollable compatibility results"
+            className="compat-lab__table-wrap"
+            role="region"
+            tabIndex={0}
+          >
             <table aria-label="Markdown rendering fixture observations" className="compat-lab__table">
               <thead>
                 <tr>
@@ -273,7 +281,7 @@ export function MarkdownCompatibilityLab() {
           <div className="compat-lab__section-head">
             <p className="eyebrow">Portable evidence</p>
             <h2 id="compat-lab-evidence">Evidence you can inspect</h2>
-            <p>Inputs, expected behavior, observed results, license, immutable snapshot, and screenshot remain independently accessible.</p>
+            <p>Inputs, expected behavior, observed results, license, append-only observation record, and screenshot remain independently accessible.</p>
           </div>
           <div className="compat-lab__evidence-grid">
             <figure className="surface-card compat-lab__screenshot">

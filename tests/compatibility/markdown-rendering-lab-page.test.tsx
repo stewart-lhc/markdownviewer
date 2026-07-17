@@ -32,6 +32,10 @@ describe("Markdown compatibility lab page", () => {
   it("shows all 12 cases for all three environments with textual states", () => {
     render(<MarkdownCompatibilityLab />);
 
+    expect(
+      screen.getByRole("region", { name: "Scrollable compatibility results" })
+    ).toHaveAttribute("tabindex", "0");
+
     const table = screen.getByRole("table", { name: "Markdown rendering fixture observations" });
     const rows = within(table).getAllByRole("row");
 
@@ -60,12 +64,27 @@ describe("Markdown compatibility lab page", () => {
       "src",
       "/compatibility/markdown-rendering/v1/markdownviewer-overview.webp"
     );
+
+    for (const environment of markdownRenderingLab.environments) {
+      expect(
+        screen.getByRole("link", { name: `Inspect ${environment.label} evidence` })
+      ).toHaveAttribute("href", environment.evidenceUrl);
+    }
+
+    const githubEnvironment = markdownRenderingLab.environments.find(
+      ({ id }) => id === "github-web"
+    );
+    expect(
+      screen.getByRole("link", { name: "Rerun in GitHub Web Markdown file" })
+    ).toHaveAttribute("href", githubEnvironment?.liveUrl);
   });
 
   it("emits indexable canonical metadata without comparison superlatives", () => {
     const metadata = buildMarkdownCompatibilityLabMetadata();
 
-    expect(metadata.title).toBe("Markdown Rendering Compatibility Lab | Markdownviewer");
+    expect(metadata.title).toEqual({
+      absolute: "Markdown Rendering Compatibility Lab | Markdownviewer"
+    });
     expect(metadata.alternates).toEqual({
       canonical: "https://markdownviewer.run/compatibility/markdown-rendering"
     });

@@ -37,6 +37,16 @@ const screenshotPath = join(
   "markdownviewer-overview.webp"
 );
 
+const githubObservationPath = join(
+  process.cwd(),
+  "public",
+  "compatibility",
+  "markdown-rendering",
+  "v1",
+  "observations",
+  "github-web-2026-07-17.json"
+);
+
 const allowedStatuses = new Set<MarkdownRenderingLabObservationStatus>([
   "extension-unavailable",
   "not-tested",
@@ -80,7 +90,7 @@ describe("Markdown rendering lab data", () => {
       expect(new Set(caseIds).size, environment.id).toBe(caseIds.length);
       expect(environment.testedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(environment.method.length).toBeGreaterThan(40);
-      expect(environment.evidenceUrl).toMatch(/^https:\/\//);
+      expect(environment.evidenceUrl).toMatch(/^(https:\/\/|\/)/);
 
       for (const result of environment.results) {
         expect(allowedStatuses.has(result.status), `${environment.id}/${result.caseId}`).toBe(true);
@@ -117,11 +127,62 @@ describe("Markdown rendering lab data", () => {
 
   it("publishes a real WebP evidence screenshot outside the fixture bundle", () => {
     const screenshot = readFileSync(screenshotPath);
+    const screenshotAsset = markdownRenderingLab.assets.find(
+      ({ kind }) => kind === "screenshot"
+    );
 
     expect(screenshot.length).toBeGreaterThan(20_000);
     expect(screenshot.subarray(0, 4).toString("ascii")).toBe("RIFF");
     expect(screenshot.subarray(8, 12).toString("ascii")).toBe("WEBP");
     expect(screenshotPath).not.toContain(`${join("fixtures", "markdown-rendering", "v1")}`);
+    expect(screenshotAsset).toMatchObject({
+      capturedAt: "2026-07-17",
+      height: 1000,
+      sourceCommit: markdownRenderingLab.fixture.commit,
+      width: 1600
+    });
+    expect(screenshotAsset?.sha256).toBe(
+      createHash("sha256").update(screenshot).digest("hex")
+    );
+  });
+
+  it("pins the dated GitHub Web observation separately from the live renderer", () => {
+    const observation = readFileSync(githubObservationPath);
+    const observationPayload = JSON.parse(observation.toString("utf8"));
+    const githubAsset = markdownRenderingLab.assets.find(
+      ({ kind }) => kind === "github_snapshot"
+    );
+    const githubEnvironment = markdownRenderingLab.environments.find(
+      ({ id }) => id === "github-web"
+    );
+
+    expect(githubAsset).toMatchObject({
+      capturedAt: "2026-07-17",
+      href: "/compatibility/markdown-rendering/v1/observations/github-web-2026-07-17.json",
+      sourceCommit: markdownRenderingLab.fixture.commit
+    });
+    expect(githubAsset?.sha256).toBe(
+      createHash("sha256").update(observation).digest("hex")
+    );
+    expect(observationPayload).toMatchObject({
+      observationId: "github-web-2026-07-17-fixture-v1",
+      environment: {
+        liveUnversionedRenderer: true,
+        rendererVersion: null,
+        rendererVersionAvailability: "not publicly exposed"
+      },
+      source: {
+        commit: markdownRenderingLab.fixture.commit,
+        sha256: markdownRenderingLab.fixture.sha256
+      }
+    });
+    expect(observationPayload.cases).toHaveLength(
+      markdownRenderingFixtureManifest.cases.length
+    );
+    expect(githubAsset?.permalink).toContain(githubAsset?.artifactCommit);
+    expect(githubEnvironment?.evidenceUrl).toBe(githubAsset?.href);
+    expect(githubEnvironment?.liveUrl).toContain(markdownRenderingLab.fixture.commit);
+    expect(githubEnvironment?.method).toContain("live, unversioned hosted renderer");
   });
 
   it("does not publish ranking or conformance claims from the finite fixture", () => {

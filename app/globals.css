@@ -2028,6 +2028,11 @@ button {
   box-shadow: 0 18px 55px rgba(31, 38, 45, 0.08);
 }
 
+.compat-lab__table-wrap:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+
 .compat-lab__table {
   width: 100%;
   min-width: 1120px;
@@ -2093,6 +2098,30 @@ button {
 .compat-lab__status[data-status="observed-as-expected"] {
   border-color: color-mix(in srgb, #1b7f55 48%, var(--line));
   color: color-mix(in srgb, #1b7f55 82%, var(--ink));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --compat-lab-success-dark-ink: #a8efcb;
+    --compat-lab-success-dark-bg: #153427;
+  }
+
+  :root:not([data-theme]) .compat-lab__status[data-status="observed-as-expected"] {
+    border-color: #4c8f70;
+    background: var(--compat-lab-success-dark-bg);
+    color: var(--compat-lab-success-dark-ink);
+  }
+}
+
+:is(html[data-theme="night"], html[data-theme="graphite"], html[data-theme="evergreen"], html[data-theme="terminal"], html[data-theme="signal"]) {
+  --compat-lab-success-dark-ink: #a8efcb;
+  --compat-lab-success-dark-bg: #153427;
+}
+
+:is(html[data-theme="night"], html[data-theme="graphite"], html[data-theme="evergreen"], html[data-theme="terminal"], html[data-theme="signal"]) .compat-lab__status[data-status="observed-as-expected"] {
+  border-color: #4c8f70;
+  background: var(--compat-lab-success-dark-bg);
+  color: var(--compat-lab-success-dark-ink);
 }
 
 .compat-lab__status[data-status="observed-difference"] {

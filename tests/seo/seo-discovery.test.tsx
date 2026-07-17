@@ -22,13 +22,14 @@ describe("seo discovery surfaces", () => {
 
     for (const page of seoLandingPages) {
       expect(urls).toContain(`${siteUrl}${page.path}`);
+      expect(entries.find(({ url }) => url === `${siteUrl}${page.path}`)?.lastModified).toEqual(
+        new Date(`${page.lastModified}T00:00:00.000Z`)
+      );
     }
 
-    expect(
-      entries
-        .filter((entry) => entry.url !== `${siteUrl}/compatibility/markdown-rendering`)
-        .every((entry) => entry.lastModified?.toISOString().startsWith(productUpdates[0].date))
-    ).toBe(true);
+    expect(entries.find(({ url }) => url === siteUrl)?.lastModified?.toISOString()).toContain(
+      productUpdates[0].date
+    );
   });
 
   it("links every long-tail landing page from the homepage", () => {

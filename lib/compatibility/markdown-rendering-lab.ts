@@ -36,6 +36,7 @@ type MarkdownRenderingLabEnvironment = {
   testedAt: string;
   method: string;
   evidenceUrl: string;
+  liveUrl?: string;
   results: MarkdownRenderingLabResult[];
 };
 
@@ -59,6 +60,14 @@ type MarkdownRenderingLab = {
     kind: MarkdownRenderingLabAssetKind;
     label: string;
     href: string;
+    artifactCommit?: string;
+    capturedAt?: string;
+    height?: number;
+    liveUrl?: string;
+    permalink?: string;
+    sha256?: string;
+    sourceCommit?: string;
+    width?: number;
   }>;
   environments: MarkdownRenderingLabEnvironment[];
 };
@@ -112,12 +121,23 @@ export const markdownRenderingLab = {
     {
       kind: "screenshot",
       label: "Markdownviewer fixture screenshot",
-      href: "/compatibility/markdown-rendering/v1/markdownviewer-overview.webp"
+      href: "/compatibility/markdown-rendering/v1/markdownviewer-overview.webp",
+      capturedAt: "2026-07-17",
+      height: 1000,
+      sha256: "23fe55dca03bc5a4cbd76f685ede18cf8f33de579115d267671a6b974b023b10",
+      sourceCommit: fixtureCommit,
+      width: 1600
     },
     {
       kind: "github_snapshot",
-      label: "GitHub Web fixture snapshot",
-      href: `https://github.com/stewart-lhc/markdownviewer/blob/${fixtureCommit}/public/fixtures/markdown-rendering/v1/fixture.md`
+      label: "Dated GitHub Web observation record",
+      href: "/compatibility/markdown-rendering/v1/observations/github-web-2026-07-17.json",
+      artifactCommit: "4b35a75d301d040e961986f3943c69ae0f08f2b5",
+      capturedAt: "2026-07-17",
+      liveUrl: `https://github.com/stewart-lhc/markdownviewer/blob/${fixtureCommit}/public/fixtures/markdown-rendering/v1/fixture.md`,
+      permalink: "https://github.com/stewart-lhc/markdownviewer/blob/4b35a75d301d040e961986f3943c69ae0f08f2b5/public/compatibility/markdown-rendering/v1/observations/github-web-2026-07-17.json",
+      sha256: "7b568454e9170a45038cdff40669c6c583fed3525e68dce8f977753f9e253572",
+      sourceCommit: fixtureCommit
     },
     {
       kind: "commonmark_spec",
@@ -133,7 +153,7 @@ export const markdownRenderingLab = {
       version: `app commit ${fixtureCommit}`,
       testedAt: "2026-07-17",
       method:
-        "Rendered the exact fixture through the production MarkdownRenderer and asserted semantic DOM output in the repository Vitest characterization test.",
+        "Rendered the exact fixture through the production MarkdownRenderer and asserted semantic DOM output in the repository Vitest characterization test. Mermaid is verified at the mocked render-callback integration boundary, not against the real Mermaid parser.",
       evidenceUrl: `https://github.com/stewart-lhc/markdownviewer/blob/${fixtureCommit}/tests/compatibility/markdown-rendering-fixture.test.tsx`,
       results: [
         { caseId: "commonmark-structure", status: "observed-as-expected", summary: "Headings, emphasis, blockquote, nested lists, escape, and thematic break rendered with the asserted structure." },
@@ -141,12 +161,12 @@ export const markdownRenderingLab = {
         { caseId: "autolinks-and-references", status: "observed-as-expected", summary: "Explicit, automatic, fragment, and reference links retained their expected destinations." },
         { caseId: "footnotes", status: "observed-as-expected", summary: "Footnote reference, definition, and accessible back-reference were present in the rendered document." },
         { caseId: "syntax-highlight", status: "observed-as-expected", summary: "The TypeScript fence received language and syntax-highlight token classes in the production renderer." },
-        { caseId: "mermaid-flowchart", status: "observed-as-expected", summary: "The Mermaid fence was recognized and produced a rendered SVG after the explicit render action." },
+        { caseId: "mermaid-flowchart", status: "observed-as-expected", summary: "The production component recognized the Mermaid fence, passed the fixture source to the mocked render callback, and mounted its returned SVG after the Render action." },
         { caseId: "katex-math", status: "observed-as-expected", summary: "Inline and display expressions produced KaTeX output in their corresponding document positions." },
         { caseId: "relative-resources", status: "observed-as-expected", summary: "Relative image and note URLs resolved against the fixture's canonical public directory." },
         { caseId: "unsafe-url-sanitization", status: "observed-as-expected", summary: "The javascript destination did not become a navigable href in the rendered output." },
         { caseId: "long-document-checkpoints", status: "observed-as-expected", summary: "All 12 ordered checkpoint headings and the final checkpoint content remained present and addressable." },
-        { caseId: "raw-html-not-interpreted", status: "observed-difference", summary: "Raw details markup was displayed as text and did not become an active details element." },
+        { caseId: "raw-html-not-interpreted", status: "observed-difference", summary: "The characterization test found the literal details markup in visible text and no active details element at the tested app commit." },
         { caseId: "soft-breaks-become-br", status: "observed-difference", summary: "The configured remark-breaks profile converted the soft line break into a br element." }
       ]
     },
@@ -157,20 +177,21 @@ export const markdownRenderingLab = {
       version: "Hosted environment; no public renderer version",
       testedAt: "2026-07-17",
       method:
-        "Opened the immutable fixture commit in GitHub's Markdown file preview and inspected the visible semantic output for every ordered case.",
-      evidenceUrl: `https://github.com/stewart-lhc/markdownviewer/blob/${fixtureCommit}/public/fixtures/markdown-rendering/v1/fixture.md`,
+        "Manually inspected the commit-pinned fixture in GitHub Web's live, unversioned hosted renderer and preserved a dated, append-only case record. Reopening the source URL is a new observation because the hosted renderer may change.",
+      evidenceUrl: "/compatibility/markdown-rendering/v1/observations/github-web-2026-07-17.json",
+      liveUrl: `https://github.com/stewart-lhc/markdownviewer/blob/${fixtureCommit}/public/fixtures/markdown-rendering/v1/fixture.md`,
       results: [
         { caseId: "commonmark-structure", status: "observed-as-expected", summary: "The structural Markdown, emphasis, quote, nested lists, escape, and thematic break rendered in the file preview." },
         { caseId: "gfm-table-task-strike", status: "observed-as-expected", summary: "The file preview rendered the table, disabled task items, and strikethrough syntax." },
         { caseId: "autolinks-and-references", status: "observed-as-expected", summary: "Explicit, automatic, fragment, and reference links were exposed with the intended destinations." },
         { caseId: "footnotes", status: "observed-as-expected", summary: "GitHub displayed a numbered footnote reference, definition, and back-reference in the file preview." },
         { caseId: "syntax-highlight", status: "observed-as-expected", summary: "The TypeScript fenced block was presented as a language-aware highlighted code block." },
-        { caseId: "mermaid-flowchart", status: "observed-as-expected", summary: "GitHub displayed the Mermaid flowchart inside its diagram output container." },
+        { caseId: "mermaid-flowchart", status: "observed-as-expected", summary: "During the dated manual observation, GitHub Web displayed diagram output for this single Mermaid fixture fence." },
         { caseId: "katex-math", status: "observed-as-expected", summary: "Inline and display math were rendered as mathematical output in the Markdown file preview." },
         { caseId: "relative-resources", status: "observed-as-expected", summary: "The relative image and note resolved to files beside the immutable fixture path in the repository." },
         { caseId: "unsafe-url-sanitization", status: "observed-as-expected", summary: "The javascript destination was rendered as text without a navigable link target." },
         { caseId: "long-document-checkpoints", status: "observed-as-expected", summary: "All checkpoint headings through checkpoint 12 remained visible with generated permalink anchors." },
-        { caseId: "raw-html-not-interpreted", status: "observed-difference", summary: "GitHub interpreted the details and summary markup as an interactive disclosure element." },
+        { caseId: "raw-html-not-interpreted", status: "observed-difference", summary: "During the dated observation, this single details probe appeared as a disclosure element; interactivity was not separately recorded." },
         { caseId: "soft-breaks-become-br", status: "observed-difference", summary: "The soft line break remained normal paragraph whitespace instead of becoming an explicit br element." }
       ]
     },
