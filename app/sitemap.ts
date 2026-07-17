@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { productUpdates } from "@/lib/product-updates";
+import { markdownRenderingLab } from "@/lib/compatibility/markdown-rendering-lab";
 import { seoLandingPages } from "@/lib/seo/landing-pages";
 import { siteInfoPages } from "@/lib/site-info-pages";
 
@@ -89,6 +90,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.7,
       alternates: pricingAlternates
+    },
+    {
+      url: `${siteUrl}/compatibility/markdown-rendering`,
+      lastModified: new Date(`${markdownRenderingLab.updatedAt}T00:00:00.000Z`),
+      changeFrequency: "monthly",
+      priority: 0.8
     },
     ...siteInfoPages.flatMap((page) => {
       const alternates = {

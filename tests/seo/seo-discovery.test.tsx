@@ -24,7 +24,11 @@ describe("seo discovery surfaces", () => {
       expect(urls).toContain(`${siteUrl}${page.path}`);
     }
 
-    expect(entries.every((entry) => entry.lastModified?.toISOString().startsWith(productUpdates[0].date))).toBe(true);
+    expect(
+      entries
+        .filter((entry) => entry.url !== `${siteUrl}/compatibility/markdown-rendering`)
+        .every((entry) => entry.lastModified?.toISOString().startsWith(productUpdates[0].date))
+    ).toBe(true);
   });
 
   it("links every long-tail landing page from the homepage", () => {

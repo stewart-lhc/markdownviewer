@@ -166,6 +166,23 @@ export function HomePageContent({ locale = defaultLocale }: HomePageContentProps
           </section>
         ) : null}
 
+        {locale === defaultLocale ? (
+          <section className="section home-research-asset" aria-labelledby="rendering-compatibility-research">
+            <div className="surface-card home-research-asset__card">
+              <div>
+                <p className="eyebrow">Open research asset</p>
+                <h2 id="rendering-compatibility-research">Test Markdown rendering with reproducible evidence.</h2>
+                <p>
+                  Download one versioned fixture and inspect case-by-case observations for Markdownviewer, GitHub Web, and commonmark.js—without a compatibility score or hidden input.
+                </p>
+              </div>
+              <a className="button-secondary" href="/compatibility/markdown-rendering">
+                Explore the rendering compatibility lab
+              </a>
+            </div>
+          </section>
+        ) : null}
+
         <section className="section section--compact section--faq" aria-labelledby="markdown-viewer-faq">
           <div className="section-head">
             <p className="eyebrow">{t.landing.faq.eyebrow}</p>
