@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-07-17",
+  "externalPublishing": {
+    "blockedByIssueNumbers": [4, 5, 8, 9, 12],
+    "requiresUserConfirmation": true,
+    "status": "blocked"
+  },
+  "attribution": {
+    "allowedCampaigns": [
+      "awesome_markdown",
+      "compatibility_lab_launch",
+      "developer_launch"
+    ],
+    "allowedMedia": ["community", "launch_platform", "referral"],
+    "allowedSources": [
+      "github",
+      "hacker_news",
+      "product_hunt",
+      "reddit",
+      "uneed"
+    ],
+    "keys": ["utm_source", "utm_medium", "utm_campaign"]
+  },
+  "channels": [
+    {
+      "artifactKind": "submission-draft",
+      "artifactFile": "copy/awesome-markdown-editors.md",
+      "authorDisclosure": "Disclosure: I built and maintain Markdownviewer.",
+      "decision": "prepare",
+      "destinationPath": "/",
+      "externalActionTaken": false,
+      "humanConfirmationRequired": true,
+      "id": "awesome-markdown-editors",
+      "ruleCheckedAt": "2026-07-17",
+      "ruleSource": "https://github.com/mundimark/awesome-markdown-editors#readme",
+      "attribution": {
+        "utm_campaign": "awesome_markdown",
+        "utm_medium": "referral",
+        "utm_source": "github"
+      }
+    },
+    {
+      "artifactKind": "human-original-brief",
+      "artifactFile": "copy/show-hn.md",
+      "authorDisclosure": "Disclosure: I built and maintain Markdownviewer.",
+      "decision": "prepare",
+      "destinationPath": "/",
+      "externalActionTaken": false,
+      "humanConfirmationRequired": true,
+      "id": "show-hn",
+      "ruleCheckedAt": "2026-07-17",
+      "ruleSource": "https://news.ycombinator.com/showhn.html",
+      "attribution": {
+        "utm_campaign": "developer_launch",
+        "utm_medium": "community",
+        "utm_source": "hacker_news"
+      }
+    },
+    {
+      "artifactKind": "human-original-brief",
+      "artifactFile": "copy/reddit-r-opensource.md",
+      "authorDisclosure": "Disclosure: I built and maintain Markdownviewer.",
+      "decision": "prepare",
+      "destinationPath": "/compatibility/markdown-rendering",
+      "externalActionTaken": false,
+      "humanConfirmationRequired": true,
+      "id": "reddit-r-opensource",
+      "ruleCheckedAt": "2026-07-17",
+      "ruleSource": "https://www.reddit.com/r/opensource/about/rules",
+      "attribution": {
+        "utm_campaign": "compatibility_lab_launch",
+        "utm_medium": "community",
+        "utm_source": "reddit"
+      }
+    },
+    {
+      "artifactKind": null,
+      "artifactFile": null,
+      "authorDisclosure": "Disclosure: I built and maintain Markdownviewer.",
+      "decision": "skip",
+      "destinationPath": null,
+      "externalActionTaken": false,
+      "humanConfirmationRequired": false,
+      "id": "reddit-r-claudecode",
+      "ruleCheckedAt": "2026-07-17",
+      "ruleSource": "https://www.reddit.com/r/ClaudeCode/about/rules",
+      "attribution": null
+    },
+    {
+      "artifactKind": null,
+      "artifactFile": null,
+      "authorDisclosure": "Disclosure: I built and maintain Markdownviewer.",
+      "decision": "skip",
+      "destinationPath": null,
+      "externalActionTaken": false,
+      "humanConfirmationRequired": false,
+      "id": "reddit-r-markdown",
+      "ruleCheckedAt": "2026-07-17",
+      "ruleSource": "https://www.reddit.com/r/Markdown/about/rules",
+      "attribution": null
+    },
+    {
+      "artifactKind": null,
+      "artifactFile": null,
+      "authorDisclosure": "Disclosure: I built and maintain Markdownviewer.",
+      "decision": "skip",
+      "destinationPath": null,
+      "externalActionTaken": false,
+      "humanConfirmationRequired": false,
+      "id": "reddit-r-sideproject",
+      "ruleCheckedAt": "2026-07-17",
+      "ruleSource": "https://old.reddit.com/r/SideProject/",
+      "attribution": null
+    },
+    {
+      "artifactKind": "submission-draft",
+      "artifactFile": "copy/uneed.md",
+      "authorDisclosure": "Disclosure: I built and maintain Markdownviewer.",
+      "decision": "prepare",
+      "destinationPath": "/",
+      "externalActionTaken": false,
+      "humanConfirmationRequired": true,
+      "id": "uneed",
+      "ruleCheckedAt": "2026-07-17",
+      "ruleSource": "https://help.uneed.best/getting-started/how-to-submit-your-first-product",
+      "attribution": {
+        "utm_campaign": "developer_launch",
+        "utm_medium": "launch_platform",
+        "utm_source": "uneed"
+      }
+    },
+    {
+      "artifactKind": "submission-draft",
+      "artifactFile": "copy/product-hunt.md",
+      "authorDisclosure": "Disclosure: I built and maintain Markdownviewer.",
+      "decision": "prepare",
+      "destinationPath": "/",
+      "externalActionTaken": false,
+      "humanConfirmationRequired": true,
+      "id": "product-hunt",
+      "ruleCheckedAt": "2026-07-17",
+      "ruleSource": "https://help.producthunt.com/en/articles/479557-how-to-post-a-product",
+      "attribution": {
+        "utm_campaign": "developer_launch",
+        "utm_medium": "launch_platform",
+        "utm_source": "product_hunt"
+      }
+    },
+    {
+      "artifactKind": null,
+      "artifactFile": null,
+      "authorDisclosure": "Disclosure: I built and maintain Markdownviewer.",
+      "decision": "skip",
+      "destinationPath": null,
+      "externalActionTaken": false,
+      "humanConfirmationRequired": false,
+      "id": "alternativeto",
+      "ruleCheckedAt": "2026-07-17",
+      "ruleSource": "https://alternativeto.net/about/",
+      "attribution": null
+    },
+    {
+      "artifactKind": null,
+      "artifactFile": null,
+      "authorDisclosure": "Disclosure: I built and maintain Markdownviewer.",
+      "decision": "skip",
+      "destinationPath": null,
+      "externalActionTaken": false,
+      "humanConfirmationRequired": false,
+      "id": "devhunt",
+      "ruleCheckedAt": "2026-07-17",
+      "ruleSource": "https://devhunt.org/",
+      "attribution": null
+    }
+  ],
+  "measurement": {
+    "decisionWindowDays": 14,
+    "decisions": ["Continue", "Stop", "Iterate"],
+    "metrics": [
+      "sessions",
+      "activated_sessions",
+      "activation_rate",
+      "qualified_feedback",
+      "editorial_citations"
+    ]
+  }
+}

@@ -7,6 +7,7 @@ import {
   getContentSizeBucket,
   getFileSizeBucket,
   getFileType,
+  resolveAnalyticsEntryPoint,
   trackProductEvent,
   type AnalyticsEntryPoint,
   type AnalyticsSourceKind
@@ -32,11 +33,19 @@ export function HeroImportActions({
   const workspaceMessages = getMessages(locale).workspace;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [status, setStatus] = useState<string>();
+  const [resolvedEntryPoint, setResolvedEntryPoint] = useState(entryPoint);
   const workspacePath = localizePath("/workspace", locale);
 
+  function getCurrentEntryPoint() {
+    return resolveAnalyticsEntryPoint(entryPoint) ?? entryPoint;
+  }
+
   useEffect(() => {
+    const currentEntryPoint = getCurrentEntryPoint();
+
+    setResolvedEntryPoint(currentEntryPoint);
     trackProductEvent("landing_view", {
-      entry_point: entryPoint,
+      entry_point: currentEntryPoint,
       locale,
       page,
       surface
@@ -44,8 +53,10 @@ export function HeroImportActions({
   }, [entryPoint, locale, page, surface]);
 
   function trackSourceSelected(sourceKind: AnalyticsSourceKind) {
+    const currentEntryPoint = getCurrentEntryPoint();
+
     trackProductEvent("source_selected", {
-      entry_point: entryPoint,
+      entry_point: currentEntryPoint,
       locale,
       source_kind: sourceKind,
       surface
@@ -55,11 +66,12 @@ export function HeroImportActions({
   async function openFile(file: File) {
     try {
       const markdown = await file.text();
+      const currentEntryPoint = getCurrentEntryPoint();
 
       window.localStorage.setItem(
         pendingWorkspaceImportKey,
         JSON.stringify({
-          entryPoint,
+          entryPoint: currentEntryPoint,
           markdown,
           sourceInput: `file:${file.name}`,
           sourceKind: "file-import",
@@ -68,20 +80,22 @@ export function HeroImportActions({
       );
       trackProductEvent("import_success", {
         content_size_bucket: getContentSizeBucket(markdown.length),
-        entry_point: entryPoint,
+        entry_point: currentEntryPoint,
         file_size_bucket: getFileSizeBucket(file.size),
         file_type: getFileType(file.name),
         locale,
         source_kind: "file-import",
         surface
       });
-      window.location.assign(`${workspacePath}?import=file&entry=${entryPoint}`);
+      window.location.assign(`${workspacePath}?import=file&entry=${currentEntryPoint}`);
     } catch {
       setStatus(messages.readFileError);
     }
   }
 
   async function pasteIntoWorkspace() {
+    const currentEntryPoint = getCurrentEntryPoint();
+
     trackSourceSelected("paste");
 
     try {
@@ -91,7 +105,7 @@ export function HeroImportActions({
         window.localStorage.setItem(
           pendingWorkspaceImportKey,
           JSON.stringify({
-            entryPoint,
+            entryPoint: currentEntryPoint,
             markdown,
             sourceInput: "",
             sourceKind: "paste",
@@ -100,12 +114,12 @@ export function HeroImportActions({
         );
         trackProductEvent("import_success", {
           content_size_bucket: getContentSizeBucket(markdown.length),
-          entry_point: entryPoint,
+          entry_point: currentEntryPoint,
           locale,
           source_kind: "paste",
           surface
         });
-        window.location.assign(`${workspacePath}?import=file&entry=${entryPoint}`);
+        window.location.assign(`${workspacePath}?import=file&entry=${currentEntryPoint}`);
         return;
       }
 
@@ -143,16 +157,25 @@ export function HeroImportActions({
         </button>
         <NextLink
           className="button-secondary hero-action-button hero-sample-link"
-          href={`${workspacePath}?sample=starter&entry=${entryPoint}`}
+          href={`${workspacePath}?sample=starter&entry=${resolvedEntryPoint}`}
           rel="nofollow"
-          onClick={() => {
+          onClick={(event) => {
+            const currentEntryPoint = getCurrentEntryPoint();
+
             trackSourceSelected("sample");
             trackProductEvent("import_success", {
-              entry_point: entryPoint,
+              entry_point: currentEntryPoint,
               locale,
               source_kind: "sample",
               surface
             });
+
+            if (currentEntryPoint !== resolvedEntryPoint) {
+              event.preventDefault();
+              window.location.assign(
+                `${workspacePath}?sample=starter&entry=${currentEntryPoint}`
+              );
+            }
           }}
         >
           {messages.openSample}
@@ -160,9 +183,18 @@ export function HeroImportActions({
         <form
           action={workspacePath}
           className="hero-url-form"
-          onSubmit={() => trackSourceSelected("remote-url")}
+          onSubmit={(event) => {
+            const currentEntryPoint = getCurrentEntryPoint();
+            const entryInput = event.currentTarget.elements.namedItem("entry");
+
+            if (entryInput instanceof HTMLInputElement) {
+              entryInput.value = currentEntryPoint;
+            }
+
+            trackSourceSelected("remote-url");
+          }}
         >
-          <input name="entry" type="hidden" value={entryPoint} />
+          <input name="entry" type="hidden" value={resolvedEntryPoint} />
           <div className="hero-url-field">
             <LinkIcon aria-hidden="true" size={17} strokeWidth={2} />
             <input

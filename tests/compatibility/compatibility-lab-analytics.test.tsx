@@ -29,6 +29,7 @@ describe("compatibility lab analytics", () => {
       {
         entry_point: "compatibility-lab",
         event: "compatibility_lab_view",
+        page: "compatibility-lab",
         surface: "compatibility-lab"
       }
     ]);
@@ -51,6 +52,7 @@ describe("compatibility lab analytics", () => {
         asset_kind: "raw_fixture",
         entry_point: "compatibility-lab",
         event: "compatibility_asset_opened",
+        page: "compatibility-lab",
         surface: "compatibility-lab"
       }
     ]);

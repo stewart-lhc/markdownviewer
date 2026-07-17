@@ -46,9 +46,13 @@
 
 ### `entry_point`
 
-`home`、`readme-viewer`、`ai-markdown-viewer`、`document-to-markdown-converter`、`github-flavored-markdown-viewer`、`markdown-file-viewer-online`、`markdown-math-preview`、`mermaid-markdown-viewer`。
+页面入口：`home`、`compatibility-lab`、`readme-viewer`、`ai-markdown-viewer`、`document-to-markdown-converter`、`github-flavored-markdown-viewer`、`markdown-file-viewer-online`、`markdown-math-preview`、`mermaid-markdown-viewer`。
 
-Landing 必须显式写入 `entry_point`；File/Paste 的 pending payload 和 Workspace URL 必须继续携带该值。未知值丢弃，不回退成任意字符串。
+固定发布来源：`awesome-list`、`show-hn`、`reddit`、`uneed`、`product-hunt`。不得把 subreddit、帖子 ID、用户名、referrer 或完整 URL 编进该字段。
+
+合法 query `entry` 优先于页面 fallback；自然访问回退到当前页面入口。Landing/Lab 的 File、Paste、Sample、URL 和 Workspace 链接必须继续携带该值。未知值丢弃，不回退成任意字符串。
+
+`page` 独立记录实际页面，例如 `home` 或 `compatibility-lab`，不得写发布渠道。标准 `utm_source`、`utm_medium` 和 `utm_campaign` 由 GA4 acquisition 读取，不进入产品事件的自由文本属性。
 
 ### `source_kind`
 
@@ -56,7 +60,7 @@ Landing 必须显式写入 `entry_point`；File/Paste 的 pending payload 和 Wo
 
 ### `surface`
 
-本漏斗使用 `home`、`seo-landing`、`workspace`。其他产品事件可以不带 `surface`，不得把 URL 或自由文本写入该字段。
+本漏斗使用 `home`、`seo-landing`、`compatibility-lab`、`workspace`。其他产品事件可以不带 `surface`，不得把 URL 或自由文本写入该字段。
 
 ### `job`
 
