@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import HomePage from "@/app/page";
@@ -133,16 +134,32 @@ describe("homepage", () => {
       writable: true
     });
 
-    render(<HomePage />);
+    render(
+      <StrictMode>
+        <HomePage />
+      </StrictMode>
+    );
 
     await waitFor(() => {
-      expect(dataLayer).toContainEqual({
-        event: "landing_view",
-        entry_point: "home",
-        locale: "en",
-        page: "home",
-        surface: "home"
-      });
+      expect(
+        dataLayer.filter(
+          (entry) =>
+            typeof entry === "object" &&
+            entry !== null &&
+            "event" in entry &&
+            entry.event === "landing_view" &&
+            "entry_point" in entry &&
+            entry.entry_point === "home"
+        )
+      ).toEqual([
+        {
+          event: "landing_view",
+          entry_point: "home",
+          locale: "en",
+          page: "home",
+          surface: "home"
+        }
+      ]);
     });
 
     fireEvent.click(screen.getByRole("button", { name: /^file$/i }));
