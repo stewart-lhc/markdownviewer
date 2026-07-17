@@ -100,11 +100,20 @@ describe("Markdown rendering lab data", () => {
   });
 
   it("keeps observed differences visible and never turns untested cases into passes", () => {
-    const markdownviewerDifferences = markdownRenderingLab.environments
-      .find(({ id }) => id === "markdownviewer")
+    const markdownviewerEnvironment = markdownRenderingLab.environments.find(
+      ({ id }) => id === "markdownviewer"
+    );
+    const markdownviewerDifferences = markdownviewerEnvironment
       ?.results.filter(({ status }) => status === "observed-difference")
       .map(({ caseId }) => caseId);
 
+    expect(markdownviewerEnvironment).toMatchObject({
+      rendererCommit: markdownRenderingLab.fixture.commit,
+      evidenceCommit: "c04bd4c4c5e3e024566cd4d67ba383deb9e69887"
+    });
+    expect(markdownviewerEnvironment?.evidenceUrl).toContain(
+      markdownviewerEnvironment?.evidenceCommit
+    );
     expect(markdownviewerDifferences).toEqual([
       "raw-html-not-interpreted",
       "soft-breaks-become-br"

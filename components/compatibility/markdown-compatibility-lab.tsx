@@ -209,7 +209,7 @@ export function MarkdownCompatibilityLab() {
                 <p className="compat-lab__version">{environment.version}</p>
                 <p>{environment.method}</p>
                 <a href={environment.evidenceUrl}>Inspect {environment.label} evidence</a>
-                {environment.liveUrl ? (
+                {"liveUrl" in environment && environment.liveUrl ? (
                   <a href={environment.liveUrl}>Rerun in {environment.label}</a>
                 ) : null}
               </article>

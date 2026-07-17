@@ -35,8 +35,10 @@ type MarkdownRenderingLabEnvironment = {
   version: string;
   testedAt: string;
   method: string;
+  evidenceCommit?: string;
   evidenceUrl: string;
   liveUrl?: string;
+  rendererCommit?: string;
   results: MarkdownRenderingLabResult[];
 };
 
@@ -150,11 +152,13 @@ export const markdownRenderingLab = {
       id: "markdownviewer",
       label: "Markdownviewer",
       kind: "project-renderer",
-      version: `app commit ${fixtureCommit}`,
+      version: `renderer source commit ${fixtureCommit}`,
       testedAt: "2026-07-17",
       method:
         "Rendered the exact fixture through the production MarkdownRenderer and asserted semantic DOM output in the repository Vitest characterization test. Mermaid is verified at the mocked render-callback integration boundary, not against the real Mermaid parser.",
-      evidenceUrl: `https://github.com/stewart-lhc/markdownviewer/blob/${fixtureCommit}/tests/compatibility/markdown-rendering-fixture.test.tsx`,
+      evidenceCommit: "c04bd4c4c5e3e024566cd4d67ba383deb9e69887",
+      evidenceUrl: "https://github.com/stewart-lhc/markdownviewer/blob/c04bd4c4c5e3e024566cd4d67ba383deb9e69887/tests/compatibility/markdown-rendering-fixture.test.tsx",
+      rendererCommit: fixtureCommit,
       results: [
         { caseId: "commonmark-structure", status: "observed-as-expected", summary: "Headings, emphasis, blockquote, nested lists, escape, and thematic break rendered with the asserted structure." },
         { caseId: "gfm-table-task-strike", status: "observed-as-expected", summary: "Table, disabled task controls, and strikethrough rendered with the expected GFM semantics." },
