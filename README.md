@@ -205,7 +205,7 @@ New share links are created through `/api/share` and open at canonical `/share/{
 
 Shared pages can open the document in the workspace, open an editable local copy, or use the shared Markdown as a template. These actions do not overwrite the original share. The browser also keeps a local Recent list for newly created shares, share copies/templates, and converted documents so returning users can continue without an account.
 
-Production deployments should provide `BLOB_READ_WRITE_TOKEN` for Vercel Blob storage. Local development uses a file-store fallback under the project workspace so share behavior can still be tested without cloud credentials.
+Production share creation requires `DATABASE_URL` or `POSTGRES_URL`, `IMPORT_RATE_LIMIT_SECRET`, and a Vercel Blob credential path: either `BLOB_READ_WRITE_TOKEN` or OIDC through `BLOB_STORE_ID` and `VERCEL_OIDC_TOKEN`. Local development can use an isolated file store for testing, but production storage does not silently fall back to local. See the [share safety and storage governance runbook](docs/share-safety-runbook.md) for limits, error codes, environment requirements, capacity checks, and trusted deletion procedures.
 
 Legacy compressed `md-...` links remain readable, but new shares use stored records by default.
 
