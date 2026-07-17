@@ -9,6 +9,8 @@ import { isStoredShareIdCandidate as isStoredShareIdCandidateTs } from "@/lib/sh
 const temporaryDirectories = new Set<string>();
 const projectRoot = process.cwd();
 const originalEnv = { ...process.env };
+// Real npm subprocesses can be delayed by process startup and full-suite resource contention.
+const npmSubprocessTimeoutMs = 60_000;
 
 async function loadAdminModule() {
   return import(pathToFileURL(path.join(projectRoot, "scripts", "share-admin.mjs")).href);
@@ -466,7 +468,7 @@ describe("share admin package CLI", () => {
       timestamp: expect.any(String)
     });
     expect(JSON.stringify(output)).not.toContain(id);
-  });
+  }, npmSubprocessTimeoutMs);
 
   it("runs stats through npm on Windows with an explicitly isolated local adapter", async () => {
     const directory = await createTemporaryDirectory("subprocess-ok");
@@ -488,7 +490,7 @@ describe("share admin package CLI", () => {
       storage: "local",
       objects: 0
     });
-  });
+  }, npmSubprocessTimeoutMs);
 
   it("returns a nonzero exit for a controlled warning without exposing remote env", async () => {
     const directory = await createTemporaryDirectory("subprocess-warning");
@@ -514,7 +516,7 @@ describe("share admin package CLI", () => {
       result: "critical",
       storage: "local"
     });
-  });
+  }, npmSubprocessTimeoutMs);
 
   it("deletes through the real npm CLI and makes the share unreadable to the application", async () => {
     const directory = await createTemporaryDirectory("subprocess-delete");
@@ -566,5 +568,5 @@ describe("share admin package CLI", () => {
       "@/lib/share/share-store"
     );
     await expect(getAfterDelete(id)).resolves.toBeNull();
-  });
+  }, npmSubprocessTimeoutMs);
 });

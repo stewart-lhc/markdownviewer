@@ -14,6 +14,9 @@ const githubSourceContext = {
   path: "guides/README.md"
 } as const;
 
+// This exercises the full reader DOM; full-suite contention can exceed Vitest's 15s default.
+const fullReaderTimeoutMs = 30_000;
+
 describe("share page", () => {
   it("renders a seeded public document with the full preview reader controls", async () => {
     const user = userEvent.setup();
@@ -122,7 +125,7 @@ describe("share page", () => {
     expect(within(dialog).queryByRole("link", { name: /open in workspace/i })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: /reading settings/i })).not.toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: /contents/i })).toHaveClass("workspace-toc-trigger");
-  });
+  }, fullReaderTimeoutMs);
 
   it("renders a Chinese shared document shell", async () => {
     const page = await ChineseSharePage({
