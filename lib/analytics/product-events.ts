@@ -2,6 +2,7 @@ export type ProductEventProperties = Record<string, string | number | boolean | 
 
 export type AnalyticsEntryPoint =
   | "ai-markdown-viewer"
+  | "compatibility-lab"
   | "document-to-markdown-converter"
   | "github-flavored-markdown-viewer"
   | "home"
@@ -9,6 +10,16 @@ export type AnalyticsEntryPoint =
   | "markdown-math-preview"
   | "mermaid-markdown-viewer"
   | "readme-viewer";
+
+export type CompatibilityAssetKind =
+  | "workspace_sample"
+  | "raw_fixture"
+  | "expected_results"
+  | "results_json"
+  | "license"
+  | "screenshot"
+  | "github_snapshot"
+  | "commonmark_spec";
 
 export type AnalyticsSourceKind =
   | "converted-file"
@@ -75,6 +86,7 @@ export const successfulJobCountStorageKey = "markdownviewer.analytics.successful
 
 const allowedEntryPoints = new Set<AnalyticsEntryPoint>([
   "ai-markdown-viewer",
+  "compatibility-lab",
   "document-to-markdown-converter",
   "github-flavored-markdown-viewer",
   "home",
@@ -159,6 +171,7 @@ type ProductAnalyticsWindow = Window & {
 };
 
 const allowedProductEventPropertyKeys = new Set([
+  "asset_kind",
   "content_size_bucket",
   "email_sent",
   "entry_point",
@@ -180,6 +193,16 @@ const allowedProductEventPropertyKeys = new Set([
   "surface"
 ]);
 const allowedAnalyticsSources = new Set(["pricing", "share_reader", "share_success"]);
+const allowedCompatibilityAssetKinds = new Set<CompatibilityAssetKind>([
+  "workspace_sample",
+  "raw_fixture",
+  "expected_results",
+  "results_json",
+  "license",
+  "screenshot",
+  "github_snapshot",
+  "commonmark_spec"
+]);
 const allowedContentSizeBuckets = new Set([
   "empty",
   "under_1k",
@@ -227,7 +250,7 @@ const allowedLocales = new Set(["en", "zh-CN"]);
 const allowedOutcomes = new Set(["accepted", "dismissed"]);
 const allowedProductAreas = new Set(["share"]);
 const allowedShareActions = new Set(["open", "copy", "template"]);
-const allowedSurfaces = new Set(["home", "seo-landing", "workspace"]);
+const allowedSurfaces = new Set(["compatibility-lab", "home", "seo-landing", "workspace"]);
 
 function normalizeProductEventProperty(key: string, value: string | number | boolean) {
   if (key === "entry_point" || key === "page") {
@@ -245,6 +268,7 @@ function normalizeProductEventProperty(key: string, value: string | number | boo
   }
 
   const allowedValuesByKey: Record<string, Set<string>> = {
+    asset_kind: allowedCompatibilityAssetKinds,
     content_size_bucket: allowedContentSizeBuckets,
     feature: allowedFeatures,
     file_size_bucket: allowedFileSizeBuckets,

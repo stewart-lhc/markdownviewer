@@ -4,6 +4,7 @@ import {
   getFileType,
   getImportFailureReason,
   getSuccessfulJobCount,
+  normalizeAnalyticsEntryPoint,
   trackProductEvent,
   trackSuccessfulJob
 } from "@/lib/analytics/product-events";
@@ -153,5 +154,59 @@ describe("product analytics", () => {
     ]);
     expect(JSON.stringify(dataLayer)).not.toMatch(/example\.com|private|roadmap|share/);
     window.history.replaceState(null, "", "/");
+  });
+
+  it("accepts the compatibility lab entry point and only its low-cardinality asset metadata", () => {
+    const dataLayer: unknown[] = [];
+    const assetKinds = [
+      "workspace_sample",
+      "raw_fixture",
+      "expected_results",
+      "results_json",
+      "license",
+      "screenshot",
+      "github_snapshot",
+      "commonmark_spec"
+    ] as const;
+
+    Object.defineProperty(window, "dataLayer", {
+      configurable: true,
+      value: dataLayer,
+      writable: true
+    });
+
+    expect(normalizeAnalyticsEntryPoint("compatibility-lab")).toBe("compatibility-lab");
+
+    for (const assetKind of assetKinds) {
+      trackProductEvent("compatibility_asset_opened", {
+        asset_kind: assetKind,
+        commit: "6fdc1d1f6d6d6019e33bacf553597c09d75ae6f8",
+        content: "private fixture contents",
+        entry_point: "compatibility-lab",
+        source_url: "https://example.com/private-fixture.md",
+        surface: "compatibility-lab"
+      });
+    }
+
+    trackProductEvent("compatibility_asset_opened", {
+      asset_kind: "private-fixture-url",
+      entry_point: "compatibility-lab",
+      surface: "compatibility-lab"
+    });
+
+    expect(dataLayer).toEqual([
+      ...assetKinds.map((assetKind) => ({
+        asset_kind: assetKind,
+        entry_point: "compatibility-lab",
+        event: "compatibility_asset_opened",
+        surface: "compatibility-lab"
+      })),
+      {
+        entry_point: "compatibility-lab",
+        event: "compatibility_asset_opened",
+        surface: "compatibility-lab"
+      }
+    ]);
+    expect(JSON.stringify(dataLayer)).not.toMatch(/6fdc1d1|private|example\.com|fixture-url/);
   });
 });
