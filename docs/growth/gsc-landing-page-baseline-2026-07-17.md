@@ -75,6 +75,16 @@
 1. 在完成 hostname 过滤前，不使用属性总数评价七个落地页。
 2. 在 Issue #4 部署并积累至少 7 天数据前，不做基于激活率的合并或重定向决策。
 
+## GSC 生成式 AI 报告可用性
+
+截至 2026-07-17，`sc-domain:markdownviewer.run` 的 GSC 导航和 Performance 页面没有显示独立的 Search Generative AI performance report。Performance 页可见的 “Customize your Performance report using AI” 是用于配置现有报表的实验性助手，不是生成式 AI 流量报告。
+
+Google 官方说明该生成式 AI 报告仍在向部分网站逐步开放；报告缺席既可能表示当前属性尚未获得访问权限，也可能表示来自 AI Overviews 或 AI Mode 的展示量不足。因此本轮将状态记录为“报告不可用”，不能据此推断生成式 AI 展示为零。
+
+- [Google Search Console：生成式 AI 效果报告](https://support.google.com/webmasters/answer/16984139?hl=en)
+- [Google Search Console：使用 AI 配置 Performance 报告](https://support.google.com/webmasters/answer/17011165?hl=en)
+- [Google Search Central：生成式 AI 效果报告发布说明](https://developers.google.com/search/blog/2026/06/gen-ai-performance-reports?hl=en)
+
 ## 决策门槛
 
 - README 页：2026-07-30 做首次观察；最早在 2026-08-14 读取完整 28 天窗口，并在 2026-08-16 定案。
