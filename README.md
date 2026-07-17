@@ -9,9 +9,9 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-16a34a?style=for-the-badge)](LICENSE)
 [![Built with Next.js](https://img.shields.io/badge/Built%20with-Next.js-000000?style=for-the-badge&logo=nextdotjs)](https://nextjs.org/)
 
-[Live Markdown Viewer](https://markdownviewer.run/) - [Open the Workspace](https://markdownviewer.run/workspace) - [Changelog](https://markdownviewer.run/changelog) - [Star the Project](https://github.com/stewart-lhc/markdownviewer)
+[Live Markdown Viewer](https://markdownviewer.run/) - [Open the Workspace](https://markdownviewer.run/workspace) - [Compatibility Lab](https://markdownviewer.run/compatibility/markdown-rendering) - [Changelog](https://markdownviewer.run/changelog) - [Star the Project](https://github.com/stewart-lhc/markdownviewer)
 
-Current product update: **26.716**. Current package release: **v0.2.0**. See [CHANGELOG.md](CHANGELOG.md) and the live [Changelog](https://markdownviewer.run/changelog) for release notes and update history.
+Current product update: **26.717**. Current package release: **v0.2.0**. See [CHANGELOG.md](CHANGELOG.md) and the live [Changelog](https://markdownviewer.run/changelog) for release notes and update history.
 
 </div>
 
@@ -64,12 +64,14 @@ It is designed to be more than a plain textarea preview. Markdownviewer gives RE
 - **Chinese localization** - use localized landing and workspace routes at `/zh-CN`.
 - **Mobile app-style workspace** - refined mobile navigation, focused tab selection, auto-hiding top chrome, and a collapsible preview control bar.
 - **Focused Markdown workflow pages** - dedicated pages for README preview, GFM, Mermaid, Markdown math, AI Markdown, online Markdown file viewing, and document conversion.
+- **Reproducible Compatibility Lab** - download a versioned MIT fixture and inspect dated, case-by-case observations for Markdownviewer, GitHub Web, and `commonmark.js 0.31.2` without a ranking score.
 - **Open-source and self-hostable** - MIT licensed, built with Next.js, React, and TypeScript.
 
 ### Recent Updates
 
 | Version | Date | Product update |
 | --- | --- | --- |
+| **26.717** | 2026-07-17 | Published a versioned Markdown rendering fixture and a reproducible Compatibility Lab with immutable evidence, public JSON, explicit environment versions, real screenshots, and documented differences instead of compatibility rankings. |
 | **26.716** | 2026-07-16 | Completed a production-led full-site SEO audit: restored one H1 per canonical page, consolidated parameterized workspace states, completed social metadata, fixed accessibility and link defects, added security headers, and refreshed machine-readable crawler resources. |
 | **26.714** | 2026-07-14 | Matched the README viewer page to current Search Console queries, expanded it to six focused FAQ answers with structured data, and moved Paste/File/Sample/URL actions directly into the landing experience with preserved activation attribution. |
 | **26.713** | 2026-07-13 | Reframed the landing page around preview, conversion, and sharing jobs; balanced focused Markdown routes into a responsive 4 + 3 directory; expanded query-informed FAQ content and structured data; and anchored the collapsed tabs-sidebar control at the workspace upper-left edge. |
@@ -140,6 +142,7 @@ Suggested anchor text:
 - AI Markdown viewer: [https://markdownviewer.run/use-cases/ai-markdown-viewer](https://markdownviewer.run/use-cases/ai-markdown-viewer)
 - Markdown file viewer online: [https://markdownviewer.run/use-cases/markdown-file-viewer-online](https://markdownviewer.run/use-cases/markdown-file-viewer-online)
 - Document to Markdown converter: [https://markdownviewer.run/use-cases/document-to-markdown-converter](https://markdownviewer.run/use-cases/document-to-markdown-converter)
+- Markdown Rendering Compatibility Lab: [https://markdownviewer.run/compatibility/markdown-rendering](https://markdownviewer.run/compatibility/markdown-rendering)
 - Source code: [https://github.com/stewart-lhc/markdownviewer](https://github.com/stewart-lhc/markdownviewer)
 - Issues: [https://github.com/stewart-lhc/markdownviewer/issues](https://github.com/stewart-lhc/markdownviewer/issues)
 

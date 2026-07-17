@@ -241,6 +241,9 @@ describe("versioned Markdown rendering fixture", () => {
     }
     expect(screen.getByText("Final checkpoint reached.")).toBeVisible();
     expect(container.querySelector("details")).not.toBeInTheDocument();
+    expect(container).toHaveTextContent(
+      "<details><summary>Raw HTML probe</summary>This must not become an active details widget.</details>"
+    );
 
     const softBreakParagraph = screen.getByText(/Soft line one/).closest("p");
     expect(softBreakParagraph).toHaveTextContent("Soft line one Soft line two.");

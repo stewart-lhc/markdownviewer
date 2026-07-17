@@ -8,11 +8,14 @@ All notable changes to this project are documented in this file.
 
 - 新增 MIT 许可的 Markdown Rendering Compatibility Fixture v1.0.0 portable bundle，包含 raw `.md`、机器可读 expected results、相对图片/文档资源、12 个稳定 case 和独立版本策略；它是有限测试标准，不声明完整 CommonMark/GitHub conformance，也不包含竞品排名。
 - 新增 `/workspace?sample=compatibility-v1` 一键打开入口：直接读取内置 fixture，不触发远程抓取或限流，并使用 canonical fixture context 解析相对资源；英中 workspace metadata 保持 `noindex`。
+- 新增 `/compatibility/markdown-rendering` Compatibility Lab：以单一 canonical 静态页公开 fixture hash、复现方法、Markdownviewer、GitHub Web 与 `commonmark.js 0.31.2` 的逐 case 观察结果、已知差异、公开 JSON、immutable evidence 和真实截图；不计算兼容率或声明排名。
+- 为 Compatibility Lab 增加 Dataset/Breadcrumb structured data、真实更新时间 sitemap、首页 research asset 内链，以及只包含低基数 `asset_kind` 的 view/download/open 归因。
 
 ### Tests
 
 - 新增 fixture/TypeScript、expected-results/JSON、版本、许可证、UTF-8/LF 与 public asset parity 回归。
 - 使用完整 fixture 覆盖 CommonMark 结构、GFM、footnote、syntax highlight、Mermaid、KaTeX、相对资源、危险 URL、长文 checkpoint、raw HTML 边界和 soft-break profile。
+- 新增 Lab data/public JSON/case order/hash/screenshot parity、静态主体、metadata、structured data、sitemap、首页发现、StrictMode view 去重和 analytics 隐私回归。
 
 ## 26.716 - 2026-07-16
 
