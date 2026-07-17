@@ -1,12 +1,24 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { MarkdownRenderer } from "../../components/markdown/markdown-renderer";
 import {
   markdownRenderingFixtureExpectedResults,
   markdownRenderingFixtureManifest,
   markdownRenderingFixtureMarkdown
 } from "../../lib/compatibility/markdown-rendering-fixture";
+
+const mermaidMock = vi.hoisted(() => ({
+  initialize: vi.fn(),
+  render: vi.fn()
+}));
+
+vi.mock("mermaid", () => ({
+  default: mermaidMock
+}));
 
 const fixtureRoot = join(
   process.cwd(),
@@ -50,6 +62,13 @@ function readPortableAsset(relativePath: string) {
 function normalizeLineEndings(value: string) {
   return value.replace(/\r\n?/g, "\n");
 }
+
+afterEach(() => {
+  cleanup();
+  document.head.querySelector('link[data-markdownviewer-katex="true"]')?.remove();
+  mermaidMock.initialize.mockReset();
+  mermaidMock.render.mockReset();
+});
 
 describe("versioned Markdown rendering fixture", () => {
   it("publishes a stable v1 manifest with canonical paths and case ids", () => {
@@ -103,6 +122,110 @@ describe("versioned Markdown rendering fixture", () => {
     );
     expect(attributes).toMatch(
       /^lib\/compatibility\/markdown-rendering-fixture\.ts\s+text\s+eol=lf$/m
+    );
+  });
+
+  it("characterizes the complete fixture through the production renderer", async () => {
+    const user = userEvent.setup();
+    mermaidMock.render.mockImplementation((_id, _chart, callback) => {
+      callback(
+        '<svg data-testid="fixture-mermaid-svg" viewBox="0 0 160 60"><text>Fixture flow</text></svg>'
+      );
+      return undefined;
+    });
+
+    const { container } = render(
+      <MarkdownRenderer
+        markdown={markdownRenderingFixtureMarkdown}
+        sourceContext={{
+          kind: "remote",
+          documentUrl: `https://markdownviewer.run${markdownRenderingFixtureManifest.rawPath}`
+        }}
+      />
+    );
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Markdown Rendering Fixture v1" })
+    ).toBeInTheDocument();
+    const quote = container.querySelector("blockquote");
+    expect(quote).toHaveTextContent("A blockquote keeps its semantic structure.");
+    expect(within(quote as HTMLElement).getByRole("list")).toHaveTextContent(
+      "A list can be nested inside the quote."
+    );
+    const orderedList = screen.getByText("First ordered item").closest("ol");
+    expect(orderedList).toBeInTheDocument();
+    expect(within(orderedList as HTMLElement).getByText("Nested unordered item")).toBeInTheDocument();
+
+    const table = screen.getByRole("table");
+    expect(within(table).getByText("Task list")).toBeInTheDocument();
+    expect(within(table).getByText("Interactive-looking, not editable")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Completed task" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Incomplete task" })).not.toBeChecked();
+    expect(screen.getByText("crossed out").closest("del")).toBeInTheDocument();
+
+    expect(screen.getByRole("link", { name: "Explicit link" })).toHaveAttribute(
+      "href",
+      "https://example.com/explicit"
+    );
+    expect(screen.getByRole("link", { name: "https://example.com/autolink" })).toHaveAttribute(
+      "href",
+      "https://example.com/autolink"
+    );
+    expect(screen.getByRole("link", { name: "fragment link" })).toHaveAttribute(
+      "href",
+      "#checkpoint-12"
+    );
+    expect(screen.getByRole("link", { name: "reference link" })).toHaveAttribute(
+      "href",
+      "https://example.com/reference"
+    );
+
+    expect(container.querySelector("sup a[data-footnote-ref]")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to footnote reference" })).toHaveAttribute(
+      "data-footnote-backref"
+    );
+
+    expect(container.querySelector(".code-frame code.language-typescript.hljs")).toBeInTheDocument();
+    expect(container.querySelector(".code-frame .hljs-keyword")).toBeInTheDocument();
+    expect(container.querySelector(".katex")).toBeInTheDocument();
+    expect(container.querySelector(".katex-display")).toBeInTheDocument();
+
+    expect(screen.getByRole("img", { name: "Relative fixture image" })).toHaveAttribute(
+      "src",
+      "https://markdownviewer.run/fixtures/markdown-rendering/v1/assets/relative-image.svg"
+    );
+    expect(screen.getByRole("link", { name: "Open the relative fixture note" })).toHaveAttribute(
+      "href",
+      "https://markdownviewer.run/fixtures/markdown-rendering/v1/relative-note.md"
+    );
+    expect(screen.getByText("This javascript URL must not be navigable").closest("a")).toHaveAttribute(
+      "href",
+      ""
+    );
+
+    for (let checkpoint = 1; checkpoint <= 12; checkpoint += 1) {
+      const label = String(checkpoint).padStart(2, "0");
+      expect(
+        screen.getByRole("heading", { level: 3, name: `Checkpoint ${label}` })
+      ).toBeVisible();
+    }
+    expect(screen.getByText("Final checkpoint reached.")).toBeVisible();
+    expect(container.querySelector("details")).not.toBeInTheDocument();
+
+    const softBreakParagraph = screen.getByText(/Soft line one/).closest("p");
+    expect(softBreakParagraph).toHaveTextContent("Soft line one Soft line two.");
+    expect(softBreakParagraph?.querySelector("br")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^render$/i }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("fixture-mermaid-svg")).toBeInTheDocument();
+    });
+    expect(mermaidMock.render).toHaveBeenCalledWith(
+      expect.stringMatching(/^mermaid-/),
+      expect.stringContaining("Input[Portable fixture] --> Render[Markdown renderer]"),
+      expect.any(Function),
+      expect.any(HTMLElement)
     );
   });
 });
