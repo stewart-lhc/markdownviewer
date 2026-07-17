@@ -25,6 +25,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "share:admin": "node scripts/share-admin.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },
