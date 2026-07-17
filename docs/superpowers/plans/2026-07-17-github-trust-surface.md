@@ -80,11 +80,11 @@ git commit -m "docs: rebuild repository trust surface"
 1. 用户明确授权启用 GitHub Private Vulnerability Reporting，并在 settings/API 验证已启用；或
 2. 用户提供明确允许公开的 security email。
 
-若未满足，继续 CONTRIBUTING/templates 的 RED/GREEN，但不创建虚假 SECURITY，不把 Task 2 标完成。
+若未满足，继续 CONTRIBUTING/templates 的独立 RED/GREEN，但不加入 SECURITY 存在性契约、不创建虚假 SECURITY，也不把 Task 2 标完成。
 
 - [ ] **Step 2: 写 trust files/templates RED 测试**
 
-断言文件存在、Issue Form YAML 有 `name/description/title/labels/body`、bug form 有 reproduction/browser/privacy、feature form 有 problem/outcome/scope、PR template 有 tests/docs/security。SECURITY 必须含真实私密渠道、supported scope、公开披露禁令，且不含 `example.com`/`TODO`/placeholder。
+第一组契约只断言 CONTRIBUTING 与 templates：文件存在、Issue Form YAML 有 `name/description/title/labels/body`、bug form 有 reproduction/browser/privacy、feature form 有 problem/outcome/scope、PR template 有 tests/docs/security。第二组 SECURITY 契约仅在渠道已确认、文件准备提交时加入：必须含真实私密渠道、supported scope、公开披露禁令，且不含 `example.com`/`TODO`/placeholder。不得用条件跳过来掩盖最终验收失败。
 
 - [ ] **Step 3: 运行 RED**
 
@@ -96,25 +96,29 @@ Expected: 因 trust files 缺失或字段不足而 FAIL。
 
 - [ ] **Step 4: 实现最小 trust docs**
 
-CONTRIBUTING 写真实开发/测试/build、privacy/security 和 docs/release impact；templates 不要求用户粘贴私有内容；SECURITY 只使用已确认渠道。`config.yml` 只链接现有可用页面和已确认 Security channel。
+CONTRIBUTING 写真实开发/测试/build、privacy/security 和 docs/release impact；templates 不要求用户粘贴私有内容；SECURITY 只使用已确认渠道。`config.yml` 只链接现有可用页面和已确认 Security channel。未确认时，先提交 CONTRIBUTING/templates 与相应 GREEN 测试；SECURITY 及其契约形成渠道确认后的独立补充提交。
 
 - [ ] **Step 5: 运行 GREEN 并提交**
 
 ```powershell
 $env:TEMP='D:\tmp\markdownviewer-issue9-task2'; $env:TMP=$env:TEMP; .\node_modules\.bin\vitest.cmd run tests/docs/repository-trust.test.ts
-git add CONTRIBUTING.md SECURITY.md .github tests/docs/repository-trust.test.ts
-git commit -m "docs: add repository contribution and security workflows"
+git add CONTRIBUTING.md .github tests/docs/repository-trust.test.ts
+git commit -m "docs: add repository contribution workflows"
+
+# 仅在安全渠道确认后
+git add SECURITY.md .github/ISSUE_TEMPLATE/config.yml tests/docs/repository-trust.test.ts
+git commit -m "docs: add private vulnerability reporting guidance"
 ```
 
 ---
 
-### Task 3: 外部链接、截图与 Release 范围说明
+### Task 3: 外部链接、截图与仓库 Release 说明
 
 **Files:**
 - Modify: `CHANGELOG.md`
 - Modify if needed: `README.md`
 - Modify: `tests/docs/repository-trust.test.ts`
-- External metadata after code review: GitHub Release `v0.2.0` body only
+- External metadata 延后到 Task 4 的完整验证与 whole review 通过后执行
 
 - [ ] **Step 1: 离线文档/截图验证**
 
@@ -124,15 +128,7 @@ git commit -m "docs: add repository contribution and security workflows"
 
 从 README 提取唯一 `https` URL，使用 HEAD 跟随重定向；HEAD 被拒绝时用最小 GET。记录 final URL/status，不在测试 suite 联网。真实 4xx/5xx 必须修或移除。
 
-- [ ] **Step 3: Release metadata 安全更新**
-
-先用 `gh release view v0.2.0` 重新读取 body/tag/date。只在原文末尾不存在 scope note 时追加：旧 tag 代表 May 30 PWA/file-opening milestone；更新 web app 变化见仓库/线上 changelog，尚无更新 GitHub tag。不得改 tag、标题、target、assets 或原有正文，不得列未 merge/deploy 的 #7/#8 功能。
-
-- [ ] **Step 4: 读取回验并留 Issue 证据**
-
-重新 `gh release view v0.2.0`，断言原正文仍在、scope note 只出现一次、链接有效。Issue #9 评论记录 Release URL、检查日期和未创建新 Release。
-
-- [ ] **Step 5: 更新 changelog 与提交**
+- [ ] **Step 3: 更新 changelog 与提交**
 
 在当前 Unreleased/产品更新段说明仓库 trust cleanup、templates、README事实边界与旧 Release scope；不得声称 GitHub metadata 在实际执行前已更新。
 
@@ -156,14 +152,20 @@ $env:TEMP='D:\tmp\markdownviewer-issue9-docs'; $env:TMP=$env:TEMP; .\node_module
 ```powershell
 $env:TEMP='D:\tmp\markdownviewer-issue9-full'; $env:TMP=$env:TEMP; .\node_modules\.bin\vitest.cmd run
 $env:TEMP='D:\tmp\markdownviewer-issue9-build'; $env:TMP=$env:TEMP; .\node_modules\.bin\next.cmd build --webpack
-git diff --check
+git diff --check codex/issue-8-share-safety...HEAD
 ```
 
 - [ ] **Step 3: Task 与 whole-branch review**
 
-每个 Task 使用 fresh reviewer；修复所有 Critical/Important findings。Whole review 从 Issue #8 base 到最终 head 检查 README事实、模板隐私、SECURITY渠道、Release metadata 和测试覆盖。
+每个 Task 使用 fresh reviewer；修复所有 Critical/Important findings。Whole review 从 Issue #8 base 到最终 head 检查 README事实、模板隐私、SECURITY渠道、Release metadata 计划和测试覆盖。
 
-- [ ] **Step 4: 创建 stacked Draft PR**
+- [ ] **Step 4: Release metadata 安全更新与机械回验**
+
+只有 Step 1–3 全部通过后才执行。先用 `gh release view v0.2.0 --json body,tagName,publishedAt,url` 保存原始 body；若 exact scope note 已存在，则不写入并验证只出现一次。否则构造不带额外改写的 `expected = originalBody.TrimEnd() + "\n\n" + exactScopeNote`，通过 notes file 更新。重新读取后必须满足：`actualBody === expected`、scope note 只出现一次、tag/title/target/assets 未变。不得列未 merge/deploy 的 #7/#8 功能。失败立即停止，不创建 PR。
+
+Issue #9 评论记录 Release URL、检查日期、精确回验结果和“未创建新 Release”。
+
+- [ ] **Step 5: 创建 stacked Draft PR**
 
 Base 为 `codex/issue-8-share-safety`。PR body 说明没有新 tag/Release、只给旧 `v0.2.0` 追加 scope note，并列出外部链接和完整测试/build 证据。不 merge/deploy。
 
@@ -173,4 +175,3 @@ Base 为 `codex/issue-8-share-safety`。PR body 说明没有新 tag/Release、�
 - Safety：SECURITY 不使用未经授权邮箱；Release 不重写旧 tag 功能；模板不索要私有内容。
 - Scope：不做 Badge、分发、repo topics/settings、新 tag、SemVer/CalVer 决策或部署。
 - Gate：PVR/security email 是唯一未决用户选择；其余任务可先执行，但 Issue #9 不在渠道真实前完成。
-

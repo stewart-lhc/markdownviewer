@@ -108,17 +108,17 @@ README 的简表是事实入口，不替代 Privacy/Runbook：
 - 禁止中英文索链短语与 keyword-list 标题回归。
 - README 必须包含截图、Quick Start、GitHub repo root 示例、Data handling、Known limitations、share noindex 和双轨 Release 说明。
 - 解析 README 的相对 Markdown link/image，移除 query/hash 后验证目标文件真实存在且不越出仓库。
-- CONTRIBUTING、SECURITY（渠道确认后）、Issue/PR templates 存在并包含关键字段。
-- SECURITY 不得包含 placeholder email、公开 Issue 披露指引或真实 secret。
+- CONTRIBUTING 与 Issue/PR templates 的契约不依赖安全渠道，可先独立 RED/GREEN；SECURITY 契约只在渠道确认后加入。
+- 渠道确认后，SECURITY 必须存在并包含真实私密渠道，且不得包含 placeholder email、公开 Issue 披露指引或真实 secret。
 - 文档只做静态确定性检查；外部 URL 状态由验收脚本/人工请求检查，不让 test suite 依赖网络。
 
 ## GitHub Release 策略
 
-Issue #9 不创建新 tag/Release，也不把 `26.716` 伪装成 SemVer Release。代码 PR 合格后，只对现有 `v0.2.0` Release 追加一段范围说明，保留原 Added/Changed/Notes：
+Issue #9 不创建新 tag/Release，也不把 `26.716` 伪装成 SemVer Release。代码改动完成完整测试、whole-branch review 且 Critical/Important findings 清零后，才对现有 `v0.2.0` Release 追加一段范围说明，保留原 Added/Changed/Notes：
 
 > This tag records the May 30, 2026 PWA and file-opening milestone. Newer hosted web-app updates are tracked in CHANGELOG.md and the live changelog; they are not represented by a newer GitHub tag yet.
 
-这是一项独立、可回滚的 GitHub metadata 写操作：执行前重新读取当前 body，原文不变，仅追加一次；执行后读取验证，Issue 留证。新的 SemVer/CalVer 选择、tag 和正式发布必须另行授权。
+这是一项独立、可回滚的 GitHub metadata 写操作：执行前保存当前 body 原文，构造 `original body + exact scope note` 的唯一 expected body；仅在 note 不存在时写入。执行后重新读取并与 expected body 全文精确比较，同时断言 scope note 只出现一次；任何不相等都视为失败并停止。Issue 留证。新的 SemVer/CalVer 选择、tag 和正式发布必须另行授权。
 
 ## 公开链接与截图验收
 
@@ -136,4 +136,3 @@ Issue #9 不创建新 tag/Release，也不把 `26.716` 伪装成 SemVer Release�
 - 文档定向测试、full Vitest、webpack production build 与 diff check 通过。
 - 只创建 stacked Draft PR；不合并、不部署。
 - Release body 只追加旧 tag 范围说明，不创建新版本；仓库 settings/PVR 必须有用户明确授权。
-
