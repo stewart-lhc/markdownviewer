@@ -4,6 +4,15 @@ import SharePage from "@/app/share/[id]/page";
 import ChineseSharePage from "@/app/zh-CN/share/[id]/page";
 import { buildShareMetadata } from "@/components/share/share-page-content";
 import { encodeMarkdownShare } from "@/lib/share/share-codec";
+import { createSharedDocument } from "@/lib/share/share-store";
+
+const githubSourceContext = {
+  kind: "github",
+  owner: "acme",
+  repo: "docs",
+  ref: "main",
+  path: "guides/README.md"
+} as const;
 
 describe("share page", () => {
   it("renders a seeded public document with the full preview reader controls", async () => {
@@ -168,5 +177,46 @@ describe("share page", () => {
       "href",
       `/workspace?share=${encodeURIComponent(id)}&shareAction=open`
     );
+  });
+
+  it("preserves remote relative assets in the main and immersive share readers", async () => {
+    const user = userEvent.setup();
+    const shared = await createSharedDocument(
+      "# Remote guide\n\n![Screenshot](./images/shot.png)\n\n[API guide](../api.md#auth)",
+      undefined,
+      githubSourceContext
+    );
+    const page = await SharePage({
+      params: Promise.resolve({ id: shared.id })
+    });
+
+    render(page);
+
+    const expectedImage = "https://raw.githubusercontent.com/acme/docs/main/guides/images/shot.png";
+    const expectedLink = "https://github.com/acme/docs/blob/main/api.md#auth";
+
+    expect(screen.getByRole("img", { name: "Screenshot" })).toHaveAttribute("src", expectedImage);
+    expect(screen.getByRole("link", { name: "API guide" })).toHaveAttribute("href", expectedLink);
+
+    await user.click(screen.getAllByRole("button", { name: /immersive reading/i })[0]);
+
+    const dialog = screen.getByRole("dialog", { name: /immersive reading/i });
+
+    expect(within(dialog).getByRole("img", { name: "Screenshot" })).toHaveAttribute("src", expectedImage);
+    expect(within(dialog).getByRole("link", { name: "API guide" })).toHaveAttribute("href", expectedLink);
+  });
+
+  it("does not invent a remote base for an ordinary stored share", async () => {
+    const shared = await createSharedDocument(
+      "# Local share\n\n![Screenshot](./images/shot.png)\n\n[Guide](./guide.md)"
+    );
+    const page = await SharePage({
+      params: Promise.resolve({ id: shared.id })
+    });
+
+    render(page);
+
+    expect(screen.getByRole("img", { name: "Screenshot" })).toHaveAttribute("src", "./images/shot.png");
+    expect(screen.getByRole("link", { name: "Guide" })).toHaveAttribute("href", "./guide.md");
   });
 });

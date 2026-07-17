@@ -21,6 +21,7 @@ import {
   maxImportedMarkdownCharacters,
   type LoadedMarkdownSource
 } from "@/lib/workspace/load-markdown-source";
+import { createRemoteDocumentContext } from "@/lib/markdown/remote-document-context";
 
 export { maxImportedMarkdownCharacters } from "@/lib/workspace/load-markdown-source";
 
@@ -528,7 +529,8 @@ async function loadGitHubRepositoryReadme(
     return {
       label: "GitHub repository README",
       markdown: cached.markdown,
-      ...(cached.resolvedUrl ? { resolvedUrl: cached.resolvedUrl } : {})
+      ...(cached.resolvedUrl ? { resolvedUrl: cached.resolvedUrl } : {}),
+      ...(cached.sourceContext ? { sourceContext: cached.sourceContext } : {})
     };
   }
 
@@ -672,6 +674,13 @@ async function fetchGitHubRepositoryReadme(
     throw error;
   }
   const downloadUrl = validatedGitHubDownloadUrl(payload.download_url, owner, repo);
+  const sourceContext = downloadUrl
+    ? createRemoteDocumentContext(
+        `https://github.com/${owner}/${repo}`,
+        downloadUrl,
+        { githubPath: payload.path as string }
+      )
+    : undefined;
   let markdown: string;
 
   if (payload.encoding === "base64" && typeof payload.content === "string" && payload.content.trim()) {
@@ -697,12 +706,13 @@ async function fetchGitHubRepositoryReadme(
     assertNotHtml(markdown);
   }
 
-  cache.setSuccess(cacheKey, markdown, downloadUrl);
+  cache.setSuccess(cacheKey, markdown, downloadUrl, sourceContext);
 
   return {
     label: "GitHub repository README",
     markdown,
-    ...(downloadUrl ? { resolvedUrl: downloadUrl } : {})
+    ...(downloadUrl ? { resolvedUrl: downloadUrl } : {}),
+    ...(sourceContext ? { sourceContext } : {})
   };
 }
 
@@ -861,11 +871,13 @@ export async function loadMarkdownSource(
     }
 
     assertNotHtml(markdown);
+    const sourceContext = createRemoteDocumentContext(input, result.resolvedUrl);
 
     return {
       markdown,
       label: type === "github" ? "GitHub source" : "Remote source",
-      resolvedUrl: result.resolvedUrl
+      resolvedUrl: result.resolvedUrl,
+      ...(sourceContext ? { sourceContext } : {})
     };
   } catch (error) {
     if (isImportError(error)) {

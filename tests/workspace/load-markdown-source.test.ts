@@ -13,7 +13,7 @@ describe("loadMarkdownSource", () => {
     "loads a GitHub repository root through one README API call for %s",
     async (filename) => {
       const markdown = `# Loaded ${filename}`;
-      const downloadUrl = `https://raw.githubusercontent.com/acme/repo/develop/${filename}`;
+      const downloadUrl = `https://raw.githubusercontent.com/acme/repo/release/v2/${filename}`;
       const fetcher = vi.fn().mockResolvedValue({
         headers: new Headers({ "content-type": "application/json" }),
         ok: true,
@@ -48,7 +48,14 @@ describe("loadMarkdownSource", () => {
       expect(result).toMatchObject({
         label: "GitHub repository README",
         markdown,
-        resolvedUrl: downloadUrl
+        resolvedUrl: downloadUrl,
+        sourceContext: {
+          kind: "github",
+          owner: "acme",
+          repo: "repo",
+          ref: "release/v2",
+          path: filename
+        }
       });
     }
   );
@@ -353,6 +360,13 @@ describe("loadMarkdownSource", () => {
 
     expect(firstResult).toEqual(secondResult);
     expect(cachedResult).toEqual(firstResult);
+    expect(cachedResult.sourceContext).toEqual({
+      kind: "github",
+      owner: "acme",
+      repo: "cached",
+      ref: "dev",
+      path: "README.md"
+    });
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
@@ -561,6 +575,32 @@ describe("loadMarkdownSource", () => {
     );
     expect(result.markdown).toBe("# Remote README");
     expect(result.label).toBe("GitHub source");
+    expect(result.sourceContext).toEqual({
+      kind: "github",
+      owner: "acme",
+      repo: "repo",
+      ref: "main",
+      path: "README.md"
+    });
+  });
+
+  it("uses the final public URL as ordinary remote document context after redirects", async () => {
+    const result = await loadMarkdownSource("https://example.com/latest", {
+      fetchResponse: async () => ({
+        resolvedUrl: "https://cdn.example.com/docs/README.md",
+        response: {
+          abort: vi.fn(),
+          body: (async function* body() { yield Buffer.from("# Redirected README"); })(),
+          headers: new Headers({ "content-type": "text/markdown" }),
+          status: 200
+        }
+      })
+    });
+
+    expect(result.sourceContext).toEqual({
+      kind: "remote",
+      documentUrl: "https://cdn.example.com/docs/README.md"
+    });
   });
 
   it("loads gist content from the GitHub gist api", async () => {
@@ -582,6 +622,7 @@ describe("loadMarkdownSource", () => {
     expect(fetcher).toHaveBeenCalledWith("https://api.github.com/gists/123456");
     expect(result.markdown).toBe("# Gist content");
     expect(result.label).toBe("Gist import");
+    expect(result.sourceContext).toBeUndefined();
   });
 
   it("loads remote sources through the same-origin import api in the browser path", async () => {
@@ -590,7 +631,11 @@ describe("loadMarkdownSource", () => {
       json: async () => ({
         markdown: "# Imported through API",
         label: "Remote source",
-        resolvedUrl: "https://example.com/readme.md"
+        resolvedUrl: "https://example.com/readme.md",
+        sourceContext: {
+          kind: "remote",
+          documentUrl: "https://example.com/readme.md"
+        }
       })
     });
 
@@ -604,6 +649,56 @@ describe("loadMarkdownSource", () => {
       })
     );
     expect(result.markdown).toBe("# Imported through API");
+    expect(result.sourceContext).toEqual({
+      kind: "remote",
+      documentUrl: "https://example.com/readme.md"
+    });
+  });
+
+  it("normalizes untrusted source context returned by the import api", async () => {
+    const fetcher = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        markdown: "# Imported through API",
+        label: "Remote source",
+        sourceContext: {
+          kind: "remote",
+          documentUrl: "javascript:alert(1)"
+        }
+      })
+    });
+
+    await expect(
+      loadMarkdownSourceViaApi("https://example.com/readme.md", fetcher)
+    ).resolves.toEqual({
+      markdown: "# Imported through API",
+      label: "Remote source"
+    });
+  });
+
+  it.each([
+    { label: "Remote source" },
+    { markdown: "# Missing label" },
+    { label: "Remote source", markdown: "# README", resolvedUrl: 42 }
+  ])("rejects an invalid successful import api payload: %#", async (payload) => {
+    const fetcher = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => payload
+    });
+
+    await expect(
+      loadMarkdownSourceViaApi("https://example.com/readme.md", fetcher)
+    ).rejects.toMatchObject({ name: "ImportClientError", status: 200 });
+  });
+
+  it("keeps pasted Markdown local without a source context", async () => {
+    const fetcher = vi.fn();
+    const result = await loadMarkdownSourceViaApi("# Pasted Markdown", fetcher);
+
+    expect(result.sourceContext).toBeUndefined();
+    expect(fetcher).not.toHaveBeenCalled();
   });
 
   it("preserves the import error code returned by the same-origin API", async () => {
@@ -699,6 +794,13 @@ describe("loadMarkdownSource", () => {
     );
 
     expect(result.markdown).toBe(markdown);
+    expect(result.sourceContext).toEqual({
+      kind: "github",
+      owner: "acme",
+      repo: "repo",
+      ref: "main",
+      path: "README.md"
+    });
   });
 
   it("uses one deadline across DNS, connection, and response reading", async () => {

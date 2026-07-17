@@ -10,7 +10,18 @@ describe("GitHub README cache", () => {
       positiveTtlMs: 20
     });
 
-    cache.setSuccess("acme/readme", "# README", "https://raw.githubusercontent.com/acme/readme/dev/README.md");
+    cache.setSuccess(
+      "acme/readme",
+      "# README",
+      "https://raw.githubusercontent.com/acme/readme/dev/README.md",
+      {
+        kind: "github",
+        owner: "acme",
+        repo: "readme",
+        ref: "dev",
+        path: "README.md"
+      }
+    );
     cache.setFailure("acme/missing", {
       code: "IMPORT_GITHUB_README_MISSING",
       message: "missing",
@@ -21,7 +32,14 @@ describe("GitHub README cache", () => {
     expect(cache.get("acme/missing")).toBeUndefined();
     expect(cache.get("acme/readme")).toMatchObject({
       kind: "success",
-      resolvedUrl: "https://raw.githubusercontent.com/acme/readme/dev/README.md"
+      resolvedUrl: "https://raw.githubusercontent.com/acme/readme/dev/README.md",
+      sourceContext: {
+        kind: "github",
+        owner: "acme",
+        repo: "readme",
+        ref: "dev",
+        path: "README.md"
+      }
     });
     now += 10;
     expect(cache.get("acme/readme")).toBeUndefined();

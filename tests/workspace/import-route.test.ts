@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import * as importRoute from "@/app/api/import/route";
+import { POST } from "@/app/api/import/route";
+import { importError } from "@/lib/server/import-errors";
 import {
   createImportPostHandler,
-  maxImportRequestBodyBytes,
-  POST
-} from "@/app/api/import/route";
-import { importError } from "@/lib/server/import-errors";
+  maxImportRequestBodyBytes
+} from "@/lib/server/import-route-handler";
 
 const allowedRateLimit = {
   allowed: true,
@@ -30,11 +31,19 @@ describe("import api route", () => {
     vi.unstubAllEnvs();
   });
 
+  it("only exports supported Next.js route fields", () => {
+    expect(Object.keys(importRoute).sort()).toEqual(["POST", "runtime"]);
+  });
+
   it("fetches remote Markdown server-side and returns a normalized payload", async () => {
     const loadSource = vi.fn().mockResolvedValue({
       label: "Remote source",
       markdown: "# Server imported",
-      resolvedUrl: "https://example.com/readme.md"
+      resolvedUrl: "https://example.com/readme.md",
+      sourceContext: {
+        kind: "remote",
+        documentUrl: "https://example.com/readme.md"
+      }
     });
     const post = createImportPostHandler({
       consumeRateLimit: vi.fn().mockResolvedValue(allowedRateLimit),
@@ -48,7 +57,11 @@ describe("import api route", () => {
     expect(await response.json()).toMatchObject({
       label: "Remote source",
       markdown: "# Server imported",
-      resolvedUrl: "https://example.com/readme.md"
+      resolvedUrl: "https://example.com/readme.md",
+      sourceContext: {
+        kind: "remote",
+        documentUrl: "https://example.com/readme.md"
+      }
     });
     expect(response.headers.get("ratelimit-remaining")).toBe("19");
     expect(loadSource).toHaveBeenCalledWith("https://example.com/readme.md");

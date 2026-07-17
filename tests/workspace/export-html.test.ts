@@ -24,4 +24,15 @@ describe("buildMarkdownHtmlDocument", () => {
     expect(html).toContain('.markdown-export-shell[data-template="signal"] .markdown-body::before');
     expect(html).toContain("@keyframes mv-signal-scan");
   });
+
+  it("preserves already rendered absolute remote URLs without a second rewrite pass", () => {
+    const html = buildMarkdownHtmlDocument(
+      '<div class="markdown-body"><a href="https://github.com/acme/docs/blob/main/api.md"><img alt="Shot" src="https://raw.githubusercontent.com/acme/docs/main/images/shot.png" /></a></div>',
+      "Remote guide"
+    );
+
+    expect(html).toContain('href="https://github.com/acme/docs/blob/main/api.md"');
+    expect(html).toContain('src="https://raw.githubusercontent.com/acme/docs/main/images/shot.png"');
+    expect(html).not.toContain('src="./images/shot.png"');
+  });
 });

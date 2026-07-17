@@ -10,12 +10,17 @@ import {
   type InitialWorkspaceAnalyticsContext
 } from "@/lib/analytics/product-events";
 import { detectSourceType } from "@/lib/workspace/source-parser";
+import {
+  normalizeRemoteDocumentContext,
+  type RemoteDocumentContext
+} from "@/lib/markdown/remote-document-context";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
 type ResolvedWorkspaceDocument = {
   analyticsContext: InitialWorkspaceAnalyticsContext;
   markdown: string;
+  sourceContext?: RemoteDocumentContext;
   sourceInput: string;
   statusMessage?: string;
 };
@@ -140,9 +145,12 @@ export async function resolveInitialWorkspaceDocument(
       };
     }
 
+    const sourceContext = normalizeRemoteDocumentContext(sharedDocument.sourceContext);
+
     return {
       analyticsContext: analyticsContext("share"),
       markdown: sharedDocument.markdown,
+      ...(sourceContext ? { sourceContext } : {}),
       sourceInput: `share:${shareValue}:${shareAction}`,
       statusMessage: getShareStatusMessage(shareAction, messages)
     };
@@ -156,10 +164,12 @@ export async function resolveInitialWorkspaceDocument(
         await beforeRemoteImport?.();
       }
       const loaded = await loadMarkdownSource(sourceValue, fetcher);
+      const sourceContext = normalizeRemoteDocumentContext(loaded.sourceContext);
 
       return {
         analyticsContext: analyticsContext(sourceKind, { importOutcome: "success" }),
         markdown: loaded.markdown,
+        ...(sourceContext ? { sourceContext } : {}),
         sourceInput: sourceValue
       };
     } catch (error) {

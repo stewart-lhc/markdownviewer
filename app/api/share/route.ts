@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
+import { normalizeRemoteDocumentContext } from "@/lib/markdown/remote-document-context";
 import { createSharedDocument } from "@/lib/share/share-store";
 
 export const runtime = "nodejs";
 
 type ShareRequestBody = {
   markdown?: unknown;
+  sourceContext?: unknown;
   title?: unknown;
 };
 
@@ -25,10 +27,20 @@ export async function POST(request: Request) {
     return jsonError("Provide Markdown content to share.");
   }
 
+  const hasSourceContext = Object.prototype.hasOwnProperty.call(body, "sourceContext");
+  const sourceContext = hasSourceContext
+    ? normalizeRemoteDocumentContext(body.sourceContext)
+    : undefined;
+
+  if (hasSourceContext && !sourceContext) {
+    return jsonError("Provide a valid remote document source context.");
+  }
+
   try {
     const document = await createSharedDocument(
       body.markdown,
-      typeof body.title === "string" ? body.title : undefined
+      typeof body.title === "string" ? body.title : undefined,
+      sourceContext
     );
 
     return NextResponse.json({
