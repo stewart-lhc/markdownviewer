@@ -66,15 +66,51 @@ function markdownTargets(markdown: string) {
   return targets;
 }
 
-describe("repository trust surface", () => {
-  it("records the repository trust cleanup as the latest CalVer entry without release overclaims", () => {
-    const versionHeadings = [...changelog.matchAll(/^## .+$/gmu)];
-    expect(versionHeadings[0]?.[0]).toBe("## 26.717 - 2026-07-17");
+function changelogSection(markdown: string, exactHeading: string) {
+  const headings = [...markdown.matchAll(/^## .+$/gmu)];
+  const headingIndex = headings.findIndex((heading) => heading[0] === exactHeading);
+  const heading = headings[headingIndex];
 
-    const latestEntry = changelog.slice(
-      versionHeadings[0]?.index ?? 0,
-      versionHeadings[1]?.index ?? changelog.length
-    );
+  if (!heading || heading.index === undefined) {
+    return undefined;
+  }
+
+  return markdown.slice(heading.index, headings[headingIndex + 1]?.index ?? markdown.length);
+}
+
+describe("repository trust surface", () => {
+  it("extracts an exact changelog section even when a newer entry comes first", () => {
+    const futureChangelog = [
+      "# Changelog",
+      "",
+      "## 26.718 - 2026-07-18",
+      "",
+      "- Future entry.",
+      "",
+      "## 26.717 - 2026-07-17",
+      "",
+      "- Target trust entry.",
+      "",
+      "## 26.716 - 2026-07-16",
+      "",
+      "- Older entry."
+    ].join("\n");
+
+    const section = changelogSection(futureChangelog, "## 26.717 - 2026-07-17");
+
+    expect(section).toContain("- Target trust entry.");
+    expect(section).not.toContain("- Future entry.");
+    expect(section).not.toContain("- Older entry.");
+    expect(changelogSection(futureChangelog, "## 26.719 - 2026-07-19")).toBeUndefined();
+  });
+
+  it("records the repository trust cleanup in the 26.717 CalVer entry without release overclaims", () => {
+    const latestEntry = changelogSection(changelog, "## 26.717 - 2026-07-17");
+
+    expect(latestEntry).toBeDefined();
+    if (!latestEntry) {
+      throw new Error("Expected the 26.717 changelog section to exist");
+    }
 
     expect(latestEntry).toMatch(/README[^\n]*(?:backlink|anchor|SEO|索链)/iu);
     expect(latestEntry).toMatch(/README[^\n]*(?:Data handling|数据处理)/iu);
