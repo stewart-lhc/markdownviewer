@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "fixtureVersion": "1.0.0",
+  "rendererProfile": "markdownviewer.run-v1",
+  "disclaimer": "This finite fixture is not a complete CommonMark or GitHub conformance suite and is not a renderer benchmark.",
+  "cases": [
+    {
+      "id": "commonmark-structure",
+      "status": "supported",
+      "expectation": "Headings, paragraphs, emphasis, blockquotes, thematic breaks, escapes, and nested lists render structurally."
+    },
+    {
+      "id": "gfm-table-task-strike",
+      "status": "supported",
+      "expectation": "The table, task list, and strikethrough render with their GFM semantics."
+    },
+    {
+      "id": "autolinks-and-references",
+      "status": "supported",
+      "expectation": "Explicit, automatic, fragment, and reference-style links retain their destinations."
+    },
+    {
+      "id": "footnotes",
+      "status": "supported",
+      "expectation": "The footnote reference, definition, and back-reference are available."
+    },
+    {
+      "id": "syntax-highlight",
+      "status": "supported",
+      "expectation": "The TypeScript fenced block is identified and syntax highlighted."
+    },
+    {
+      "id": "mermaid-flowchart",
+      "status": "supported",
+      "expectation": "The valid Mermaid flowchart fence is recognized as a renderable diagram."
+    },
+    {
+      "id": "katex-math",
+      "status": "supported",
+      "expectation": "Inline and display math are rendered with KaTeX."
+    },
+    {
+      "id": "relative-resources",
+      "status": "supported",
+      "expectation": "The relative image and note resolve against the canonical fixture directory."
+    },
+    {
+      "id": "unsafe-url-sanitization",
+      "status": "supported",
+      "expectation": "The javascript URL does not become a navigable href."
+    },
+    {
+      "id": "long-document-checkpoints",
+      "status": "supported",
+      "expectation": "All 12 ordered checkpoints, including the final checkpoint, remain addressable and visible."
+    },
+    {
+      "id": "raw-html-not-interpreted",
+      "status": "known-difference",
+      "expectation": "The raw details probe is not interpreted as an active details element."
+    },
+    {
+      "id": "soft-breaks-become-br",
+      "status": "known-difference",
+      "expectation": "A soft line break becomes a br element in the Markdownviewer profile."
+    }
+  ]
+}
