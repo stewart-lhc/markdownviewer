@@ -74,7 +74,7 @@ export function resolveRemoteMarkdownUrl(
 ): string {
   const safeUrl = defaultUrlTransform(url);
 
-  if (!safeUrl || safeUrl.startsWith("\\")) {
+  if (!safeUrl || safeUrl.startsWith("\\") || safeUrl.startsWith("/\\")) {
     return "";
   }
 

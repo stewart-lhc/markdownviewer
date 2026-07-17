@@ -53,6 +53,12 @@ describe("resolveRemoteMarkdownUrl", () => {
     ["%2e%2e/%2E%2E/escape.png", "src", github],
     ["images%2Fprivate.png", "src", github],
     ["images%5Cprivate.png", "src", github],
+    ["/\\evil.example/x", "href", github],
+    [
+      "/\\evil.example/x",
+      "href",
+      { kind: "remote", documentUrl: "https://example.com/docs/README.md" }
+    ],
     [
       "\\\\host\\path",
       "href",
