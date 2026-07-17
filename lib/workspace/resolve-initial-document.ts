@@ -14,6 +14,10 @@ import {
   normalizeRemoteDocumentContext,
   type RemoteDocumentContext
 } from "@/lib/markdown/remote-document-context";
+import {
+  markdownRenderingFixtureManifest,
+  markdownRenderingFixtureMarkdown
+} from "@/lib/compatibility/markdown-rendering-fixture";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -183,6 +187,18 @@ export async function resolveInitialWorkspaceDocument(
         statusMessage: error instanceof Error ? error.message : messages.status.loadFailed
       };
     }
+  }
+
+  if (sampleValue === "compatibility-v1") {
+    return {
+      analyticsContext: analyticsContext("sample"),
+      markdown: markdownRenderingFixtureMarkdown,
+      sourceContext: {
+        kind: "remote",
+        documentUrl: `https://markdownviewer.run${markdownRenderingFixtureManifest.rawPath}`
+      },
+      sourceInput: ""
+    };
   }
 
   if (sampleValue === "starter" || (sampleValue && focusedSamples[sampleValue])) {

@@ -272,6 +272,7 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({
       a({ children, href, node: _node, ...props }) {
         const isFootnoteBackref = "dataFootnoteBackref" in props || "data-footnote-backref" in props;
         const linkProps = { ...props } as Record<string, unknown>;
+        const normalizedHref = href || undefined;
 
         if (isFootnoteBackref) {
           delete linkProps["aria-label"];
@@ -281,9 +282,9 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({
         return (
           <a
             {...linkProps}
-            href={href}
+            href={normalizedHref}
             onClick={(event) => {
-              if (href && onLinkClick?.(href)) {
+              if (normalizedHref && onLinkClick?.(normalizedHref)) {
                 event.preventDefault();
               }
             }}

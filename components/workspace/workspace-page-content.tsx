@@ -42,6 +42,18 @@ function resolveWorkspaceMetadataCopy(locale: Locale, searchParams: WorkspaceSea
 
   const sample = takeFirst(searchParams.sample);
 
+  if (sample === "compatibility-v1") {
+    return locale === "zh-CN"
+      ? {
+          title: "Markdown 渲染兼容性测试样例工作区",
+          description: "检查版本化的 Markdown 渲染测试样例，覆盖 CommonMark、GFM、Mermaid、KaTeX、相对资源与安全用例。"
+        }
+      : {
+          title: "Markdown Rendering Compatibility Fixture Workspace",
+          description: "Inspect the versioned Markdown rendering fixture for CommonMark, GFM, Mermaid, KaTeX, relative resources, and safety cases."
+        };
+  }
+
   if (sample === "math") {
     return locale === "zh-CN"
       ? { title: "Markdown 数学公式预览工作区", description: "检查包含行内公式和块级公式的 Markdown 示例，并继续编辑或导出。" }

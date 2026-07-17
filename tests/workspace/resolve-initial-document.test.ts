@@ -2,6 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import { resolveInitialWorkspaceDocument } from "@/lib/workspace/resolve-initial-document";
 import { importError } from "@/lib/server/import-errors";
 import { createSharedDocument } from "@/lib/share/share-store";
+import {
+  markdownRenderingFixtureManifest,
+  markdownRenderingFixtureMarkdown
+} from "@/lib/compatibility/markdown-rendering-fixture";
 
 describe("resolveInitialWorkspaceDocument", () => {
   it("falls back to the starter sample when no source is provided", async () => {
@@ -43,6 +47,42 @@ describe("resolveInitialWorkspaceDocument", () => {
     expect(result.markdown).toMatch(/Markdown Math Preview/);
     expect(result.markdown).toMatch(/\\int_0\^1 x\^2/);
     expect(result.markdown).not.toMatch(/Markdown Feature Atlas/);
+  });
+
+  it("opens the versioned compatibility fixture locally with its canonical resource context", async () => {
+    const fetcher = vi.fn();
+    const beforeRemoteImport = vi.fn();
+
+    const result = await resolveInitialWorkspaceDocument(
+      { sample: "compatibility-v1" },
+      fetcher,
+      "en",
+      beforeRemoteImport
+    );
+
+    expect(result).toEqual({
+      analyticsContext: { sourceKind: "sample" },
+      markdown: markdownRenderingFixtureMarkdown,
+      sourceContext: {
+        kind: "remote",
+        documentUrl: `https://markdownviewer.run${markdownRenderingFixtureManifest.rawPath}`
+      },
+      sourceInput: ""
+    });
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(beforeRemoteImport).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["starter", /Markdown Feature Atlas/],
+    ["mermaid", /Mermaid Markdown Preview/]
+  ])("keeps the legacy %s sample classified as a local sample", async (sample, expectedHeading) => {
+    const result = await resolveInitialWorkspaceDocument({ sample });
+
+    expect(result.analyticsContext).toEqual({ sourceKind: "sample" });
+    expect(result.markdown).toMatch(expectedHeading);
+    expect(result.sourceInput).toBe("");
+    expect(result).not.toHaveProperty("sourceContext");
   });
 
   it("keeps an unknown sample value on the legacy Starter fallback without marking it as Sample", async () => {

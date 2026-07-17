@@ -111,6 +111,29 @@ describe("workspace page", () => {
     expect(metadata.robots).toEqual({ index: false, follow: true });
   });
 
+  it("uses fixture-specific noindex metadata for the compatibility sample", () => {
+    const englishMetadata = buildWorkspaceMetadata("en", { sample: "compatibility-v1" });
+    const chineseMetadata = buildWorkspaceMetadata("zh-CN", { sample: "compatibility-v1" });
+
+    expect(englishMetadata.title).toEqual({
+      absolute: "Markdown Rendering Compatibility Fixture Workspace"
+    });
+    expect(englishMetadata.description).toBe(
+      "Inspect the versioned Markdown rendering fixture for CommonMark, GFM, Mermaid, KaTeX, relative resources, and safety cases."
+    );
+    expect(englishMetadata.alternates?.canonical).toBe("/workspace");
+    expect(englishMetadata.robots).toEqual({ index: false, follow: true });
+
+    expect(chineseMetadata.title).toEqual({
+      absolute: "Markdown 渲染兼容性测试样例工作区"
+    });
+    expect(chineseMetadata.description).toBe(
+      "检查版本化的 Markdown 渲染测试样例，覆盖 CommonMark、GFM、Mermaid、KaTeX、相对资源与安全用例。"
+    );
+    expect(chineseMetadata.alternates?.canonical).toBe("/zh-CN/workspace");
+    expect(chineseMetadata.robots).toEqual({ index: false, follow: true });
+  });
+
   it("provides an accessible H1 for an intentionally blank workspace state", async () => {
     const page = await WorkspacePage({ searchParams: Promise.resolve({ intent: "preview" }) });
 
