@@ -1,5 +1,6 @@
-import { randomBytes, createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
+import { mkdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { get, put } from "@vercel/blob";
 import {
@@ -8,6 +9,14 @@ import {
 } from "@/lib/markdown/remote-document-context";
 import { starterDocument } from "@/lib/workspace/default-document";
 import { decodeMarkdownShare } from "@/lib/share/share-codec";
+import {
+  createStoredShareId,
+  isStoredShareIdCandidate
+} from "@/lib/share/share-id";
+import {
+  shareError,
+  shareStorageUnavailableError
+} from "@/lib/server/share-errors";
 
 export type SharedDocumentSource = "stored" | "seeded" | "legacy-url";
 
@@ -29,9 +38,14 @@ type StoredSharedDocument = {
   title: string;
 };
 
+type StoredDocumentReadOutcome =
+  | { kind: "found"; document: SharedDocument }
+  | { kind: "not-found" }
+  | { kind: "failed" };
+
 export const maxSharedMarkdownCharacters = 500_000;
 
-const localShareDirectory = path.join(process.cwd(), ".data", "shares");
+const maxStoredShareBytes = 4 * 1024 * 1024;
 const shareBlobAccess = "public" as const;
 
 const seededDocuments: Record<string, SharedDocument> = {
@@ -63,25 +77,15 @@ function getShareBlobPath(id: string) {
   return `shares/${id}.json`;
 }
 
+function getLocalShareDirectory() {
+  return (
+    process.env.MARKDOWNVIEWER_SHARE_LOCAL_DIRECTORY ||
+    path.join(process.cwd(), ".data", "shares")
+  );
+}
+
 function getLocalSharePath(id: string) {
-  return path.join(localShareDirectory, `${id}.json`);
-}
-
-function slugifyTitle(title: string) {
-  const slug = title
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 64)
-    .replace(/-+$/g, "");
-
-  return slug || "shared-markdown";
-}
-
-function createShareId(title: string) {
-  return `${slugifyTitle(title)}-${randomBytes(6).toString("base64url").toLowerCase()}`;
+  return path.join(getLocalShareDirectory(), `${id}.json`);
 }
 
 function deriveShareTitle(markdown: string, requestedTitle?: string) {
@@ -120,26 +124,126 @@ function fromStoredDocument(document: StoredSharedDocument): SharedDocument {
   };
 }
 
-function parseStoredDocument(value: string) {
-  const parsed = JSON.parse(value) as Partial<StoredSharedDocument>;
+function isCanonicalCreatedAt(value: string) {
+  if (value.length !== 24) {
+    return false;
+  }
+
+  try {
+    return new Date(value).toISOString() === value;
+  } catch {
+    return false;
+  }
+}
+
+function parseStoredDocument(value: string, expectedId: string) {
+  let parsed: Partial<StoredSharedDocument>;
+
+  try {
+    parsed = JSON.parse(value) as Partial<StoredSharedDocument>;
+  } catch {
+    return null;
+  }
+
+  const hasSourceContext = Object.prototype.hasOwnProperty.call(
+    parsed,
+    "sourceContext"
+  );
+  const sourceContext = normalizeRemoteDocumentContext(parsed.sourceContext);
 
   if (
-    typeof parsed.id !== "string" ||
+    parsed.id !== expectedId ||
+    !isStoredShareIdCandidate(parsed.id) ||
     typeof parsed.title !== "string" ||
+    !parsed.title.trim() ||
+    parsed.title.length > 120 ||
     typeof parsed.markdown !== "string" ||
-    typeof parsed.createdAt !== "string"
+    !parsed.markdown.trim() ||
+    parsed.markdown.length > maxSharedMarkdownCharacters ||
+    typeof parsed.createdAt !== "string" ||
+    !isCanonicalCreatedAt(parsed.createdAt) ||
+    typeof parsed.contentHash !== "string" ||
+    !/^[0-9a-f]{64}$/.test(parsed.contentHash) ||
+    parsed.contentHash !==
+      createHash("sha256").update(parsed.markdown).digest("hex") ||
+    (hasSourceContext && !sourceContext)
   ) {
     return null;
   }
 
   return fromStoredDocument({
     createdAt: parsed.createdAt,
-    contentHash: typeof parsed.contentHash === "string" ? parsed.contentHash : "",
+    contentHash: parsed.contentHash,
     id: parsed.id,
     markdown: parsed.markdown,
-    sourceContext: normalizeRemoteDocumentContext(parsed.sourceContext),
+    sourceContext,
     title: parsed.title
   });
+}
+
+async function readWebStreamWithinLimit(stream: ReadableStream<Uint8Array>) {
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+
+      if (done) {
+        break;
+      }
+
+      totalBytes += value.byteLength;
+
+      if (totalBytes > maxStoredShareBytes) {
+        await reader.cancel().catch(() => undefined);
+        return null;
+      }
+
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock?.();
+  }
+
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+}
+
+async function readLocalFileWithinLimit(filePath: string) {
+  const file = await stat(filePath);
+
+  if (!file.isFile() || file.size > maxStoredShareBytes) {
+    return null;
+  }
+
+  const stream = createReadStream(filePath, { highWaterMark: 64 * 1024 });
+  const chunks: Buffer[] = [];
+  let totalBytes = 0;
+
+  for await (const value of stream) {
+    const chunk = Buffer.isBuffer(value) ? value : Buffer.from(value);
+    totalBytes += chunk.byteLength;
+
+    if (totalBytes > maxStoredShareBytes) {
+      stream.destroy();
+      return null;
+    }
+
+    chunks.push(chunk);
+  }
+
+  return new TextDecoder("utf-8", { fatal: true }).decode(
+    Buffer.concat(chunks, totalBytes)
+  );
 }
 
 async function saveWithBlob(document: SharedDocument) {
@@ -151,27 +255,77 @@ async function saveWithBlob(document: SharedDocument) {
   });
 }
 
-async function readWithBlob(id: string) {
-  const result = await get(getShareBlobPath(id), { access: shareBlobAccess });
-
-  if (!result || result.statusCode !== 200) {
-    return null;
+async function cancelBlobStream(stream: ReadableStream<Uint8Array> | null) {
+  if (!stream) {
+    return;
   }
 
-  const text = await new Response(result.stream).text();
-  return parseStoredDocument(text);
+  await stream.cancel().catch(() => undefined);
+}
+
+async function readWithBlob(id: string): Promise<StoredDocumentReadOutcome> {
+  const blobPath = getShareBlobPath(id);
+  const result = await get(blobPath, { access: shareBlobAccess });
+
+  if (!result) {
+    return { kind: "not-found" };
+  }
+
+  if (
+    result.statusCode !== 200 ||
+    result.blob.pathname !== blobPath ||
+    result.blob.size > maxStoredShareBytes
+  ) {
+    await cancelBlobStream(result.stream);
+    return { kind: "failed" };
+  }
+
+  const text = await readWebStreamWithinLimit(result.stream);
+
+  if (text === null) {
+    return { kind: "failed" };
+  }
+
+  const document = parseStoredDocument(text, id);
+  return document
+    ? { kind: "found", document }
+    : { kind: "failed" };
 }
 
 async function saveWithLocalFile(document: SharedDocument) {
-  await mkdir(localShareDirectory, { recursive: true });
-  await writeFile(getLocalSharePath(document.id), JSON.stringify(toStoredDocument(document)), "utf8");
+  await mkdir(getLocalShareDirectory(), { recursive: true });
+  await writeFile(
+    getLocalSharePath(document.id),
+    JSON.stringify(toStoredDocument(document)),
+    { encoding: "utf8", flag: "wx" }
+  );
 }
 
-async function readWithLocalFile(id: string) {
+function isFileNotFound(error: unknown) {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "ENOENT"
+  );
+}
+
+async function readWithLocalFile(id: string): Promise<StoredDocumentReadOutcome> {
   try {
-    return parseStoredDocument(await readFile(getLocalSharePath(id), "utf8"));
-  } catch {
-    return null;
+    const text = await readLocalFileWithinLimit(getLocalSharePath(id));
+
+    if (text === null) {
+      return { kind: "failed" };
+    }
+
+    const document = parseStoredDocument(text, id);
+    return document
+      ? { kind: "found", document }
+      : { kind: "failed" };
+  } catch (error) {
+    return isFileNotFound(error)
+      ? { kind: "not-found" }
+      : { kind: "failed" };
   }
 }
 
@@ -188,17 +342,17 @@ async function saveStoredDocument(document: SharedDocument) {
   await saveWithLocalFile(document);
 }
 
-async function readStoredDocument(id: string) {
+async function readStoredDocument(id: string): Promise<StoredDocumentReadOutcome> {
   if (hasBlobStorageCredentials()) {
     try {
       return await readWithBlob(id);
     } catch {
-      return null;
+      return { kind: "failed" };
     }
   }
 
   if (isVercelRuntime()) {
-    return null;
+    return { kind: "failed" };
   }
 
   return readWithLocalFile(id);
@@ -227,10 +381,16 @@ export async function getSharedDocument(id: string) {
     return seededDocument;
   }
 
-  const storedDocument = await readStoredDocument(id);
+  if (isStoredShareIdCandidate(id)) {
+    const outcome = await readStoredDocument(id);
 
-  if (storedDocument) {
-    return storedDocument;
+    if (outcome.kind === "found") {
+      return outcome.document;
+    }
+
+    if (outcome.kind === "failed") {
+      return null;
+    }
   }
 
   return getLegacyUrlDocument(id);
@@ -244,34 +404,36 @@ export async function createSharedDocument(
   const normalizedMarkdown = markdown.trimEnd();
 
   if (!normalizedMarkdown.trim()) {
-    throw new Error("Add Markdown content before creating a share link.");
+    throw shareError(
+      "SHARE_CONTENT_REQUIRED",
+      "Add Markdown content before creating a share link.",
+      400
+    );
   }
 
   if (normalizedMarkdown.length > maxSharedMarkdownCharacters) {
-    throw new Error("This document is too large to share online. Export HTML or PDF instead.");
+    throw shareError(
+      "SHARE_CONTENT_TOO_LARGE",
+      "This document is too large to share online. Export HTML or PDF instead.",
+      413
+    );
   }
 
   const documentTitle = deriveShareTitle(normalizedMarkdown, title);
   const normalizedSourceContext = normalizeRemoteDocumentContext(sourceContext);
-  let lastError: unknown;
+  const document: SharedDocument = {
+    createdAt: new Date().toISOString(),
+    id: createStoredShareId(documentTitle),
+    markdown: normalizedMarkdown,
+    source: "stored",
+    ...(normalizedSourceContext ? { sourceContext: normalizedSourceContext } : {}),
+    title: documentTitle
+  };
 
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    const document: SharedDocument = {
-      createdAt: new Date().toISOString(),
-      id: createShareId(documentTitle),
-      markdown: normalizedMarkdown,
-      source: "stored",
-      ...(normalizedSourceContext ? { sourceContext: normalizedSourceContext } : {}),
-      title: documentTitle
-    };
-
-    try {
-      await saveStoredDocument(document);
-      return document;
-    } catch (error) {
-      lastError = error;
-    }
+  try {
+    await saveStoredDocument(document);
+    return document;
+  } catch {
+    throw shareStorageUnavailableError();
   }
-
-  throw lastError instanceof Error ? lastError : new Error("Failed to create share link.");
 }

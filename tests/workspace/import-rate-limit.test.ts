@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import {
   consumeImportRateLimit,
@@ -85,6 +86,38 @@ describe("persistent import rate limiter", () => {
     expect(upserts).toHaveLength(2);
     expect(upserts.every((statement) => statement.includes("ON CONFLICT"))).toBe(true);
     expect(upserts.every((statement) => statement.includes("LEAST"))).toBe(true);
+  });
+
+  it("preserves the legacy default hash while isolating explicit namespaces", async () => {
+    const shared = createSharedSqlState();
+    const common = {
+      clientAddress: "203.0.113.18",
+      databaseUrl: "postgresql://import-test",
+      isProduction: true,
+      isVercel: true,
+      limit: 20,
+      secret: "a-secure-import-rate-limit-secret-1234",
+      sql: shared.client(),
+      windowSeconds: 60
+    } as const;
+
+    await consumeImportRateLimit(new Headers(), common);
+    await consumeImportRateLimit(new Headers(), {
+      ...common,
+      keyNamespace: "share:create:10m"
+    });
+
+    expect(shared.keyHashes[0]).toBe(
+      createHmac("sha256", common.secret)
+        .update(common.clientAddress)
+        .digest("hex")
+    );
+    expect(shared.keyHashes[1]).toBe(
+      createHmac("sha256", common.secret)
+        .update(`share:create:10m\0${common.clientAddress}`)
+        .digest("hex")
+    );
+    expect(shared.keyHashes[1]).not.toBe(shared.keyHashes[0]);
   });
 
   it("aggregates equivalent IPv6 privacy addresses to one /64 identity", async () => {

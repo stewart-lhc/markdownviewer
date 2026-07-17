@@ -15,6 +15,7 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- 为匿名分享实现 `4 MiB` 有界请求、`500,000` 字符内容上限、跨实例双窗口配额、稳定错误码、存储预算检查、可信物理删除 CLI 与 share-only `X-Robots-Tag`，并新增中文运维 Runbook；这些变更仍在代码审查阶段，未声明已部署生产或已配置外部告警。
 - 为经过验证的远程 README 增加来源上下文，使相对图片和文档链接在 workspace、分享页与沉浸阅读中按原仓库或远程文档位置解析。
 - 支持直接导入 `https://github.com/owner/repo` 仓库根 URL，通过 GitHub README API 自动识别默认分支，并仅接受 Markdown family、无扩展名和明确的纯文本 README；RST、AsciiDoc 等格式返回稳定的不支持错误。
 - 为 GitHub README API 增加 16 MiB 总预算、128 条上限的短 TTL LRU 正负缓存、同仓库并发请求去重和最多 8 个不同仓库的进程内并发保护，减少匿名 API 配额与实例资源消耗。
@@ -247,7 +248,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
-- Changed sharing from compressed URL-state links to stored share records, improving link size, reliability, and public page crawlability.
+- Changed sharing from compressed URL-state links to stored share records, improving link size, reliability, and direct access.
 - Kept legacy `md-...` share URLs readable while making new share links use the formal stored-share flow.
 - Restored the top-left Markdownviewer logo on share pages.
 - Fixed preview margin decrease/increase controls so M- and M+ update the actual reader margin instead of leaving the share page unchanged.

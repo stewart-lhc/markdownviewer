@@ -33,6 +33,13 @@ export const securityHeaders = [
   }
 ] as const;
 
+const shareRobotsHeaders = [
+  {
+    key: "X-Robots-Tag",
+    value: "noindex, nofollow, noarchive, noimageindex, nosnippet"
+  }
+] as const;
+
 const nextConfig: NextConfig = {
   allowedDevOrigins: privateLanDevOrigins,
   async headers() {
@@ -54,6 +61,14 @@ const nextConfig: NextConfig = {
             value: "</sample-markdown-preview.svg>; rel=preload; as=image; type=image/svg+xml, </sample-linked-thumbnail.svg>; rel=preload; as=image; type=image/svg+xml"
           }
         ]
+      },
+      {
+        source: "/share/:path*",
+        headers: [...shareRobotsHeaders]
+      },
+      {
+        source: "/zh-CN/share/:path*",
+        headers: [...shareRobotsHeaders]
       },
       {
         source: "/:path*",

@@ -14,6 +14,9 @@ const githubSourceContext = {
   path: "guides/README.md"
 } as const;
 
+// This exercises the full reader DOM; full-suite contention can exceed Vitest's 15s default.
+const fullReaderTimeoutMs = 30_000;
+
 describe("share page", () => {
   it("renders a seeded public document with the full preview reader controls", async () => {
     const user = userEvent.setup();
@@ -122,7 +125,7 @@ describe("share page", () => {
     expect(within(dialog).queryByRole("link", { name: /open in workspace/i })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: /reading settings/i })).not.toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: /contents/i })).toHaveClass("workspace-toc-trigger");
-  });
+  }, fullReaderTimeoutMs);
 
   it("renders a Chinese shared document shell", async () => {
     const page = await ChineseSharePage({
@@ -145,24 +148,27 @@ describe("share page", () => {
     );
   });
 
-  it("keeps every anonymous share page out of search indexes", async () => {
-    const metadata = await buildShareMetadata({
-      locale: "en",
-      params: Promise.resolve({ id: "starter-doc" })
-    });
+  it.each(["en", "zh-CN"] as const)(
+    "keeps every %s anonymous share page out of search indexes",
+    async (locale) => {
+      const metadata = await buildShareMetadata({
+        locale,
+        params: Promise.resolve({ id: "starter-doc" })
+      });
 
-    expect(metadata.robots).toMatchObject({
-      index: false,
-      follow: false,
-      googleBot: {
+      expect(metadata.robots).toMatchObject({
         index: false,
         follow: false,
-        noarchive: true,
-        noimageindex: true,
-        nosnippet: true
-      }
-    });
-  });
+        googleBot: {
+          index: false,
+          follow: false,
+          noarchive: true,
+          noimageindex: true,
+          nosnippet: true
+        }
+      });
+    }
+  );
 
   it("renders a generated share link document instead of treating it as a fake id", async () => {
     const id = encodeMarkdownShare("# Shared from workspace\n\nGenerated links should open directly.");
