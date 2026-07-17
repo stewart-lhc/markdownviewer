@@ -204,7 +204,7 @@ async function readStoredDocument(id: string) {
   return readWithLocalFile(id);
 }
 
-function getLegacyUrlDocument(id: string) {
+function getLegacyUrlDocument(id: string): SharedDocument | null {
   const decoded = decodeMarkdownShare(id);
 
   if (!decoded) {

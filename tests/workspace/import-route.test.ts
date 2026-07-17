@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import * as importRoute from "@/app/api/import/route";
+import { POST } from "@/app/api/import/route";
+import { importError } from "@/lib/server/import-errors";
 import {
   createImportPostHandler,
-  maxImportRequestBodyBytes,
-  POST
-} from "@/app/api/import/route";
-import { importError } from "@/lib/server/import-errors";
+  maxImportRequestBodyBytes
+} from "@/lib/server/import-route-handler";
 
 const allowedRateLimit = {
   allowed: true,
@@ -28,6 +29,10 @@ function request(body: string, headers: HeadersInit = {}) {
 describe("import api route", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
+  });
+
+  it("only exports supported Next.js route fields", () => {
+    expect(Object.keys(importRoute).sort()).toEqual(["POST", "runtime"]);
   });
 
   it("fetches remote Markdown server-side and returns a normalized payload", async () => {
