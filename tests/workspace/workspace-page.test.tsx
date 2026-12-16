@@ -54,7 +54,7 @@ describe("workspace page", () => {
     const metadata = buildWorkspaceMetadata("en", { intent: "preview", entry: "home" });
 
     expect(metadata.title).toEqual({ absolute: "Markdown Preview Workspace" });
-    expect(metadata.alternates?.canonical).toBe("/workspace");
+    expect(metadata.alternates?.canonical).toBe("https://markdownviewer.run/workspace");
     expect(metadata.robots).toEqual({ index: false, follow: true });
   });
 

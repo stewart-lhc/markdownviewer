@@ -435,7 +435,7 @@ describe("WorkspaceShell interactions", () => {
 
     await user.click(shortcutButton);
 
-    const dialog = screen.getByRole("dialog", { name: /keyboard shortcuts/i });
+    const dialog = await screen.findByRole("dialog", { name: /keyboard shortcuts/i }, { timeout: 5000 });
 
     expect(within(dialog).getByText("New tab")).toBeInTheDocument();
     expect(within(dialog).getByText("Ctrl+N")).toBeInTheDocument();
@@ -527,7 +527,7 @@ describe("WorkspaceShell interactions", () => {
     render(<WorkspaceShell markdown="# First draft" sourceInput="" />);
 
     await user.click(screen.getByRole("button", { name: /new tab/i }));
-    const dialog = screen.getByRole("dialog", { name: /new tab/i });
+    const dialog = await screen.findByRole("dialog", { name: /new tab/i }, { timeout: 5000 });
     await user.click(within(dialog).getByRole("button", { name: /paste/i }));
 
     expect(await findWorkspaceTabButton(/second draft/i)).toHaveAttribute("aria-current", "page");
@@ -565,7 +565,7 @@ describe("WorkspaceShell interactions", () => {
     fireEvent.scroll(preview);
 
     await user.click(screen.getByRole("button", { name: /new tab/i }));
-    await user.click(within(screen.getByRole("dialog", { name: /new tab/i })).getByRole("button", { name: /paste/i }));
+    await user.click(within(await screen.findByRole("dialog", { name: /new tab/i }, { timeout: 5000 })).getByRole("button", { name: /paste/i }));
 
     await waitFor(() => {
       expect(getWorkspaceTabButton(/second draft/i)).toHaveAttribute("aria-current", "page");
@@ -596,7 +596,7 @@ describe("WorkspaceShell interactions", () => {
     render(<WorkspaceShell markdown="# First draft" sourceInput="" />);
 
     await user.click(screen.getByRole("button", { name: /new tab/i }));
-    const dialog = screen.getByRole("dialog", { name: /new tab/i });
+    const dialog = await screen.findByRole("dialog", { name: /new tab/i }, { timeout: 5000 });
 
     expect(within(dialog).getAllByRole("button").map((button) => button.textContent?.trim()).filter(Boolean)).toEqual([
       "Paste",
@@ -633,7 +633,7 @@ describe("WorkspaceShell interactions", () => {
     render(<WorkspaceShell loadSource={loadSource} markdown="# First draft" sourceInput="" />);
 
     await user.click(screen.getByRole("button", { name: /new tab/i }));
-    await user.click(within(screen.getByRole("dialog", { name: /new tab/i })).getByRole("button", { name: /paste/i }));
+    await user.click(within(await screen.findByRole("dialog", { name: /new tab/i }, { timeout: 5000 })).getByRole("button", { name: /paste/i }));
 
     await waitFor(() => {
       expect(loadSource).toHaveBeenCalledWith(pastedUrl);
@@ -860,14 +860,14 @@ describe("WorkspaceShell interactions", () => {
     ).toHaveAttribute("data-icon", "close");
 
     await user.click(screen.getByRole("button", { name: /new tab/i }));
-    expect(screen.getByRole("dialog", { name: /new tab/i })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: /new tab/i }, { timeout: 5000 })).toBeInTheDocument();
     fireEvent.click(container.querySelector(".workspace-new-tab-dialog-backdrop") as Element);
     await waitFor(() => {
       expect(screen.queryByRole("dialog", { name: /new tab/i })).not.toBeInTheDocument();
     });
 
     await user.click(screen.getByRole("button", { name: /new tab/i }));
-    await user.click(within(screen.getByRole("dialog", { name: /new tab/i })).getByRole("button", { name: /^paste$/i }));
+    await user.click(within(await screen.findByRole("dialog", { name: /new tab/i }, { timeout: 5000 })).getByRole("button", { name: /^paste$/i }));
 
     await waitFor(() => {
       expect(screen.queryByText("Mobile pasted tab", { selector: ".workspace-header-title" })).not.toBeInTheDocument();
@@ -1043,7 +1043,7 @@ describe("WorkspaceShell interactions", () => {
     fireEvent.scroll(preview);
 
     await user.click(screen.getByRole("button", { name: /new tab/i }));
-    await user.click(within(screen.getByRole("dialog", { name: /new tab/i })).getByRole("button", { name: /paste/i }));
+    await user.click(within(await screen.findByRole("dialog", { name: /new tab/i }, { timeout: 5000 })).getByRole("button", { name: /paste/i }));
     await waitFor(() => {
       expect(getWorkspaceTabButton(/untitled document/i)).toHaveAttribute("aria-current", "page");
     });
@@ -1259,7 +1259,7 @@ describe("WorkspaceShell interactions", () => {
 
     await user.click(screen.getByRole("button", { name: /immersive reading/i }));
 
-    const dialog = screen.getByRole("dialog", { name: /immersive reading/i });
+    const dialog = await screen.findByRole("dialog", { name: /immersive reading/i }, { timeout: 5000 });
 
     expect(within(dialog).getByRole("heading", { level: 1, name: /book mode/i })).toBeInTheDocument();
     expect(within(dialog).getByTestId("immersive-reader-progress")).toBeInTheDocument();
@@ -1840,10 +1840,10 @@ describe("WorkspaceShell interactions", () => {
       ])
     );
 
-    const generatedShareLink = screen.getByRole("link", { name: /open generated share link/i });
+    const generatedShareLink = await screen.findByRole("link", { name: /open generated share link/i }, { timeout: 5000 });
     expect(generatedShareLink).toHaveAttribute("href", expect.stringMatching(/\/share\/imported-from-url-ab12cd34$/));
     expect(screen.getByText(/share link ready/i)).toBeInTheDocument();
-    expect(screen.getByRole("dialog", { name: /share link/i })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: /share link/i }, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /copied/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /add password/i })).toHaveAttribute(
       "href",
@@ -2060,7 +2060,7 @@ describe("WorkspaceShell interactions", () => {
 
     await user.click(screen.getByRole("button", { name: /share link/i }));
 
-    const generatedShareLink = await screen.findByRole("link", { name: /open generated share link/i });
+    const generatedShareLink = await screen.findByRole("link", { name: /open generated share link/i }, { timeout: 5000 });
 
     expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/\/share\/share-fallback-a1b2c3d4$/));
     await waitFor(() => {
@@ -2236,7 +2236,7 @@ describe("WorkspaceShell interactions", () => {
     const clickSpy = vi.spyOn(input, "click").mockImplementation(() => undefined);
 
     await user.click(screen.getByRole("button", { name: /new tab/i }));
-    await user.click(within(screen.getByRole("dialog", { name: /new tab/i })).getByRole("button", { name: /^file$/i }));
+    await user.click(within(await screen.findByRole("dialog", { name: /new tab/i }, { timeout: 5000 })).getByRole("button", { name: /^file$/i }));
 
     expect(clickSpy).toHaveBeenCalledTimes(1);
     await waitFor(() => {

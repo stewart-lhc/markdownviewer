@@ -15,6 +15,32 @@ export type ProductUpdate = {
 
 export const productUpdates: ProductUpdate[] = [
   {
+    version: "26.1216",
+    date: "2026-12-16",
+    en: {
+      title: "Interactive homepage workbench, performance overhaul, and SEO/AEO upgrade",
+      summary:
+        "Redesigned the homepage around an instant split-pane Markdown viewer and editor, cut public CSS and client bundle payloads, and expanded technical SEO and AI-engine optimization across all routes.",
+      highlights: [
+        "Launched an above-the-fold interactive split-pane Markdown workbench on / and /zh-CN with live typing, sample presets, drag-and-drop .md loading, and one-click Workspace handoff.",
+        "Split workspace styles into app/workspace.css (-70% public CSS), lazy-loaded KaTeX and workspace dialogs, and isolated EN/zh-CN dictionaries to accelerate initial load.",
+        "Added /features, /use-cases, and /features/markdown-editor-online landing pages, upgraded /use-cases/readme-viewer, unified semantic <details> FAQs, and added MIT license metadata and x-default sitemap alternates.",
+        "Published llms-full.txt, bilingual index.md / index.zh-CN.md content negotiation with Vary: Accept, and a homepage capability matrix."
+      ]
+    },
+    "zh-CN": {
+      title: "首页交互式工作台重构、性能大幅减负与 SEO/AEO 全面升级",
+      summary:
+        "将首页重构为首屏即用的分栏 Markdown 查看与编辑工作台，大幅削减公共 CSS 与客户端 JS 体积，并全面完善搜索引擎与 AI 检索（AEO）结构化发现能力。",
+      highlights: [
+        "在英文与中文首页首屏上线交互式分栏工作台，支持实时输入预览、多组示例预设、拖入 .md 文件及一键带入完整工作区。",
+        "将工作区样式拆分至 app/workspace.css（公共首屏阻塞 CSS 缩减 70%），实现 KaTeX 与弹窗按需懒加载及中英文词典隔离。",
+        "新增 /features、/use-cases 与 /features/markdown-editor-online 专题页，重点升级 /use-cases/readme-viewer，统一语义化 <details> 问答折叠并补全 sitemap x-default 与开源协议结构化数据。",
+        "同步完善 llms-full.txt、中英文 index.md / index.zh-CN.md 协商与首页能力对比矩阵。"
+      ]
+    }
+  },
+  {
     version: "26.716",
     date: "2026-07-16",
     en: {

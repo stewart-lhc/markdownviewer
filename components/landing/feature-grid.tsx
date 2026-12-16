@@ -24,8 +24,10 @@ export function FeatureGrid({ features }: FeatureGridProps) {
             <img
               alt={`${feature.title} product screenshot`}
               decoding="async"
-              loading="eager"
+              height={540}
+              loading={index < 2 ? "eager" : "lazy"}
               src={featureScreenshots[index] ?? featureScreenshots[0]}
+              width={960}
             />
           </div>
           <div className="feature-card__body">

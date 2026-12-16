@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
+import { SiteFooter } from "@/components/landing/site-footer";
 import { LandingTopbar } from "@/components/landing/topbar";
 import { PricingWaitlistForm } from "@/components/pricing/pricing-waitlist-form";
 import { defaultLocale, localizePath, type Locale } from "@/lib/i18n/locales";
 import { getMessages } from "@/lib/i18n/messages";
+import {
+  buildBreadcrumbJsonLd,
+  buildCanonicalUrl,
+  buildOrganizationJsonLd,
+  buildPageMetadata,
+  buildWebSiteJsonLd
+} from "@/lib/seo/metadata";
 import type { WaitlistInterest } from "@/lib/waitlist/waitlist-store";
-
-const siteUrl = "https://markdownviewer.run";
 
 type PricingPageContentProps = {
   locale?: Locale;
@@ -27,6 +33,12 @@ type PricingCopy = {
     price: string;
     items: string[];
   }>;
+  comparison: {
+    title: string;
+    copy: string;
+    columns: [string, string, string, string];
+    rows: Array<[string, string, string, string]>;
+  };
   signalsTitle: string;
   signals: string[];
   confirmedMessage: string;
@@ -82,6 +94,43 @@ const pricingCopy: Record<Locale, PricingCopy> = {
         ]
       }
     ],
+    comparison: {
+      title: "Plan comparison",
+      copy: "Compare what is live today in Free against the two waitlist tracks currently being validated.",
+      columns: ["Capability", "Free (Live)", "Share Pro (Waitlist)", "Converter API (Later waitlist)"],
+      rows: [
+        [
+          "Workspace editing, 13 themes & Mermaid/KaTeX",
+          "Included",
+          "Included",
+          "Included via workspace"
+        ],
+        [
+          "Local files, folders & HTML/PDF export",
+          "Included (browser-side)",
+          "Included (browser-side)",
+          "N/A (API focus)"
+        ],
+        [
+          "Document conversion (.docx, .pptx, .xlsx, .pdf, etc.)",
+          "Single-file interactive (/api/convert)",
+          "Single-file interactive",
+          "Batch queue, ZIP export & API keys"
+        ],
+        [
+          "Share link controls",
+          "Public /share/[id] with noindex",
+          "Password, expiration & custom slugs",
+          "Programmatic link delivery"
+        ],
+        [
+          "Account required",
+          "No",
+          "Email waitlist verification",
+          "Email waitlist verification"
+        ]
+      ]
+    },
     signalsTitle: "What we are measuring before building paid features",
     signals: [
       "How often share creators click password, expiration, noindex, or custom slug.",
@@ -139,6 +188,43 @@ const pricingCopy: Record<Locale, PricingCopy> = {
         ]
       }
     ],
+    comparison: {
+      title: "方案对比",
+      copy: "对比当前已上线的 Free 版本与两个正在验证需求方向的 waitlist 候选方案。",
+      columns: ["功能维度", "Free（已上线）", "Share Pro（Waitlist）", "Converter API（后置 Waitlist）"],
+      rows: [
+        [
+          "工作区编辑、13 套主题与 Mermaid/KaTeX",
+          "包含",
+          "包含",
+          "配合工作区使用"
+        ],
+        [
+          "本地文件、文件夹读写与 HTML/PDF 导出",
+          "包含（浏览器本地）",
+          "包含（浏览器本地）",
+          "不适用（偏重 API）"
+        ],
+        [
+          "文档转 Markdown（.docx/.pptx/.xlsx/.pdf 等）",
+          "单文件交互转换（/api/convert）",
+          "单文件交互转换",
+          "批量转换队列、ZIP 导出与 API Key"
+        ],
+        [
+          "分享链接控制",
+          "公开 /share/[id]（默认 noindex）",
+          "密码保护、过期时间与自定义 slug",
+          "面向自动化的交付集成"
+        ],
+        [
+          "是否需要注册",
+          "不需要",
+          "邮箱验证加入 waitlist",
+          "邮箱验证加入 waitlist"
+        ]
+      ]
+    },
     signalsTitle: "做付费功能前先观察什么",
     signals: [
       "创建 share 的用户是否点击 password、expiration、noindex 或 custom slug。",
@@ -151,39 +237,43 @@ const pricingCopy: Record<Locale, PricingCopy> = {
 };
 
 export function buildPricingMetadata(locale: Locale): Metadata {
-  const localePrefix = locale === defaultLocale ? "" : `/${locale}`;
-  const canonical = `${siteUrl}${localePrefix}/pricing`;
   const copy = pricingCopy[locale];
+  const title = locale === "zh-CN" ? "Markdownviewer 早期访问 waitlist" : "Markdownviewer Early Access Waitlist";
 
-  return {
-    title: locale === "zh-CN" ? "Markdownviewer 早期访问 waitlist" : "Markdownviewer Early Access Waitlist",
+  return buildPageMetadata({
+    title,
     description: copy.body,
-    alternates: {
-      canonical,
-      languages: {
-        en: `${siteUrl}/pricing`,
-        "zh-CN": `${siteUrl}/zh-CN/pricing`,
-        "x-default": `${siteUrl}/pricing`
-      }
-    },
-    openGraph: {
-      title: locale === "zh-CN" ? "Markdownviewer 早期访问 waitlist" : "Markdownviewer Early Access Waitlist",
-      description: copy.body,
-      images: [`${siteUrl}/opengraph-image`],
-      url: canonical,
-      locale: locale === "zh-CN" ? "zh_CN" : "en_US",
-      siteName: "markdownviewer.run",
-      type: "website"
-    }
-  };
+    path: "/pricing",
+    locale
+  });
 }
 
 export function PricingPageContent({ locale = defaultLocale, waitlistStatus }: PricingPageContentProps) {
   const copy = pricingCopy[locale];
   const messages = getMessages(locale);
+  const isChinese = locale === "zh-CN";
 
   return (
     <main className="landing pricing-page" id="main-content" lang={locale}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(
+            buildBreadcrumbJsonLd([
+              { name: isChinese ? "Markdownviewer 首页" : "Markdownviewer", path: buildCanonicalUrl("/", locale) },
+              { name: messages.landing.nav.pricing, path: localizePath("/pricing", locale) }
+            ])
+          )
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(buildWebSiteJsonLd(locale)) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(buildOrganizationJsonLd()) }}
+      />
       <LandingTopbar currentPath="/pricing" locale={locale} messages={messages.landing.nav} />
       <div className="page-shell pricing-shell">
         <section className="pricing-hero">
@@ -205,7 +295,7 @@ export function PricingPageContent({ locale = defaultLocale, waitlistStatus }: P
           ) : null}
         </section>
 
-        <section className="pricing-grid" aria-label={locale === "zh-CN" ? "套餐" : "Plans"}>
+        <section className="pricing-grid" aria-label={isChinese ? "套餐" : "Plans"}>
           {copy.plans.map((plan) => (
             <article
               className="surface-card pricing-card"
@@ -233,6 +323,38 @@ export function PricingPageContent({ locale = defaultLocale, waitlistStatus }: P
           ))}
         </section>
 
+        <section className="pricing-comparison" aria-labelledby="pricing-comparison-title">
+          <div className="section-head">
+            <h2 className="section-title" id="pricing-comparison-title">
+              {copy.comparison.title}
+            </h2>
+            <p className="section-copy">{copy.comparison.copy}</p>
+          </div>
+          <div className="pricing-comparison__scroll" tabIndex={0}>
+            <table className="pricing-comparison__table">
+              <thead>
+                <tr>
+                  {copy.comparison.columns.map((column) => (
+                    <th key={column} scope="col">
+                      {column}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {copy.comparison.rows.map(([capability, freeValue, shareProValue, apiValue]) => (
+                  <tr key={capability}>
+                    <th scope="row">{capability}</th>
+                    <td>{freeValue}</td>
+                    <td>{shareProValue}</td>
+                    <td>{apiValue}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
         <section className="pricing-signals">
           <h2>{copy.signalsTitle}</h2>
           <ul>
@@ -241,6 +363,8 @@ export function PricingPageContent({ locale = defaultLocale, waitlistStatus }: P
             ))}
           </ul>
         </section>
+
+        <SiteFooter currentPath="/pricing" locale={locale} messages={messages.landing.footer} />
       </div>
     </main>
   );

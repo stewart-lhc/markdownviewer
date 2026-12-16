@@ -51,7 +51,7 @@ describe("share page", () => {
 
     await user.click(screen.getByRole("button", { name: /keyboard shortcuts/i }));
 
-    const shortcutsDialog = screen.getByRole("dialog", { name: /keyboard shortcuts/i });
+    const shortcutsDialog = await screen.findByRole("dialog", { name: /keyboard shortcuts/i }, { timeout: 5000 });
 
     expect(within(shortcutsDialog).getByText("Edit a copy")).toBeInTheDocument();
     expect(within(shortcutsDialog).getByText("Use as template")).toBeInTheDocument();
@@ -106,7 +106,7 @@ describe("share page", () => {
 
     await user.click(screen.getAllByRole("button", { name: /immersive reading/i })[0]);
 
-    const dialog = screen.getByRole("dialog", { name: /immersive reading/i });
+    const dialog = await screen.findByRole("dialog", { name: /immersive reading/i }, { timeout: 5000 });
 
     expect(within(dialog).getByRole("heading", { level: 1, name: /markdown feature atlas/i })).toBeInTheDocument();
     expect(within(dialog).getByTestId("immersive-reader-progress")).toBeInTheDocument();

@@ -1,15 +1,21 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { HeroImportActionsView } from "@/components/landing/hero-import-actions-view";
+import { SiteFooter } from "@/components/landing/site-footer";
 import { LandingTopbar } from "@/components/landing/topbar";
-import { HeroImportActions } from "@/components/landing/hero-import-actions";
 import { getMessages } from "@/lib/i18n/messages";
 import {
   getSeoLandingPage,
   type SeoLandingPage,
   type SeoLandingSlug
 } from "@/lib/seo/landing-pages";
-
-const siteUrl = "https://markdownviewer.run";
+import {
+  buildBreadcrumbJsonLd,
+  buildFaqJsonLd,
+  buildOrganizationJsonLd,
+  buildPageMetadata,
+  buildWebSiteJsonLd
+} from "@/lib/seo/metadata";
 
 function requireSeoLandingPage(slug: SeoLandingSlug) {
   const page = getSeoLandingPage(slug);
@@ -25,71 +31,29 @@ function isSeoLandingPage(page: SeoLandingPage | undefined): page is SeoLandingP
   return Boolean(page);
 }
 
-function buildFaqJsonLd(page: SeoLandingPage) {
-  return {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: page.faq.map((item) => ({
-      "@type": "Question",
-      name: item.question,
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: item.answer
-      }
-    }))
-  };
-}
+function buildSeoLandingBreadcrumbs(page: SeoLandingPage) {
+  const hubCrumb = page.path.startsWith("/features/")
+    ? { name: "Features", path: "/features" }
+    : { name: "Use cases", path: "/use-cases" };
 
-function buildBreadcrumbJsonLd(page: SeoLandingPage) {
-  return {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      {
-        "@type": "ListItem",
-        position: 1,
-        name: "Markdownviewer",
-        item: `${siteUrl}/`
-      },
-      {
-        "@type": "ListItem",
-        position: 2,
-        name: page.h1,
-        item: `${siteUrl}${page.path}`
-      }
-    ]
-  };
+  return buildBreadcrumbJsonLd([
+    { name: "Markdownviewer", path: "/" },
+    hubCrumb,
+    { name: page.h1, path: page.path }
+  ]);
 }
 
 export function buildSeoLandingMetadata(slug: SeoLandingSlug): Metadata {
   const page = requireSeoLandingPage(slug);
-  const canonical = `${siteUrl}${page.path}`;
 
-  return {
-    title: {
-      absolute: page.title
-    },
+  return buildPageMetadata({
+    title: { absolute: page.title },
     description: page.description,
-    keywords: [...page.primaryKeywords],
-    alternates: {
-      canonical
-    },
-    openGraph: {
-      title: page.title,
-      description: page.description,
-      images: [`${siteUrl}/opengraph-image`],
-      url: canonical,
-      siteName: "markdownviewer.run",
-      type: "website",
-      locale: "en_US"
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: page.title,
-      description: page.description,
-      images: [`${siteUrl}/opengraph-image`]
-    }
-  };
+    path: page.path,
+    locale: "en",
+    keywords: page.primaryKeywords,
+    hasLocalizedCounterpart: false
+  });
 }
 
 type SeoLandingPageContentProps = {
@@ -125,11 +89,19 @@ export function SeoLandingPageContent({ slug }: SeoLandingPageContentProps) {
     <main className="landing seo-landing-page" lang="en">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(buildFaqJsonLd(page)) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(buildFaqJsonLd(page.faq)) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(buildBreadcrumbJsonLd(page)) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(buildSeoLandingBreadcrumbs(page)) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(buildWebSiteJsonLd("en")) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(buildOrganizationJsonLd()) }}
       />
       <LandingTopbar
         currentPath={page.path}
@@ -143,11 +115,29 @@ export function SeoLandingPageContent({ slug }: SeoLandingPageContentProps) {
           <h1>{page.h1}</h1>
           <p>{page.intro}</p>
           {page.showDirectImport ? (
-            <HeroImportActions
+            <HeroImportActionsView
               entryPoint={page.slug}
+              heroMessages={{
+                loadedFile: t.landing.hero.loadedFile("{fileName}"),
+                openSample: t.landing.hero.openSample,
+                readFileError: t.landing.hero.readFileError,
+                sourceUrlLabel: t.landing.hero.sourceUrlLabel,
+                uploadLabel: t.landing.hero.uploadLabel
+              }}
+              importUrlPlaceholder={t.workspace.tabs.importUrlPlaceholder}
               locale="en"
               page={page.slug}
+              statusMessages={{
+                emptyClipboard: t.workspace.status.emptyClipboard,
+                pastePermission: t.workspace.status.pastePermission,
+                pasted: t.workspace.status.pasted
+              }}
               surface="seo-landing"
+              toolbarMessages={{
+                file: t.workspace.toolbar.file,
+                open: t.workspace.toolbar.open,
+                paste: t.workspace.toolbar.paste
+              }}
             />
           ) : (
             <div className="hero-actions">
@@ -222,12 +212,19 @@ export function SeoLandingPageContent({ slug }: SeoLandingPageContentProps) {
               </h2>
             </div>
           </div>
-          <div className="faq-grid">
-            {page.faq.map((item) => (
-              <article className="surface-card faq-card" key={item.question}>
-                <h3>{item.question}</h3>
-                <p>{item.answer}</p>
-              </article>
+          <div className="faq-accordion-list">
+            {page.faq.map((item, index) => (
+              <details className="faq-accordion" key={item.question} open={index < 2}>
+                <summary className="faq-accordion__summary">
+                  <span className="faq-accordion__index" aria-hidden="true">
+                    {`Q${index + 1}`}
+                  </span>
+                  <h3>{item.question}</h3>
+                </summary>
+                <div className="faq-accordion__body">
+                  <p>{item.answer}</p>
+                </div>
+              </details>
             ))}
           </div>
         </section>
@@ -250,6 +247,8 @@ export function SeoLandingPageContent({ slug }: SeoLandingPageContentProps) {
             ))}
           </div>
         </section>
+
+        <SiteFooter currentPath={page.path} locale="en" messages={t.landing.footer} />
       </div>
     </main>
   );

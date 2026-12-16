@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import type { WorkspaceMessages } from "@/lib/i18n/messages";
 import {
@@ -29,6 +30,31 @@ function getGroupedShortcuts(shortcuts: ShortcutDefinition[]) {
 
 export function ShortcutHelpDialog({ messages, onClose, platform, shortcuts }: ShortcutHelpDialogProps) {
   const groupedShortcuts = getGroupedShortcuts(shortcuts);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeButtonRef.current?.focus({ preventScroll: true });
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        onCloseRef.current();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown, true);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown, true);
+      if (previousFocus?.isConnected) {
+        previousFocus.focus({ preventScroll: true });
+      }
+    };
+  }, []);
 
   return (
     <>
@@ -54,6 +80,7 @@ export function ShortcutHelpDialog({ messages, onClose, platform, shortcuts }: S
             aria-label={messages.close}
             className="workspace-share-link__close"
             onClick={onClose}
+            ref={closeButtonRef}
             type="button"
           >
             <X aria-hidden="true" size={18} strokeWidth={2} />

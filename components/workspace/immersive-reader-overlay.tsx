@@ -40,6 +40,9 @@ export function ImmersiveReaderOverlay({
 }: ImmersiveReaderOverlayProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const navRootRef = useRef<HTMLDivElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const hideControlsTimerRef = useRef<number | undefined>(undefined);
   const [activeHeadingId, setActiveHeadingId] = useState(headings[0]?.id ?? "");
   const [controlsVisible, setControlsVisible] = useState(false);
@@ -50,11 +53,16 @@ export function ImmersiveReaderOverlay({
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus({ preventScroll: true });
 
     return () => {
       window.clearTimeout(hideControlsTimerRef.current);
       document.body.style.overflow = previousOverflow;
+      if (previousFocus?.isConnected) {
+        previousFocus.focus({ preventScroll: true });
+      }
     };
   }, []);
 
@@ -75,21 +83,24 @@ export function ImmersiveReaderOverlay({
         return;
       }
 
+      event.preventDefault();
+      event.stopImmediatePropagation();
+
       if (navOpen) {
         setNavOpen(false);
         setControlsVisible(true);
         return;
       }
 
-      onClose();
+      onCloseRef.current();
     }
 
-    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown, true);
 
     return () => {
-      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keydown", handleKeyDown, true);
     };
-  }, [navOpen, onClose]);
+  }, [navOpen]);
 
   useEffect(() => {
     if (!navOpen) {
@@ -208,6 +219,7 @@ export function ImmersiveReaderOverlay({
           aria-label={messages.closeImmersiveReader}
           className="immersive-reader-icon-button"
           onClick={onClose}
+          ref={closeButtonRef}
           title={`${messages.closeImmersiveReader} (Esc)`}
           type="button"
         >

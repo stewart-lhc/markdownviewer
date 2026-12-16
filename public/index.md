@@ -1,20 +1,41 @@
 # markdownviewer.run
 
-markdownviewer.run 是一个可直接在浏览器中打开、预览、编辑、转换与分享 Markdown 的在线工作区。
+Free online Markdown viewer, live editor, document converter, and shareable reader workspace for README files, GitHub Flavored Markdown, Mermaid diagrams, KaTeX math, AI output, local files, and raw URLs.
 
-## 核心入口
+- Canonical URL: https://markdownviewer.run/
+- Chinese version: https://markdownviewer.run/zh-CN
+- Source code: https://github.com/stewart-lhc/markdownviewer
 
-- [在线 Markdown 工作区](https://markdownviewer.run/workspace)
-- [README Viewer](https://markdownviewer.run/use-cases/readme-viewer)
-- [Markdown 文件查看器](https://markdownviewer.run/use-cases/markdown-file-viewer-online)
-- [文档转 Markdown](https://markdownviewer.run/use-cases/document-to-markdown-converter)
-- [GitHub Flavored Markdown Viewer](https://markdownviewer.run/features/github-flavored-markdown-viewer)
-- [Mermaid Markdown Viewer](https://markdownviewer.run/features/mermaid-markdown-viewer)
-- [Markdown 数学公式预览](https://markdownviewer.run/features/markdown-math-preview)
+## Primary Entry Points
+
+- [Workspace](https://markdownviewer.run/workspace) — Live split/preview/editor Markdown workspace with multi-tab persistence, 13 themes, and HTML/PDF export.
+- [Features Hub](https://markdownviewer.run/features) — Overview of GFM, Mermaid diagrams, KaTeX math, 13 reader themes, and export tools.
+- [Use Cases Hub](https://markdownviewer.run/use-cases) — Focused workflows for README review, AI output, local `.md` files, and document conversion.
+- [Pricing](https://markdownviewer.run/pricing) — Free core workspace details and early-access waitlists for Share Pro and Converter API.
+- [Changelog](https://markdownviewer.run/changelog) — Release history by deploy date.
+
+## Focused Workflows
+
+- [README Viewer Online](https://markdownviewer.run/use-cases/readme-viewer)
 - [AI Markdown Viewer](https://markdownviewer.run/use-cases/ai-markdown-viewer)
+- [Markdown File Viewer Online](https://markdownviewer.run/use-cases/markdown-file-viewer-online)
+- [Document to Markdown Converter](https://markdownviewer.run/use-cases/document-to-markdown-converter)
+- [GitHub Flavored Markdown Viewer](https://markdownviewer.run/features/github-flavored-markdown-viewer)
+- [Markdown Editor Online](https://markdownviewer.run/features/markdown-editor-online)
+- [Mermaid Markdown Viewer](https://markdownviewer.run/features/mermaid-markdown-viewer)
+- [Markdown Math Preview](https://markdownviewer.run/features/markdown-math-preview)
 
-## 产品说明
+## Capabilities & Privacy Boundaries
 
-本地文件和直接粘贴的 Markdown 默认在浏览器中处理。远程 URL 导入、文档转换、公开分享链接和 waitlist 等功能会在需要时使用服务端。请参阅[隐私政策](https://markdownviewer.run/privacy)和[服务条款](https://markdownviewer.run/terms)。
+- **Local-first by default**: Local `.md`, `.markdown`, `.mdown`, `.mkd`, `.mdx`, and `.txt` files, Chromium File System Access API local folders, and pasted Markdown stay in your browser.
+- **Rendering**: GitHub Flavored Markdown (tables, task lists, footnotes, autolinks, syntax-highlighted fenced code blocks), Mermaid diagrams (with zoom/pan/lightbox), and KaTeX math formulas.
+- **13 Reader Themes**: 8 light (`paper`, `primer`, `manuscript`, `sepia`, `porcelain`, `aurora`, `blueprint`, `zine`) and 5 dark (`night`, `graphite`, `evergreen`, `terminal`, `signal`).
+- **Document Conversion (`/api/convert`)**: Converts `.docx`, `.pptx`, `.xlsx`, `.xls`, `.csv`, `.html`, `.htm`, `.json`, `.xml`, and text-heavy `.pdf` files (up to 20 MB upload / 2,000,000 characters output; no OCR for scanned PDFs). Temporary upload files are deleted after conversion; output opens in a local browser tab.
+- **Server-backed actions**: Only run when invoked — remote GitHub/Gist/raw URL import (`/api/import`), document conversion (`/api/convert`), stored share links up to 500,000 characters (`/api/share`, `noindex`), and waitlist signup (`/api/waitlist`).
 
-源代码：[GitHub](https://github.com/stewart-lhc/markdownviewer)
+## Machine-Readable Context & Policies
+
+- [llms.txt](https://markdownviewer.run/llms.txt)
+- [llms-full.txt](https://markdownviewer.run/llms-full.txt)
+- [AGENTS.md](https://markdownviewer.run/AGENTS.md)
+- [About](https://markdownviewer.run/about) | [Contact](https://markdownviewer.run/contact) | [Privacy Policy](https://markdownviewer.run/privacy) | [Terms of Service](https://markdownviewer.run/terms)

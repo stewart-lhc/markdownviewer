@@ -4,10 +4,13 @@
 
 ## Primary pages
 
-- [Home](https://markdownviewer.run/): Product overview and quick-start actions.
+- [Home](https://markdownviewer.run/): Product overview, capability matrix, FAQ, and quick-start actions.
+- [Chinese Home](https://markdownviewer.run/zh-CN): Simplified Chinese product overview and quick-start actions.
 - [Workspace](https://markdownviewer.run/workspace): Interactive Markdown preview, editing, import, export, and sharing workspace.
-- [Pricing](https://markdownviewer.run/pricing): Current free plan and early-access information.
-- [Changelog](https://markdownviewer.run/changelog): Product release history.
+- [Features Hub](https://markdownviewer.run/features): Directory of Markdown rendering, diagram, math, theme, and export capabilities.
+- [Use Cases Hub](https://markdownviewer.run/use-cases): Directory of README, AI output, local file, and document conversion workflows.
+- [Pricing](https://markdownviewer.run/pricing): Current free plan, plan comparison, and early-access waitlists.
+- [Changelog](https://markdownviewer.run/changelog): Product release history by deployment date.
 
 ## Use cases
 
@@ -19,21 +22,24 @@
 ## Features
 
 - [GitHub Flavored Markdown Viewer](https://markdownviewer.run/features/github-flavored-markdown-viewer)
+- [Markdown Editor Online](https://markdownviewer.run/features/markdown-editor-online)
 - [Mermaid Markdown Viewer](https://markdownviewer.run/features/mermaid-markdown-viewer)
 - [Markdown Math Preview](https://markdownviewer.run/features/markdown-math-preview)
 
-## Trust and policies
+## Trust, policies, and machine-readable docs
 
+- [Full product reference (llms-full.txt)](https://markdownviewer.run/llms-full.txt)
+- [Agent guide (AGENTS.md)](https://markdownviewer.run/AGENTS.md)
+- [Markdown homepage (EN)](https://markdownviewer.run/index.md)
+- [Markdown homepage (zh-CN)](https://markdownviewer.run/index.zh-CN.md)
 - [About](https://markdownviewer.run/about)
 - [Contact](https://markdownviewer.run/contact)
 - [Privacy policy](https://markdownviewer.run/privacy)
 - [Terms of service](https://markdownviewer.run/terms)
-- [Agent guide](https://markdownviewer.run/AGENTS.md)
-- [Markdown representation](https://markdownviewer.run/index.md)
 - [Source code](https://github.com/stewart-lhc/markdownviewer)
 
 ## Notes for agents
 
-- Query-parameter workspace URLs are utility states and should not be treated as distinct canonical pages.
-- Share pages can contain user-provided content and are excluded from indexing.
-- Local files and pasted Markdown remain in the browser unless the user invokes a server-backed action.
+- Query-parameter workspace URLs are utility states (`noindex`) and should not be treated as distinct canonical pages.
+- Share pages (`/share/*`, `/zh-CN/share/*`) contain user-provided content, are marked `noindex`, and are disallowed in `robots.txt`.
+- Local files, local folders, and pasted Markdown remain in the browser unless the user invokes a server-backed action (`/api/import`, `/api/convert`, `/api/share`, or `/api/waitlist`).

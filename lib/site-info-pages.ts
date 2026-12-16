@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import type { Locale } from "@/lib/i18n/locales";
+import { buildPageMetadata, githubRepositoryUrl as sharedGithubRepositoryUrl } from "@/lib/seo/metadata";
 
-const siteUrl = "https://markdownviewer.run";
-export const githubRepositoryUrl = "https://github.com/stewart-lhc/markdownviewer";
+export const githubRepositoryUrl = sharedGithubRepositoryUrl;
 
 export type SiteInfoPageSlug = "about" | "contact" | "privacy" | "terms";
 
@@ -305,34 +305,12 @@ export function getSiteInfoPage(slug: SiteInfoPageSlug): SiteInfoPage {
 export function buildSiteInfoMetadata(slug: SiteInfoPageSlug, locale: Locale): Metadata {
   const page = getSiteInfoPage(slug);
   const copy = page.copy[locale];
-  const canonicalPath = locale === "zh-CN" ? page.zhPath : page.path;
-  const canonical = `${siteUrl}${canonicalPath}`;
 
-  return {
+  return buildPageMetadata({
     title: copy.title,
     description: copy.description,
-    alternates: {
-      canonical,
-      languages: {
-        en: `${siteUrl}${page.path}`,
-        "zh-CN": `${siteUrl}${page.zhPath}`,
-        "x-default": `${siteUrl}${page.path}`
-      }
-    },
-    openGraph: {
-      title: copy.title,
-      description: copy.description,
-      images: [`${siteUrl}/opengraph-image`],
-      url: canonical,
-      locale: locale === "zh-CN" ? "zh_CN" : "en_US",
-      siteName: "markdownviewer.run",
-      type: "website"
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: copy.title,
-      description: copy.description,
-      images: [`${siteUrl}/opengraph-image`]
-    }
-  };
+    path: page.path,
+    zhPath: page.zhPath,
+    locale
+  });
 }

@@ -24,7 +24,9 @@ describe("changelog page", () => {
     expect(screen.getByText("26.531")).toBeInTheDocument();
     expect(screen.getByText("26.530")).toBeInTheDocument();
     expect(screen.getByText("26.529")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /workspace/i })).toHaveAttribute("href", "/workspace");
+    expect(
+      screen.getAllByRole("link", { name: /workspace/i }).some((link) => link.getAttribute("href") === "/workspace")
+    ).toBe(true);
     expect(screen.getAllByRole("link", { name: "中" }).some((link) => link.getAttribute("href") === "/zh-CN/changelog")).toBe(true);
   });
 
@@ -48,6 +50,8 @@ describe("changelog page", () => {
     expect(screen.getByText("26.611")).toBeInTheDocument();
     expect(screen.getByText("26.531")).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "en" }).some((link) => link.getAttribute("href") === "/changelog")).toBe(true);
-    expect(screen.getByRole("link", { name: /工作区/i })).toHaveAttribute("href", "/zh-CN/workspace");
+    expect(
+      screen.getAllByRole("link", { name: /工作区/i }).some((link) => link.getAttribute("href") === "/zh-CN/workspace")
+    ).toBe(true);
   });
 });

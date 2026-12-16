@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
+import { SiteFooter } from "@/components/landing/site-footer";
 import { LandingTopbar } from "@/components/landing/topbar";
 import { defaultLocale, localizePath, type Locale } from "@/lib/i18n/locales";
 import { getMessages } from "@/lib/i18n/messages";
 import { getProductUpdateText, productUpdates } from "@/lib/product-updates";
-
-const siteUrl = "https://markdownviewer.run";
+import {
+  buildBreadcrumbJsonLd,
+  buildCanonicalUrl,
+  buildOrganizationJsonLd,
+  buildPageMetadata,
+  buildWebSiteJsonLd
+} from "@/lib/seo/metadata";
 
 export function buildChangelogMetadata(locale: Locale): Metadata {
   const title = locale === "zh-CN" ? "Markdownviewer 更新日志" : "Markdownviewer Changelog";
@@ -12,29 +18,13 @@ export function buildChangelogMetadata(locale: Locale): Metadata {
     locale === "zh-CN"
       ? "按部署日期与版本号记录 Markdownviewer 已上线的功能、体验改进、问题修复和测试范围，便于用户核对当前生产版本、最近变化、验证方式与后续产品方向；每个版本条目都对应实际发布批次，方便确认某项能力何时进入线上环境，也能查看对应修复和测试记录。"
       : "Review shipped Markdownviewer features, UX improvements, fixes, and test coverage by date, and confirm what is live in the current production release.";
-  const canonical = `${siteUrl}${localizePath("/changelog", locale)}`;
 
-  return {
+  return buildPageMetadata({
     title,
     description,
-    alternates: {
-      canonical,
-      languages: {
-        en: `${siteUrl}/changelog`,
-        "zh-CN": `${siteUrl}/zh-CN/changelog`,
-        "x-default": `${siteUrl}/changelog`
-      }
-    },
-    openGraph: {
-      title,
-      description,
-      images: [`${siteUrl}/opengraph-image`],
-      url: canonical,
-      locale: locale === "zh-CN" ? "zh_CN" : "en_US",
-      siteName: "markdownviewer.run",
-      type: "website"
-    }
-  };
+    path: "/changelog",
+    locale
+  });
 }
 
 export type ChangelogPageContentProps = {
@@ -47,6 +37,25 @@ export function ChangelogPageContent({ locale = defaultLocale }: ChangelogPageCo
 
   return (
     <main className="landing changelog-page" id="main-content" lang={locale}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(
+            buildBreadcrumbJsonLd([
+              { name: isChinese ? "Markdownviewer 首页" : "Markdownviewer", path: buildCanonicalUrl("/", locale) },
+              { name: isChinese ? "更新日志" : "Changelog", path: localizePath("/changelog", locale) }
+            ])
+          )
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(buildWebSiteJsonLd(locale)) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(buildOrganizationJsonLd()) }}
+      />
       <LandingTopbar currentPath="/changelog" locale={locale} messages={t.landing.nav} />
       <div className="page-shell">
         <section className="changelog-hero">
@@ -81,6 +90,8 @@ export function ChangelogPageContent({ locale = defaultLocale }: ChangelogPageCo
             );
           })}
         </section>
+
+        <SiteFooter currentPath="/changelog" locale={locale} messages={t.landing.footer} />
       </div>
     </main>
   );

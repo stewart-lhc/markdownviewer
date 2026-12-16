@@ -37,28 +37,18 @@ describe("landing hero layout styles", () => {
     expect(darkThemeRule).toContain("--landing-primary-ink: #121316;");
   });
 
-  it("keeps the desktop hero viewport-aware without forcing content to overlap", () => {
-    const heroRule = getRule(".hero");
-    const heroCopyRule = getRule(".hero-copy");
-    const heroPreviewRule = getRule(".hero-preview");
-    const previewWindowRule = getRule(".preview-window");
+  it("styles the redesigned interactive homepage workbench and AEO sections", () => {
+    const heroStageRule = getRule(".hero-stage");
+    const workbenchRule = getRule(".home-workbench");
+    const workbenchSplitRule = getRule(".workbench-split");
+    const aeoDefRule = getRule(".aeo-definition");
 
-    expect(css).toContain("--hero-panel-height: 660px;");
-    expect(heroRule).toContain("min-height: var(--hero-panel-height);");
-    expect(heroRule).toContain("height: auto;");
-    expect(heroRule).not.toContain("height: min(");
-    expect(heroCopyRule).toContain("display: flex;");
-    expect(heroCopyRule).toContain("flex-direction: column;");
-    expect(heroCopyRule).toContain("justify-content: center;");
-    expect(heroCopyRule).toContain("height: auto;");
-    expect(heroCopyRule).toContain("min-height: var(--hero-panel-height);");
-    expect(heroCopyRule).toContain("overflow: hidden;");
-    expect(heroPreviewRule).toContain("height: var(--hero-panel-height);");
-    expect(heroPreviewRule).toContain("min-height: 0;");
-    expect(heroPreviewRule).toContain("align-self: start;");
-    expect(heroPreviewRule).not.toContain("background:");
-    expect(previewWindowRule).toContain("border-radius: var(--radius-xl);");
-    expect(previewWindowRule).toContain("box-shadow: var(--shadow);");
+    expect(heroStageRule).toContain("display: grid;");
+    expect(workbenchRule).toContain("border-radius: 22px;");
+    expect(workbenchSplitRule).toContain("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);");
+    expect(aeoDefRule).toContain("border-left: 3px solid var(--accent);");
+    expect(css).toContain(".home-workbench--dragging {");
+    expect(css).toContain(".workbench-textarea {");
   });
 
   it("lets the landing preview window fill the hero card while keeping the scroll inside the card", () => {
@@ -133,17 +123,16 @@ describe("landing hero layout styles", () => {
     expect(intentGridRule).toContain("grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));");
     expect(intentGridRule).not.toContain("overflow-x: auto;");
     expect(jobsGridRule).toContain("grid-template-columns: repeat(3, minmax(0, 1fr));");
-    expect(directoryGridRule).toContain("grid-template-columns: repeat(12, minmax(0, 1fr));");
-    expect(css).toContain(".intent-grid--directory .intent-card:nth-child(n + 5) {");
-    expect(css).toContain("grid-column: span 4;");
+    expect(directoryGridRule).toContain("grid-template-columns: repeat(4, minmax(0, 1fr));");
+    expect(css).toContain(".faq-accordion-list {");
+    expect(css).toContain(".faq-accordion {");
+    expect(css).toContain(".faq-accordion__summary {");
     expect(css).toContain(".intent-card .button-secondary {");
     expect(css).toContain("white-space: normal;");
     expect(css).toContain("overflow-wrap: anywhere;");
-    expect(css).toContain(".faq-card::before {");
-    expect(css).toContain('content: "Q" counter(faq-card);');
   });
 
-  it("styles the landing preview scrollbar as a dark control without arrow buttons", () => {
+  it("styles the landing preview scrollbar without arrow buttons", () => {
     expect(css).toContain(".preview-window-scroll {");
     expect(css).toContain("scrollbar-width: thin;");
     expect(css).toContain("scrollbar-color:");
@@ -161,7 +150,7 @@ describe("landing hero layout styles", () => {
     expect(css).not.toContain(".site-footer__legal {");
     expect(css).toContain(".site-footer__friends {");
     expect(css).toContain(".site-footer__friends .site-footer__launch-badges {");
-    expect(css).toContain("grid-template-columns: repeat(4, minmax(0, 1fr));");
+    expect(css).toContain("grid-template-columns: repeat(auto-fit, minmax(220px, 280px));");
     expect(css).toContain("grid-template-columns: repeat(2, minmax(0, 1fr));");
     expect(css).toContain("@media (max-width: 520px)");
     expect(css).toContain("grid-template-columns: 1fr;");

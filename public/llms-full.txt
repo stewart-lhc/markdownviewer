@@ -1,0 +1,116 @@
+# markdownviewer.run — Complete Product & Technical Reference
+
+> Canonical English URL: https://markdownviewer.run/
+> Canonical Chinese URL: https://markdownviewer.run/zh-CN
+> Repository: https://github.com/stewart-lhc/markdownviewer
+> License: MIT
+
+## 1. Product Identity
+
+`markdownviewer.run` (Markdownviewer) is an independent, open-source online Markdown viewer, live editor, document-to-Markdown converter, and shareable reader workspace. It runs in the browser without requiring sign-up for core workflows and is installable as a Progressive Web App (PWA) with Markdown `file_handlers`, `protocol_handlers` (`web+markdownviewer`), and `share_target` support.
+
+## 2. Canonical Site Map
+
+### Primary Pages (English & Simplified Chinese)
+- Home: `https://markdownviewer.run/` (`https://markdownviewer.run/zh-CN`)
+- Workspace: `https://markdownviewer.run/workspace` (`https://markdownviewer.run/zh-CN/workspace`)
+- Pricing & Waitlist: `https://markdownviewer.run/pricing` (`https://markdownviewer.run/zh-CN/pricing`)
+- Changelog: `https://markdownviewer.run/changelog` (`https://markdownviewer.run/zh-CN/changelog`)
+- About: `https://markdownviewer.run/about` (`https://markdownviewer.run/zh-CN/about`)
+- Contact: `https://markdownviewer.run/contact` (`https://markdownviewer.run/zh-CN/contact`)
+- Privacy Policy: `https://markdownviewer.run/privacy` (`https://markdownviewer.run/zh-CN/privacy`)
+- Terms of Service: `https://markdownviewer.run/terms` (`https://markdownviewer.run/zh-CN/terms`)
+
+### Topic Hubs & Specialized Landing Pages (English)
+- Features Hub: `https://markdownviewer.run/features`
+- Use Cases Hub: `https://markdownviewer.run/use-cases`
+- GitHub Flavored Markdown Viewer: `https://markdownviewer.run/features/github-flavored-markdown-viewer`
+- Markdown Editor Online: `https://markdownviewer.run/features/markdown-editor-online`
+- Mermaid Markdown Viewer: `https://markdownviewer.run/features/mermaid-markdown-viewer`
+- Markdown Math Preview: `https://markdownviewer.run/features/markdown-math-preview`
+- README Viewer Online: `https://markdownviewer.run/use-cases/readme-viewer`
+- AI Markdown Viewer: `https://markdownviewer.run/use-cases/ai-markdown-viewer`
+- Markdown File Viewer Online: `https://markdownviewer.run/use-cases/markdown-file-viewer-online`
+- Document to Markdown Converter: `https://markdownviewer.run/use-cases/document-to-markdown-converter`
+
+### Utility & Excluded Routes (Do Not Index)
+- Parameterized workspace states (`/workspace?sample=...`, `/workspace?intent=...`, `/workspace?source=...`, `/workspace?share=...`) carry `noindex, follow` and canonicalize to `/workspace` (or `/zh-CN/workspace`).
+- Shared document pages (`/share/{id}`, `/zh-CN/share/{id}`) carry `noindex, nofollow, noarchive, noimageindex, nosnippet` and are disallowed in `/robots.txt`.
+- API endpoints (`/api/*`) are disallowed in `/robots.txt`.
+
+## 3. Rendering & Workspace Capabilities
+
+- **Markdown Dialect**: GitHub Flavored Markdown (`remark-gfm`) including tables, task lists, strikethrough, autolinks, footnotes, single-newline breaks (`remark-breaks`), and heading anchors (`rehype-slug`, `rehype-autolink-headings`), with raw HTML escaped safely by default.
+- **Syntax Highlighting**: Fenced code blocks highlighted with `rehype-highlight` / `prismjs`, with language labels and one-click copy.
+- **Mermaid Diagrams**: Renders `mermaid` code fences directly inside the document preview with interactive zoom, pan, reset, and lightbox inspection.
+- **Math Formulas**: Inline and display math via `remark-math` and `rehype-katex` (KaTeX stylesheet and math pipeline loaded only when math syntax is detected).
+- **Homepage Live Workbench**: Both `/` and `/zh-CN` feature an interactive split-pane Markdown viewer and editor above the fold with preset samples, drag-and-drop `.md` loading, and seamless one-click handoff into `/workspace`.
+- **Workspace Modes**: Split view (source + live preview), Preview-only, and Editor-only.
+- **Dual Editors**: Rich syntax-aware editor (`cledit`) with formatting toolbar and raw Markdown textarea fallback.
+- **Navigation & Reading Controls**: Persistent multi-tab bar, collapsible outline/contents panel, immersive reading overlay, and adjustable font family, font size, line height, and preview inline margins.
+- **Local Folder Mode**: In supported Chromium desktop browsers (Chrome / Edge), open a local folder via the File System Access API, browse/search Markdown files, follow relative links, create files, and save edits directly back to disk.
+- **Export**: Download self-contained styled HTML (preserving the active reader theme) or print/export PDF.
+- **Keyboard Shortcuts**: Platform-aware shortcuts (`Ctrl` on Windows/Linux, `⌘` on macOS) with an in-app shortcut help dialog (`Ctrl+/` or `⌘/`).
+
+## 4. All 13 Reader Themes
+
+| Theme ID | Label | Color Scheme | Style Profile |
+| --- | --- | --- | --- |
+| `paper` | Paper | Light | Warm editorial daylight |
+| `primer` | Primer | Light | Clean README documentation |
+| `manuscript` | Manuscript | Light | Academic serif typesetting |
+| `sepia` | Sepia | Light | Soft amber e-reader calm |
+| `porcelain` | Porcelain | Light | Cool magazine clarity |
+| `aurora` | Aurora | Light | Polished color-forward notes |
+| `blueprint` | Blueprint | Light | Measured grid drafting |
+| `zine` | Zine | Light | Cut-paper poster energy |
+| `night` | Night | Dark | Balanced dark reading |
+| `graphite` | Graphite | Dark | Blue-black studio contrast |
+| `evergreen` | Evergreen | Dark | Forest low-glare focus |
+| `terminal` | Terminal | Dark | Mono hacker logbook |
+| `signal` | Signal | Dark | Scanner glass console |
+
+## 5. Supported Input & Document Conversion Formats
+
+- **Direct Browser Markdown Input** (no server upload): `.md`, `.markdown`, `.mdown`, `.mkd`, `.mdx`, `.txt` files, clipboard paste, and local Chromium folders.
+- **Document-to-Markdown Conversion (`/api/convert`)**:
+  - Supported extensions: `.docx`, `.pptx`, `.xlsx`, `.xls`, `.csv`, `.html`, `.htm`, `.json`, `.xml`, `.pdf`
+  - Maximum upload size: `20 MB` (`20,971,520` bytes)
+  - Maximum converted output length: `2,000,000` characters
+  - Processing behavior: Uses a temporary server file during conversion and deletes it immediately after returning Markdown. Converted documents open in a normal browser workspace tab stored locally.
+  - Scope limit: PDF conversion targets text-heavy PDFs; scanned PDFs or image-only files requiring OCR are not supported.
+
+## 6. Local-First Privacy vs. Server-Backed Actions
+
+| Action | Where It Runs | Persistence & Limits |
+| --- | --- | --- |
+| Open local Markdown file / folder | Client browser | Local browser memory / storage or disk via File System Access API |
+| Paste Markdown / edit / export HTML or PDF | Client browser | Local browser tab storage; never uploaded |
+| Render GFM, Mermaid, KaTeX, code blocks | Client browser | Runs client-side in browser |
+| Load remote GitHub, Gist, or raw URL | Server (`/api/import`) | Fetches accessible public URL on demand and returns Markdown to browser |
+| Convert DOCX/PPTX/XLSX/CSV/HTML/JSON/XML/PDF | Server (`/api/convert`) | Temporary file deleted after conversion; output stored in browser tab |
+| Create public share link | Server (`/api/share`) | Stored via Vercel Blob (max `500,000` chars); public `/share/{id}` is `noindex` |
+| Join Share Pro / Converter API waitlist | Server (`/api/waitlist`) | Stored in Neon Postgres after email confirmation via Resend |
+
+## 7. Pricing & Current Tier Status
+
+- **Free ($0, Available Now)**: Full online workspace, 13 reader themes, local files & folders, remote URL import, document-to-Markdown conversion, HTML/PDF export, and public `/share/{id}` links.
+- **Share Pro (Early-Access Waitlist)**: Planned access controls for shared links (password protection, expiration dates, custom slugs, link management).
+- **Converter API (Later Waitlist)**: Planned batch document-to-Markdown conversion queue, ZIP export, API keys, and conversion quality reports.
+
+## 8. Factual Q&A
+
+**Q: Does markdownviewer.run upload local Markdown files or pasted text?**
+A: No. Local `.md` files, local Chromium folders, and pasted Markdown stay in the browser unless you explicitly invoke remote URL import (`/api/import`), document conversion (`/api/convert`), or public share link creation (`/api/share`).
+
+**Q: Which non-Markdown files can be converted into Markdown?**
+A: `.docx`, `.pptx`, `.xlsx`, `.xls`, `.csv`, `.html`, `.htm`, `.json`, `.xml`, and text-heavy `.pdf` files up to 20 MB. Scanned PDFs requiring OCR are outside scope.
+
+**Q: Does markdownviewer.run support Mermaid diagrams and LaTeX/KaTeX math?**
+A: Yes. Mermaid code fences render inline with zoom, pan, and lightbox controls, and inline/display math renders with KaTeX.
+
+**Q: How many reader themes are included?**
+A: 13 built-in reader themes (8 light and 5 dark), remembered separately for light and dark site color modes and preserved in HTML exports.
+
+**Q: How does Markdown content negotiation work for AI agents?**
+A: Sending `Accept: text/markdown` to `https://markdownviewer.run/` returns `/index.md` (English), and sending `Accept: text/markdown` to `https://markdownviewer.run/zh-CN` returns `/index.zh-CN.md` (Simplified Chinese), with `Vary: Accept`.

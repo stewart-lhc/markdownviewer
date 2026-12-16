@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BrandLink } from "@/components/brand/brand-link";
-import { ShareReader } from "@/components/share/share-reader";
+import { ShareReaderEn } from "@/components/share/share-reader-en";
+import { ShareReaderZhCn } from "@/components/share/share-reader-zh-cn";
 import { localizePath, type Locale } from "@/lib/i18n/locales";
 import { getMessages } from "@/lib/i18n/messages";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 import { getSharedDocument } from "@/lib/share/share-store";
 
 export type SharePageContentProps = {
@@ -15,14 +17,13 @@ export async function buildShareMetadata({ locale, params }: SharePageContentPro
   const { id } = await params;
   const document = await getSharedDocument(id);
   const t = getMessages(locale);
-  const path = localizePath(`/share/${id}`, locale);
 
-  return {
+  return buildPageMetadata({
     title: document ? t.share.metadataTitleWithDocument(document.title) : t.share.metadataTitle,
     description: t.share.metadataDescription,
-    alternates: {
-      canonical: path
-    },
+    path: `/share/${id}`,
+    locale,
+    hasLocalizedCounterpart: false,
     robots: {
       index: false,
       follow: false,
@@ -34,7 +35,7 @@ export async function buildShareMetadata({ locale, params }: SharePageContentPro
         nosnippet: true
       }
     }
-  };
+  });
 }
 
 export async function SharePageContent({ locale, params }: SharePageContentProps) {
@@ -66,15 +67,25 @@ export async function SharePageContent({ locale, params }: SharePageContentProps
             {t.share.openInWorkspace}
           </a>
         </div>
-        <ShareReader
-          documentTitle={document.title}
-          editCopyHref={editCopyHref}
-          locale={locale}
-          markdown={document.markdown}
-          openWorkspaceHref={openWorkspaceHref}
-          shareId={id}
-          useTemplateHref={useTemplateHref}
-        />
+        {locale === "zh-CN" ? (
+          <ShareReaderZhCn
+            documentTitle={document.title}
+            editCopyHref={editCopyHref}
+            markdown={document.markdown}
+            openWorkspaceHref={openWorkspaceHref}
+            shareId={id}
+            useTemplateHref={useTemplateHref}
+          />
+        ) : (
+          <ShareReaderEn
+            documentTitle={document.title}
+            editCopyHref={editCopyHref}
+            markdown={document.markdown}
+            openWorkspaceHref={openWorkspaceHref}
+            shareId={id}
+            useTemplateHref={useTemplateHref}
+          />
+        )}
       </div>
     </main>
   );

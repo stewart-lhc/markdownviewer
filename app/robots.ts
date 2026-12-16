@@ -1,12 +1,12 @@
 import type { MetadataRoute } from "next";
-
-const siteUrl = "https://markdownviewer.run";
+import { siteUrl } from "@/lib/seo/metadata";
 
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: "/"
+      allow: "/",
+      disallow: ["/api/", "/share/", "/zh-CN/share/"]
     },
     sitemap: `${siteUrl}/sitemap.xml`
   };

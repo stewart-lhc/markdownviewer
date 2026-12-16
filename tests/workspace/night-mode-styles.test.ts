@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync("D:/GitHub/markdownviewer/app/globals.css", "utf8");
+const css = [
+  readFileSync("D:/GitHub/markdownviewer/app/globals.css", "utf8"),
+  readFileSync("D:/GitHub/markdownviewer/app/workspace.css", "utf8")
+].join("\n");
 const pwaCss = readFileSync("D:/GitHub/markdownviewer/components/pwa/pwa-install-prompt.module.css", "utf8");
 
 describe("workspace theme styles", () => {

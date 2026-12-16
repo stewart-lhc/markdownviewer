@@ -1,4 +1,4 @@
-const cacheName = "markdownviewer-pwa-v4";
+const cacheName = "markdownviewer-pwa-v5";
 const appShellUrls = [
   "/",
   "/workspace",
@@ -57,7 +57,7 @@ self.addEventListener("fetch", (event) => {
 function isCacheableStaticAsset(pathname) {
   return (
     pathname.startsWith("/_next/static/") ||
-    /\.(?:css|js|woff2?|png|jpg|jpeg|svg|ico|webmanifest)$/.test(pathname)
+    /\.(?:css|js|woff2?|png|jpg|jpeg|webp|svg|ico|webmanifest)$/.test(pathname)
   );
 }
 

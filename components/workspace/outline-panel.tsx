@@ -8,19 +8,33 @@ import { ExtractedHeading } from "@/lib/markdown/extract-headings";
 type OutlinePanelProps = {
   headings: ExtractedHeading[];
   documentTitle: string;
+  getScrollContainer?: () => HTMLElement | null;
   messages: WorkspaceMessages["preview"];
   onClose: () => void;
   open: boolean;
   onNavigate: (id: string) => void;
   onToggle: () => void;
+  scrollContainer?: HTMLElement | null;
   triggerTitle?: string;
 };
 
-export function OutlinePanel({ headings, documentTitle, messages, onClose, onNavigate, onToggle, open, triggerTitle }: OutlinePanelProps) {
+export function OutlinePanel({
+  headings,
+  documentTitle,
+  getScrollContainer,
+  messages,
+  onClose,
+  onNavigate,
+  onToggle,
+  open,
+  scrollContainer,
+  triggerTitle
+}: OutlinePanelProps) {
   const [activeId, setActiveId] = useState<string | null>(headings[0]?.id ?? null);
   const hasHeadings = headings.length > 0;
   const headingIds = useMemo(() => headings.map((heading) => heading.id), [headings]);
   const panelRootRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (!hasHeadings) {
@@ -75,7 +89,7 @@ export function OutlinePanel({ headings, documentTitle, messages, onClose, onNav
         }
       },
       {
-        root: document.querySelector("[data-testid='preview-scroll-region']"),
+        root: getScrollContainer?.() ?? scrollContainer ?? document.querySelector("[data-testid='preview-scroll-region']"),
         rootMargin: "-15% 0px -65% 0px",
         threshold: [0.1, 0.4, 0.8]
       }
@@ -86,7 +100,7 @@ export function OutlinePanel({ headings, documentTitle, messages, onClose, onNav
     return () => {
       observer.disconnect();
     };
-  }, [hasHeadings, headingIds]);
+  }, [getScrollContainer, hasHeadings, headingIds, scrollContainer]);
 
   useEffect(() => {
     if (!open) {
@@ -103,10 +117,28 @@ export function OutlinePanel({ headings, documentTitle, messages, onClose, onNav
       onClose();
     }
 
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") {
+        return;
+      }
+
+      const activeInsidePanel =
+        document.activeElement instanceof Node && panelRootRef.current?.contains(document.activeElement);
+
+      event.preventDefault();
+      onClose();
+
+      if (activeInsidePanel) {
+        triggerRef.current?.focus();
+      }
+    }
+
     document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
 
     return () => {
       document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
     };
   }, [onClose, open]);
 
@@ -139,6 +171,7 @@ export function OutlinePanel({ headings, documentTitle, messages, onClose, onNav
         aria-label={open ? messages.closeContents : messages.contents}
         className="workspace-toc-trigger"
         onClick={onToggle}
+        ref={triggerRef}
         title={triggerTitle ?? (open ? messages.closeContents : messages.contents)}
         type="button"
       >

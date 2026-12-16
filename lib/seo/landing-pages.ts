@@ -32,15 +32,15 @@ export const seoLandingPages = [
   {
     slug: "readme-viewer",
     path: "/use-cases/readme-viewer",
-    title: "README Viewer Online - Preview README.md Files Instantly",
+    title: "README Viewer Online — Free GitHub README.md Preview & Editor",
     description:
-      "Open a local README.md file, paste Markdown, or load a raw GitHub URL. Preview GFM, tables, code, Mermaid diagrams, and edit beside the rendered result.",
+      "Preview README.md files online with GitHub Flavored Markdown, badges, tables, code blocks, and Mermaid diagrams. Open local files or raw GitHub URLs locally.",
     h1: "README Viewer Online",
     eyebrow: "Open and preview README.md",
     summary:
       "Open a README file online, inspect the rendered document, and fix Markdown before publishing it to GitHub, npm, a docs site, or a project portal.",
     intro:
-      "Markdownviewer is an online README viewer and editor for local README.md files, pasted Markdown, and raw GitHub URLs. Your local file stays in the browser while you inspect headings, tables, task lists, code blocks, Mermaid diagrams, and links in a live rendered preview.",
+      "Markdown Viewer Online is a free, open-source README viewer and live MD editor for local README.md files, pasted Markdown, and raw GitHub URLs. Your local file stays in your browser while you inspect badges, GFM tables, task lists, code blocks, Mermaid diagrams, and links before pushing.",
     ctaLabel: "Preview a README",
     showDirectImport: true,
     primaryKeywords: [
@@ -53,25 +53,30 @@ export const seoLandingPages = [
       "GitHub README preview"
     ],
     benefits: [
-      "Check README structure before pushing a repository update.",
-      "Review tables, task lists, fenced code blocks, links, and long technical sections.",
-      "Use the same workspace for changelogs, API notes, and install guides."
+      "Check README structure, badges, and tables before pushing a commit.",
+      "Inspect GFM task lists, fenced code blocks, Mermaid diagrams, and relative links.",
+      "Load local README.md files in the browser or import raw GitHub and Gist URLs."
     ],
     workflow: [
-      "Open the workspace and choose File, Paste, GitHub, Gist, or URL.",
-      "Review the rendered README beside the Markdown source.",
-      "Fix unclear headings, broken tables, or unreadable code examples before publishing."
+      "Choose File to open a local README.md, paste Markdown, or enter a raw GitHub URL.",
+      "Review the rendered README side by side with the Markdown source in split view.",
+      "Fix unclear headings, broken tables, or diagram syntax, then copy, export HTML/PDF, or share."
     ],
     sections: [
       {
         title: "A README viewer for real project docs",
         body:
-          "README files often mix product positioning, install commands, screenshots, API examples, tables, and release notes. A plain text editor can hide readability problems until the file is already published. Markdownviewer gives you a clean rendered surface without requiring a docs-site build."
+          "README files mix product positioning, shields/badges, install commands, screenshots, API tables, and release notes. Plain text hides formatting regressions until the repository is already public. Markdownviewer renders the exact GitHub Flavored Markdown rhythm before you push."
       },
       {
         title: "Useful before GitHub, npm, and launch pages",
         body:
-          "The page is tuned for README.md review work: GitHub Flavored Markdown, syntax-highlighted code, task lists, and long technical sections stay readable. It is also useful for package documentation, onboarding notes, and release announcement drafts."
+          "Tuned for README.md review work: GitHub Flavored Markdown tables, syntax-highlighted code fences, task lists, KaTeX math, and Mermaid diagrams stay readable. It fits open-source repositories, npm packages, onboarding docs, and launch announcements."
+      },
+      {
+        title: "Online README viewer vs. native GitHub preview",
+        body:
+          "GitHub's web editor requires committing or staying logged into a repo just to see how badges, Mermaid diagrams, and tables wrap. Markdownviewer gives you instant local-first split editing with zero commit churn, 13 light and dark reader themes, KaTeX math support, and one-click HTML or PDF export."
       }
     ],
     faqHeading: "README viewer FAQ",
@@ -79,12 +84,12 @@ export const seoLandingPages = [
       {
         question: "What is an online README viewer?",
         answer:
-          "An online README viewer turns README.md source into a formatted browser preview so you can check headings, links, tables, task lists, code blocks, and diagrams before publishing."
+          "An online README viewer turns README.md source into a formatted browser preview so you can check headings, badges, links, tables, task lists, code blocks, and Mermaid diagrams before publishing."
       },
       {
         question: "How do I preview a README.md file online?",
         answer:
-          "Choose File to open a local README.md, use Paste for copied Markdown, enter an accessible raw URL, or open the sample. The document appears in the live workspace preview."
+          "Choose File to open a local README.md, use Paste for copied Markdown, enter an accessible raw GitHub or Gist URL, or open the starter sample. The document renders immediately in the live preview."
       },
       {
         question: "Can I open a local README file without uploading it?",
@@ -94,20 +99,20 @@ export const seoLandingPages = [
       {
         question: "Can I preview a README from a GitHub URL?",
         answer:
-          "Yes. Paste an accessible raw GitHub README URL into the URL field. You can also load raw Markdown from a Gist or another public URL."
+          "Yes. Paste a GitHub repository, blob, or raw README URL into the URL field. You can also load raw Markdown from a Gist or another public URL."
       },
       {
-        question: "Does it support GitHub-style README formatting?",
+        question: "Does it support GitHub-style README formatting, badges, and Mermaid?",
         answer:
-          "Yes. The renderer supports common GitHub Flavored Markdown patterns including tables, task lists, fenced code blocks, and README-style links."
+          "Yes. The renderer supports GitHub Flavored Markdown tables, task lists, fenced code blocks, inline images/badges, and embedded ```mermaid diagrams."
       },
       {
         question: "Can I edit the README while previewing it?",
         answer:
-          "Yes. The workspace keeps the Markdown source and rendered preview together, so you can edit the README and immediately review the updated result."
+          "Yes. The split workspace keeps the Markdown source and rendered preview side by side, so you can edit the README and verify the updated layout immediately."
       }
     ],
-    relatedSlugs: ["github-flavored-markdown-viewer", "markdown-file-viewer-online", "mermaid-markdown-viewer"]
+    relatedSlugs: ["markdown-editor-online", "github-flavored-markdown-viewer", "mermaid-markdown-viewer"]
   },
   {
     slug: "github-flavored-markdown-viewer",
@@ -163,14 +168,93 @@ export const seoLandingPages = [
         answer: "No. It works for any Markdown source, but the rendering defaults are designed to make repository-style documents readable."
       }
     ],
-    relatedSlugs: ["readme-viewer", "markdown-file-viewer-online", "markdown-math-preview"]
+    relatedSlugs: ["readme-viewer", "markdown-editor-online", "markdown-file-viewer-online"]
+  },
+  {
+    slug: "markdown-editor-online",
+    path: "/features/markdown-editor-online",
+    title: "Markdown Editor Online — Free Live Split-Pane MD Editor",
+    description:
+      "Write and edit Markdown online with live split-pane preview, GFM tables, Mermaid diagrams, KaTeX math, persistent tabs, local folder sync, and HTML/PDF export.",
+    h1: "Markdown Editor Online",
+    eyebrow: "Live split-pane MD editor",
+    summary:
+      "Write, format, and edit Markdown online in a distraction-free split-pane editor with live preview, multi-tab persistence, folder sync, and export.",
+    intro:
+      "Markdownviewer includes a free, open-source online Markdown editor built for real technical writing. Edit raw Markdown or use the rich formatting toolbar side by side with a live preview for GFM tables, syntax-highlighted code, Mermaid diagrams, and KaTeX math — with zero sign-up required.",
+    ctaLabel: "Open the Markdown editor",
+    showDirectImport: true,
+    primaryKeywords: [
+      "markdown editor",
+      "markdown editor online",
+      "online markdown editor",
+      "live markdown editor",
+      "free md editor",
+      "split screen markdown editor"
+    ],
+    benefits: [
+      "Write in split view, focused editor mode, or clean reader preview.",
+      "Switch between syntax-aware rich formatting and raw Markdown editing.",
+      "Keep multiple drafts in persistent browser tabs or save directly to a local folder."
+    ],
+    workflow: [
+      "Open the editor workspace, paste a draft, or load a local .md file or folder.",
+      "Use keyboard shortcuts and the formatting toolbar to write beside the live preview.",
+      "Export standalone HTML, print/save to PDF, or generate a short /share link."
+    ],
+    sections: [
+      {
+        title: "Split-screen Markdown editing without account walls",
+        body:
+          "Many online Markdown editors force cloud login or clutter the screen with popups. Markdownviewer keeps your draft in local browser storage by default, supports persistent multi-document tabs, and lets you customize preview fonts, spacing, and 13 light or dark themes."
+      },
+      {
+        title: "Edit local project folders directly in Chrome or Edge",
+        body:
+          "In desktop Chromium browsers, you can open a local docs folder via the File System Access API, switch between files in the folder rail, follow relative links, and write edits back to disk without uploading your repository."
+      }
+    ],
+    faqHeading: "Markdown editor online FAQ",
+    faq: [
+      {
+        question: "Is this online Markdown editor free with no sign-up?",
+        answer:
+          "Yes. The live Markdown editor, split-pane preview, 13 reader themes, and HTML/PDF export are free to use in your browser without creating an account."
+      },
+      {
+        question: "Does the Markdown editor save my drafts locally?",
+        answer:
+          "Yes. Open tabs and drafts persist in your browser storage automatically, and desktop Chrome or Edge users can also open and save local folders directly on disk."
+      },
+      {
+        question: "Can I edit GitHub Flavored Markdown, Mermaid diagrams, and math?",
+        answer:
+          "Yes. As you edit, the live preview renders GFM tables, task lists, fenced code blocks, Mermaid diagrams, and KaTeX mathematical notation."
+      },
+      {
+        question: "Does the editor include keyboard shortcuts and formatting tools?",
+        answer:
+          "Yes. Use the formatting toolbar for headings, bold, italic, links, code blocks, and tables, or press Ctrl+/ (Cmd+/ on macOS) to view all editor and workspace shortcuts."
+      },
+      {
+        question: "Can I convert Word or PDF documents and edit them as Markdown?",
+        answer:
+          "Yes. Upload a DOCX, PPTX, XLSX, CSV, HTML, JSON, XML, or text-heavy PDF file in the workspace to convert it into editable Markdown in a new tab."
+      },
+      {
+        question: "Can I export or share what I write in the Markdown editor?",
+        answer:
+          "Yes. Export a self-contained styled HTML document, print or save a PDF, or create a short /share link marked noindex for reviewers."
+      }
+    ],
+    relatedSlugs: ["readme-viewer", "markdown-file-viewer-online", "github-flavored-markdown-viewer"]
   },
   {
     slug: "mermaid-markdown-viewer",
     path: "/features/mermaid-markdown-viewer",
-    title: "Mermaid Markdown Viewer - Preview Diagrams Online",
+    title: "Mermaid Markdown Viewer — Preview Diagrams in Markdown Online",
     description:
-      "Preview Mermaid diagrams inside Markdown documents online with live Markdown rendering, code blocks, README support, and export-friendly reading.",
+      "Free Mermaid Markdown viewer to preview flowcharts, sequence diagrams, and architecture docs inside Markdown online with zoom, pan, and live editing.",
     h1: "Mermaid Markdown Viewer",
     eyebrow: "Diagram-ready Markdown",
     summary: "Preview Mermaid flowcharts and diagrams inside README files, specs, notes, and technical docs.",
@@ -207,19 +291,27 @@ export const seoLandingPages = [
     ],
     faq: [
       {
-        question: "Can this preview Mermaid diagrams in README files?",
-        answer: "Yes. Mermaid code fences render inside the Markdown preview when the document includes supported Mermaid syntax."
+        question: "Does Markdown Viewer support Mermaid files and diagrams?",
+        answer:
+          "Yes. Fenced ```mermaid code blocks render directly inside the Markdown preview with interactive zoom, pan, reset, and lightbox inspection alongside tables and code."
       },
       {
-        question: "Do I need to install Mermaid locally?",
-        answer: "No. The browser workspace renders Mermaid diagrams as part of the online Markdown preview."
+        question: "Is there a free Mermaid Viewer available?",
+        answer:
+          "Yes. markdownviewer.run is a free, open-source online Markdown and Mermaid viewer with zero sign-up required. Paste your diagram in a ```mermaid block to preview it immediately."
       },
       {
-        question: "Can I edit the diagram source?",
-        answer: "Yes. Edit the Markdown source and the rendered preview updates with the surrounding document."
+        question: "How can I view a Mermaid file or diagram in Markdown?",
+        answer:
+          "Open the workspace, paste your Markdown containing a ```mermaid code fence (or open a local .md file), and inspect the rendered SVG diagram beside your source."
+      },
+      {
+        question: "Can I edit the Mermaid diagram source while previewing?",
+        answer:
+          "Yes. Edit the Markdown or Mermaid syntax in split view and the rendered diagram updates together with the surrounding document."
       }
     ],
-    relatedSlugs: ["readme-viewer", "github-flavored-markdown-viewer", "markdown-math-preview"]
+    relatedSlugs: ["readme-viewer", "markdown-editor-online", "github-flavored-markdown-viewer"]
   },
   {
     slug: "markdown-math-preview",
@@ -332,7 +424,7 @@ export const seoLandingPages = [
           "Local files and pasted Markdown are handled in your browser unless you choose to load a remote URL or create a share link."
       }
     ],
-    relatedSlugs: ["markdown-file-viewer-online", "github-flavored-markdown-viewer", "readme-viewer"]
+    relatedSlugs: ["markdown-editor-online", "markdown-file-viewer-online", "github-flavored-markdown-viewer"]
   },
   {
     slug: "markdown-file-viewer-online",
@@ -389,7 +481,7 @@ export const seoLandingPages = [
           "For local folder workflows in supported Chrome or Edge desktop browsers, Markdownviewer can save edited files back to disk after you grant folder access."
       }
     ],
-    relatedSlugs: ["readme-viewer", "ai-markdown-viewer", "github-flavored-markdown-viewer"]
+    relatedSlugs: ["readme-viewer", "markdown-editor-online", "ai-markdown-viewer"]
   },
   {
     slug: "document-to-markdown-converter",

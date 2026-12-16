@@ -1,7 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync("app/globals.css", "utf8").replace(/\r\n/g, "\n");
+const css = [
+  readFileSync("app/globals.css", "utf8"),
+  readFileSync("app/workspace.css", "utf8")
+]
+  .join("\n")
+  .replace(/\r\n/g, "\n");
 
 describe("workspace core canvas styles", () => {
   it("uses a resizable split layout without a dedicated outline column", () => {

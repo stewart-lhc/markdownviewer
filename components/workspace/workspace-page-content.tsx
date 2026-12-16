@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { WorkspaceShell } from "@/components/workspace/workspace-shell";
-import { localizePath, type Locale } from "@/lib/i18n/locales";
+import { WorkspaceShellEn } from "@/components/workspace/workspace-shell-en";
+import { WorkspaceShellZhCn } from "@/components/workspace/workspace-shell-zh-cn";
+import { type Locale } from "@/lib/i18n/locales";
 import { getMessages } from "@/lib/i18n/messages";
 import { extractHeadings } from "@/lib/markdown/extract-headings";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 import { resolveInitialWorkspaceDocument } from "@/lib/workspace/resolve-initial-document";
-
-const siteUrl = "https://markdownviewer.run";
 
 type WorkspaceSearchParams = Record<string, string | string[] | undefined>;
 
@@ -67,38 +67,18 @@ function resolveWorkspaceMetadataCopy(locale: Locale, searchParams: WorkspaceSea
 }
 
 export function buildWorkspaceMetadata(locale: Locale, searchParams: WorkspaceSearchParams = {}): Metadata {
-  const path = localizePath("/workspace", locale);
   const { title, description } = resolveWorkspaceMetadataCopy(locale, searchParams);
   const hasUtilityParams = Object.values(searchParams).some((value) =>
     Array.isArray(value) ? value.some(Boolean) : Boolean(value)
   );
 
-  return {
+  return buildPageMetadata({
     title: { absolute: title },
     description,
-    alternates: {
-      canonical: path,
-      languages: {
-        en: `${siteUrl}/workspace`,
-        "zh-CN": `${siteUrl}/zh-CN/workspace`,
-        "x-default": `${siteUrl}/workspace`
-      }
-    },
-    openGraph: {
-      title,
-      description,
-      images: [`${siteUrl}/opengraph-image`],
-      url: `${siteUrl}${path}`,
-      locale: locale === "zh-CN" ? "zh_CN" : "en_US"
-    },
-    twitter: {
-      title,
-      description,
-      card: "summary_large_image",
-      images: [`${siteUrl}/opengraph-image`]
-    },
-    ...(hasUtilityParams ? { robots: { index: false, follow: true } } : {})
-  };
+    path: "/workspace",
+    locale,
+    noIndex: hasUtilityParams
+  });
 }
 
 export type WorkspacePageContentProps = {
@@ -112,6 +92,7 @@ function takeFirst(value: string | string[] | undefined) {
 
 export async function WorkspacePageContent({ locale, searchParams }: WorkspacePageContentProps) {
   const resolvedParams = await searchParams;
+  const t = getMessages(locale);
   const initialDocument = await resolveInitialWorkspaceDocument(resolvedParams, undefined, locale);
   const needsAccessibleHeading = !extractHeadings(initialDocument.markdown).some((heading) => heading.depth === 1);
   const hasExplicitDocument = Boolean(
@@ -129,15 +110,24 @@ export async function WorkspacePageContent({ locale, searchParams }: WorkspacePa
           <link as="image" fetchPriority="high" href="/sample-linked-thumbnail.svg" rel="preload" />
         </>
       ) : null}
-      {needsAccessibleHeading ? <h1 className="sr-only">{getMessages(locale).meta.workspaceTitle}</h1> : null}
-      <WorkspaceShell
-        initialStatusMessage={initialDocument.statusMessage}
-        initialEditorPresentationMode="rich"
-        locale={locale}
-        markdown={initialDocument.markdown}
-        sourceInput={initialDocument.sourceInput}
-        tabRestoreStrategy={hasExplicitDocument ? "merge" : "restore"}
-      />
+      {needsAccessibleHeading ? <h1 className="sr-only">{t.meta.workspaceTitle}</h1> : null}
+      {locale === "zh-CN" ? (
+        <WorkspaceShellZhCn
+          initialEditorPresentationMode="rich"
+          initialStatusMessage={initialDocument.statusMessage}
+          markdown={initialDocument.markdown}
+          sourceInput={initialDocument.sourceInput}
+          tabRestoreStrategy={hasExplicitDocument ? "merge" : "restore"}
+        />
+      ) : (
+        <WorkspaceShellEn
+          initialEditorPresentationMode="rich"
+          initialStatusMessage={initialDocument.statusMessage}
+          markdown={initialDocument.markdown}
+          sourceInput={initialDocument.sourceInput}
+          tabRestoreStrategy={hasExplicitDocument ? "merge" : "restore"}
+        />
+      )}
     </main>
   );
 }

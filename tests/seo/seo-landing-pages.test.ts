@@ -2,7 +2,7 @@ import { seoLandingPages } from "@/lib/seo/landing-pages";
 
 describe("seo landing page data", () => {
   it("defines the first long-tail page pool with unique slugs and paths", () => {
-    expect(seoLandingPages).toHaveLength(7);
+    expect(seoLandingPages).toHaveLength(8);
 
     const slugs = seoLandingPages.map((page) => page.slug);
     const paths = seoLandingPages.map((page) => page.path);
@@ -34,7 +34,7 @@ describe("seo landing page data", () => {
     const page = seoLandingPages.find((candidate) => candidate.slug === "readme-viewer");
 
     expect(page?.showDirectImport).toBe(true);
-    expect(page?.title).toMatch(/README Viewer Online.*README\.md Files/i);
+    expect(page?.title).toMatch(/README Viewer Online.*README\.md/i);
     expect(page?.primaryKeywords).toEqual(
       expect.arrayContaining(["README online preview", "README file viewer", "README reader"])
     );

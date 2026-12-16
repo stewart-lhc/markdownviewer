@@ -3,14 +3,16 @@ import type { ReactNode } from "react";
 import "@/app/globals.css";
 import { GoogleAnalytics } from "@/components/analytics/google-analytics";
 import { PwaRuntime } from "@/components/pwa/pwa-runtime";
+import { siteUrl } from "@/lib/seo/metadata";
 
-const siteUrl = "https://markdownviewer.run";
 const siteDescription =
   "Free online Markdown viewer with live preview for README.md, GitHub Flavored Markdown, Mermaid diagrams, KaTeX math, code blocks, and raw URLs.";
 const googleSiteVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
 const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 const siteThemeInitScript = `
 try {
+  var pathname = window.location.pathname;
+  document.documentElement.lang = pathname === "/zh-CN" || pathname.startsWith("/zh-CN/") ? "zh-CN" : "en";
   var mode = window.localStorage.getItem("markdownviewer.site.colorMode");
   if (mode === "dark") {
     document.documentElement.dataset.theme = "night";
@@ -114,9 +116,6 @@ export const metadata: Metadata = {
     "Markdown viewer with math",
     "AI markdown viewer"
   ],
-  alternates: {
-    canonical: siteUrl
-  },
   openGraph: {
     title: "Markdown Viewer Online - Live Preview",
     description: siteDescription,

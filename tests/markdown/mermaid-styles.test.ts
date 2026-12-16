@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync("D:/GitHub/markdownviewer/app/globals.css", "utf8");
+const css = [
+  readFileSync("D:/GitHub/markdownviewer/app/globals.css", "utf8"),
+  readFileSync("D:/GitHub/markdownviewer/app/workspace.css", "utf8")
+].join("\n");
 
 describe("mermaid diagram styles", () => {
   it("renders Mermaid SVGs inside a zoomable viewer instead of clipping them to card width", () => {
@@ -18,7 +21,7 @@ describe("mermaid diagram styles", () => {
   });
 
   it("keeps wheel zoom inside the Mermaid viewer instead of scrolling the reader", () => {
-    const surfaceRuleMatch = css.match(/\.mermaid-svg \{([\s\S]*?)\}/);
+    const surfaceRuleMatch = css.match(/(?:^|\r?\n)\.mermaid-svg \{([\s\S]*?)\r?\n\}/);
 
     expect(surfaceRuleMatch).not.toBeNull();
     expect(surfaceRuleMatch?.[1]).toContain("overscroll-behavior: contain;");
