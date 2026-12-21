@@ -1,15 +1,21 @@
+import type { RemoteDocumentContext } from "@/lib/markdown/remote-document-context";
+
 export type CreateShareResult = {
   id: string;
   title: string;
 };
 
-export async function createShareViaApi(markdown: string, title?: string): Promise<CreateShareResult> {
+export async function createShareViaApi(
+  markdown: string,
+  title?: string,
+  sourceContext?: RemoteDocumentContext
+): Promise<CreateShareResult> {
   const response = await fetch("/api/share", {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
     },
-    body: JSON.stringify({ markdown, title })
+    body: JSON.stringify({ markdown, title, sourceContext })
   });
 
   const payload = (await response.json().catch(() => null)) as Partial<CreateShareResult> & { error?: string } | null;

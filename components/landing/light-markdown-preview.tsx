@@ -1,10 +1,78 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, memo, useMemo, type ReactNode } from "react";
 import { LiveSampleCopyButton } from "@/components/landing/live-sample-copy-button";
+import { useChunkKeys } from "@/lib/markdown/use-chunk-keys";
+import { chunkMarkdown, type MarkdownChunk } from "@/lib/markdown/split-markdown";
 import {
   parseLightMarkdown,
   type LightBlockNode,
   type LightInlineNode
 } from "@/lib/markdown/light-preview";
+
+// Unchanged chunks survive edits even when the document exceeds the LRU.
+const parsedByChunk = new WeakMap<MarkdownChunk, LightBlockNode[]>();
+const maxLightChunkCacheEntries = 256;
+const maxLightChunkCachedChars = 32_768;
+const lightChunkAstCache = new Map<string, LightBlockNode[]>();
+
+function parseLightMarkdownChunkCached(chunkText: string): LightBlockNode[] {
+  const cached = lightChunkAstCache.get(chunkText);
+  if (cached) {
+    lightChunkAstCache.delete(chunkText);
+    lightChunkAstCache.set(chunkText, cached);
+    return cached;
+  }
+
+  const parsed = parseLightMarkdown(chunkText);
+
+  if (chunkText.length <= maxLightChunkCachedChars) {
+    if (lightChunkAstCache.size >= maxLightChunkCacheEntries) {
+      const oldestKey = lightChunkAstCache.keys().next().value;
+      if (oldestKey !== undefined) {
+        lightChunkAstCache.delete(oldestKey);
+      }
+    }
+    lightChunkAstCache.set(chunkText, parsed);
+  }
+
+  return parsed;
+}
+
+function getInlinePlainText(nodes: LightInlineNode[]): string {
+  let out = "";
+  for (let i = 0; i < nodes.length; i += 1) {
+    const node = nodes[i];
+    switch (node.type) {
+      case "text":
+      case "code":
+      case "math":
+        out += node.value;
+        break;
+      case "image":
+        out += node.alt;
+        break;
+      case "strong":
+      case "em":
+      case "strongEm":
+      case "del":
+      case "link":
+        out += getInlinePlainText(node.children);
+        break;
+    }
+  }
+  return out;
+}
+
+function getLightHeadingBaseSlug(block: Extract<LightBlockNode, { type: "heading" }>): string {
+  const slug = getInlinePlainText(block.inlines)
+    .toLowerCase()
+    .trim()
+    .replace(/[^\p{L}\p{N}\s-]/gu, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+
+  return slug || "section";
+}
 
 function renderInlines(nodes: LightInlineNode[], keyPrefix: string): ReactNode[] {
   return nodes.map((node, index) => {
@@ -61,7 +129,11 @@ function renderInlines(nodes: LightInlineNode[], keyPrefix: string): ReactNode[]
   });
 }
 
-function renderHeading(block: Extract<LightBlockNode, { type: "heading" }>, key: string) {
+function renderHeading(
+  block: Extract<LightBlockNode, { type: "heading" }>,
+  headingId: string,
+  key: string
+) {
   const shiftedLevel = Math.min(6, block.depth + 1);
   const children = renderInlines(block.inlines, key);
   const isTopTitle = block.depth === 1;
@@ -70,56 +142,68 @@ function renderHeading(block: Extract<LightBlockNode, { type: "heading" }>, key:
   switch (shiftedLevel) {
     case 2:
       return (
-        <h2 className={className} id={block.id} key={key}>
+        <h2 className={className} id={headingId} key={key}>
           {children}
         </h2>
       );
     case 3:
       return (
-        <h3 className={className} id={block.id} key={key}>
+        <h3 className={className} id={headingId} key={key}>
           {children}
         </h3>
       );
     case 4:
       return (
-        <h4 className={className} id={block.id} key={key}>
+        <h4 className={className} id={headingId} key={key}>
           {children}
         </h4>
       );
     case 5:
       return (
-        <h5 className={className} id={block.id} key={key}>
+        <h5 className={className} id={headingId} key={key}>
           {children}
         </h5>
       );
     default:
       return (
-        <h6 className={className} id={block.id} key={key}>
+        <h6 className={className} id={headingId} key={key}>
           {children}
         </h6>
       );
   }
 }
 
-type LightMarkdownPreviewProps = {
-  markdown: string;
-  mermaidHint?: string;
+type LightMarkdownChunkProps = {
+  blocks: LightBlockNode[];
+  chunkKey: string;
+  headingIdsKey?: string;
+  mermaidHint: string;
+  grouped: boolean;
 };
 
-export function LightMarkdownPreview({
-  markdown,
-  mermaidHint = "Full SVG in Workspace"
-}: LightMarkdownPreviewProps) {
-  const blocks = parseLightMarkdown(markdown);
+const LightMarkdownChunk = memo(function LightMarkdownChunk({
+  blocks,
+  chunkKey,
+  grouped,
+  headingIdsKey,
+  mermaidHint
+}: LightMarkdownChunkProps) {
+  const headingOverrides = headingIdsKey !== undefined ? headingIdsKey.split("\0") : undefined;
+  let headingIndex = 0;
 
-  return (
-    <article className="markdown-body markdown-body--compact">
+  const content = (
+    <>
       {blocks.map((block, index) => {
-        const key = `block-${index}`;
+        const key = `${chunkKey}-block-${index}`;
 
         switch (block.type) {
-          case "heading":
-            return renderHeading(block, key);
+          case "heading": {
+            const headingId =
+              headingOverrides && headingIndex < headingOverrides.length
+                ? headingOverrides[headingIndex++]
+                : block.id;
+            return renderHeading(block, headingId, key);
+          }
           case "paragraph":
             return <p key={key}>{renderInlines(block.inlines, key)}</p>;
           case "hr":
@@ -230,6 +314,62 @@ export function LightMarkdownPreview({
             );
         }
       })}
+    </>
+  );
+  return grouped ? <div className="light-preview-chunk">{content}</div> : content;
+});
+
+type LightMarkdownPreviewProps = {
+  markdown: string;
+  mermaidHint?: string;
+};
+
+export const LightMarkdownPreview = memo(function LightMarkdownPreview({
+  markdown,
+  mermaidHint = "Full SVG in Workspace"
+}: LightMarkdownPreviewProps) {
+  const chunks = useMemo(() => chunkMarkdown(markdown), [markdown]);
+  const keys = useChunkKeys(chunks);
+  const renderedChunks = useMemo(() => {
+    const usedHeadingIds = new Map<string, number>();
+
+    return chunks.map((chunk) => {
+      let blocks = parsedByChunk.get(chunk);
+      if (!blocks) {
+        blocks = parseLightMarkdownChunkCached(chunk.markdown);
+        parsedByChunk.set(chunk, blocks);
+      }
+      const headingIds: string[] = [];
+
+      for (let i = 0; i < blocks.length; i += 1) {
+        const block = blocks[i];
+        if (block.type === "heading") {
+          const baseSlug = getLightHeadingBaseSlug(block);
+          const count = usedHeadingIds.get(baseSlug) ?? 0;
+          usedHeadingIds.set(baseSlug, count + 1);
+          headingIds.push(count === 0 ? baseSlug : `${baseSlug}-${count}`);
+        }
+      }
+
+      return {
+        blocks,
+        headingIdsKey: headingIds.length > 0 ? headingIds.join("\0") : undefined
+      };
+    });
+  }, [chunks]);
+
+  return (
+    <article className="markdown-body markdown-body--compact">
+      {renderedChunks.map((chunk, index) => (
+        <LightMarkdownChunk
+          blocks={chunk.blocks}
+          chunkKey={`c-${keys[index]}`}
+          grouped={chunks.length > 24}
+          headingIdsKey={chunk.headingIdsKey}
+          key={keys[index]}
+          mermaidHint={mermaidHint}
+        />
+      ))}
     </article>
   );
-}
+});

@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { importError } from "@/lib/server/import-errors";
+import { createSharedDocument } from "@/lib/share/share-store";
 import { resolveInitialWorkspaceDocument } from "@/lib/workspace/resolve-initial-document";
 
 describe("resolveInitialWorkspaceDocument", () => {
@@ -44,6 +46,7 @@ describe("resolveInitialWorkspaceDocument", () => {
 
   it("loads a remote source before rendering the workspace", async () => {
     const fetcher = vi.fn().mockResolvedValue({
+      headers: new Headers({ "content-type": "text/plain" }),
       ok: true,
       text: async () => "# Loaded on the server"
     });
@@ -57,10 +60,19 @@ describe("resolveInitialWorkspaceDocument", () => {
 
     expect(result.sourceInput).toBe("https://github.com/acme/repo/blob/main/README.md");
     expect(result.markdown).toBe("# Loaded on the server");
+    expect(result.sourceContext).toEqual({
+      kind: "github",
+      owner: "acme",
+      repo: "repo",
+      ref: "main",
+      path: "README.md"
+    });
   });
 
   it("resolves custom protocol handler sources before loading remote markdown", async () => {
+    const beforeRemoteImport = vi.fn().mockResolvedValue(undefined);
     const fetcher = vi.fn().mockResolvedValue({
+      headers: new Headers({ "content-type": "text/plain" }),
       ok: true,
       text: async () => "# Loaded from protocol"
     });
@@ -69,12 +81,15 @@ describe("resolveInitialWorkspaceDocument", () => {
       {
         source: "web+markdownviewer:https%3A%2F%2Fexample.com%2FREADME.md"
       },
-      fetcher
+      fetcher,
+      "en",
+      beforeRemoteImport
     );
 
     expect(fetcher).toHaveBeenCalledWith("https://example.com/README.md");
     expect(result.sourceInput).toBe("https://example.com/README.md");
     expect(result.markdown).toBe("# Loaded from protocol");
+    expect(beforeRemoteImport).toHaveBeenCalledTimes(1);
   });
 
   it("surfaces preload failures without replacing the requested document with the starter sample", async () => {
@@ -94,6 +109,62 @@ describe("resolveInitialWorkspaceDocument", () => {
     expect(result.statusMessage).toMatch(/failed to fetch/i);
   });
 
+  it("consumes the shared remote-import guard exactly once before an SSR fetch", async () => {
+    const beforeRemoteImport = vi.fn().mockResolvedValue(undefined);
+    const fetcher = vi.fn().mockResolvedValue({
+      headers: new Headers({ "content-type": "text/plain" }),
+      ok: true,
+      text: async () => "# Guarded import"
+    });
+
+    const result = await resolveInitialWorkspaceDocument(
+      { source: "https://example.com/README.md" },
+      fetcher,
+      "en",
+      beforeRemoteImport
+    );
+
+    expect(result.markdown).toBe("# Guarded import");
+    expect(beforeRemoteImport).toHaveBeenCalledTimes(1);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops an SSR source import when the persistent guard fails closed", async () => {
+    const fetcher = vi.fn();
+    const beforeRemoteImport = vi.fn().mockRejectedValue(
+      importError(
+        "IMPORT_RATE_LIMIT_UNAVAILABLE",
+        "Remote import is temporarily unavailable.",
+        503
+      )
+    );
+
+    const result = await resolveInitialWorkspaceDocument(
+      { source: "https://example.com/README.md" },
+      fetcher,
+      "en",
+      beforeRemoteImport
+    );
+
+    expect(result.markdown).toBe("");
+    expect(result.statusMessage).toBe("Remote import is temporarily unavailable.");
+    expect(beforeRemoteImport).toHaveBeenCalledTimes(1);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("does not charge the remote limiter for Markdown text in a source query", async () => {
+    const beforeRemoteImport = vi.fn();
+    const result = await resolveInitialWorkspaceDocument(
+      { source: "# Local query Markdown" },
+      undefined,
+      "en",
+      beforeRemoteImport
+    );
+
+    expect(result.markdown).toBe("# Local query Markdown");
+    expect(beforeRemoteImport).not.toHaveBeenCalled();
+  });
+
   it("loads a shared document when the workspace is opened from a public share page", async () => {
     const result = await resolveInitialWorkspaceDocument({
       share: "starter-doc"
@@ -102,6 +173,25 @@ describe("resolveInitialWorkspaceDocument", () => {
     expect(result.sourceInput).toBe("share:starter-doc:open");
     expect(result.markdown).toMatch(/Markdown Feature Atlas/);
     expect(result.statusMessage).toBe("Opened shared Markdown in the workspace.");
+    expect(result).not.toHaveProperty("sourceContext");
+  });
+
+  it("preserves a shared remote document context when opening it in the workspace", async () => {
+    const sourceContext = {
+      kind: "github",
+      owner: "acme",
+      repo: "docs",
+      ref: "main",
+      path: "guides/README.md"
+    } as const;
+    const shared = await createSharedDocument("# Shared remote guide", undefined, sourceContext);
+
+    const result = await resolveInitialWorkspaceDocument({
+      share: shared.id
+    });
+
+    expect(result.sourceInput).toBe(`share:${shared.id}:open`);
+    expect(result.sourceContext).toEqual(sourceContext);
   });
 
   it("marks shared documents opened as editable copies", async () => {

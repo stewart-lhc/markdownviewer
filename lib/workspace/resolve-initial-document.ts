@@ -1,13 +1,19 @@
-import { starterDocument } from "@/lib/workspace/default-document";
+import { starterDocument, starterDocumentZh } from "@/lib/workspace/default-document";
 import { getSharedDocument } from "@/lib/share/share-store";
 import { defaultLocale, type Locale } from "@/lib/i18n/locales";
 import { getMessages } from "@/lib/i18n/messages";
-import { loadMarkdownSource } from "@/lib/workspace/load-markdown-source";
+import { loadMarkdownSource } from "@/lib/server/load-markdown-source";
+import { detectSourceType } from "@/lib/workspace/source-parser";
+import {
+  normalizeRemoteDocumentContext,
+  type RemoteDocumentContext
+} from "@/lib/markdown/remote-document-context";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
-type ResolvedWorkspaceDocument = {
+export type ResolvedWorkspaceDocument = {
   markdown: string;
+  sourceContext?: RemoteDocumentContext;
   sourceInput: string;
   statusMessage?: string;
 };
@@ -88,7 +94,8 @@ function getShareStatusMessage(action: ShareWorkspaceAction, messages: ReturnTyp
 export async function resolveInitialWorkspaceDocument(
   searchParams: SearchParams,
   fetcher?: typeof fetch,
-  locale: Locale = defaultLocale
+  locale: Locale = defaultLocale,
+  beforeRemoteImport?: () => Promise<void>
 ): Promise<ResolvedWorkspaceDocument> {
   const messages = getMessages(locale).workspace;
   const shareValue = takeFirst(searchParams.share);
@@ -108,8 +115,11 @@ export async function resolveInitialWorkspaceDocument(
       };
     }
 
+    const sourceContext = normalizeRemoteDocumentContext(sharedDocument.sourceContext);
+
     return {
       markdown: sharedDocument.markdown,
+      ...(sourceContext ? { sourceContext } : {}),
       sourceInput: `share:${shareValue}:${shareAction}`,
       statusMessage: getShareStatusMessage(shareAction, messages)
     };
@@ -117,10 +127,15 @@ export async function resolveInitialWorkspaceDocument(
 
   if (sourceValue) {
     try {
+      if (beforeRemoteImport && detectSourceType(sourceValue) !== "markdown") {
+        await beforeRemoteImport();
+      }
       const loaded = await loadMarkdownSource(sourceValue, fetcher);
+      const sourceContext = normalizeRemoteDocumentContext(loaded.sourceContext);
 
       return {
         markdown: loaded.markdown,
+        ...(sourceContext ? { sourceContext } : {}),
         sourceInput: sourceValue
       };
     } catch (error) {
@@ -147,7 +162,7 @@ export async function resolveInitialWorkspaceDocument(
   }
 
   return {
-    markdown: starterDocument,
+    markdown: locale === "zh-CN" ? starterDocumentZh : starterDocument,
     sourceInput: ""
   };
 }

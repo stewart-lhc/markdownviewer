@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { usePopupMenu } from "./use-popup-menu";
+import { useRef, useState } from "react";
 import {
   ALargeSmall,
   AlignHorizontalSpaceAround,
@@ -160,19 +161,7 @@ export function WorkspacePreviewTypographyControls({
   const fontMenuRef = useRef<HTMLDivElement | null>(null);
   const selectedFontLabel = messages.fontOptions[font] ?? getWorkspacePreviewFontLabel(font);
 
-  useEffect(() => {
-    function handlePointerDown(event: MouseEvent) {
-      if (fontMenuRef.current && !fontMenuRef.current.contains(event.target as Node)) {
-        setFontMenuOpen(false);
-      }
-    }
-
-    document.addEventListener("mousedown", handlePointerDown);
-
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-    };
-  }, []);
+  usePopupMenu(fontMenuRef, fontMenuOpen, setFontMenuOpen);
 
   function selectFont(nextFont: WorkspacePreviewFont) {
     setFontMenuOpen(false);
@@ -231,6 +220,7 @@ export function WorkspacePreviewTypographyControls({
         ) : null}
       </div>
       <div className="workspace-preview-size-control">
+        <span>{messages.fontSize}</span>
         <button
           aria-label={messages.decreaseFont}
           className="toolbar-button workspace-preview-size-button"
@@ -241,7 +231,7 @@ export function WorkspacePreviewTypographyControls({
         >
           {compact ? <PreviewStepIcon Icon={ALargeSmall} sign="minus" /> : "A-"}
         </button>
-        <output aria-label={messages.fontSize} className="workspace-preview-size-value sr-only">
+        <output aria-label={messages.fontSize} className="workspace-preview-size-value">
           {fontSize}px
         </output>
         <button
@@ -256,6 +246,7 @@ export function WorkspacePreviewTypographyControls({
         </button>
       </div>
       <div className="workspace-preview-line-height-control">
+        <span>{messages.lineHeight}</span>
         <button
           aria-label={messages.decreaseLineHeight}
           className="toolbar-button workspace-preview-line-height-button"
@@ -266,7 +257,7 @@ export function WorkspacePreviewTypographyControls({
         >
           {compact ? <PreviewStepIcon Icon={AlignVerticalSpaceAround} sign="minus" /> : "L-"}
         </button>
-        <output aria-label={messages.lineHeight} className="workspace-preview-line-height-value sr-only">
+        <output aria-label={messages.lineHeight} className="workspace-preview-line-height-value">
           {(lineHeight / 100).toFixed(2)}
         </output>
         <button
@@ -282,6 +273,7 @@ export function WorkspacePreviewTypographyControls({
       </div>
       {showMarginControl ? (
         <div className="workspace-preview-margin-control">
+        <span>{messages.margin}</span>
           <button
             aria-label={messages.decreaseMargin}
             className="toolbar-button workspace-preview-margin-button"
@@ -292,7 +284,7 @@ export function WorkspacePreviewTypographyControls({
           >
             {compact ? <PreviewStepIcon Icon={AlignHorizontalSpaceAround} sign="minus" /> : "M-"}
           </button>
-          <output aria-label={messages.margin} className="workspace-preview-margin-value sr-only">
+          <output aria-label={messages.margin} className="workspace-preview-margin-value">
             {margin + 1}
           </output>
           <button

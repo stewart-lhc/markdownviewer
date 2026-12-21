@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { MarkdownRenderer } from "@/components/markdown/markdown-renderer";
 import { ShareReaderView } from "@/components/share/share-reader-view";
 import { NewTabDialog } from "@/components/workspace/new-tab-dialog";
@@ -83,8 +83,10 @@ describe("critic regression probes", () => {
     trigger.remove();
   });
 
-  it("keeps focus inside NewTabDialog when parent re-renders with a new onClose callback", () => {
+  it("keeps focus on re-render and restores the NewTabDialog trigger on cancellation", () => {
     const messages = getMessages("en").workspace;
+    const closeFirst = vi.fn();
+    const closeLatest = vi.fn();
     const trigger = document.createElement("button");
     trigger.textContent = "New tab";
     document.body.appendChild(trigger);
@@ -99,14 +101,19 @@ describe("critic regression probes", () => {
         messages={messages}
         newTabShortcutTitle="New"
         onBlank={() => undefined}
-        onClose={() => undefined}
+        onClose={closeFirst}
         onFile={() => undefined}
         onFolder={() => undefined}
         onPaste={() => undefined}
+        onUrl={async () => true}
+        error=""
+        showFolder
         pasteShortcutTitle="Paste"
       />
     );
 
+    expect(screen.getByRole("button", { name: messages.toolbar.paste })).toHaveFocus();
+    expect(screen.getByRole("button", { name: messages.toolbar.openFolder })).toBeInTheDocument();
     const blankBtn = screen.getByRole("button", { name: messages.toolbar.blank });
     blankBtn.focus();
     expect(document.activeElement).toBe(blankBtn);
@@ -120,15 +127,21 @@ describe("critic regression probes", () => {
         messages={messages}
         newTabShortcutTitle="New"
         onBlank={() => undefined}
-        onClose={() => undefined}
+        onClose={closeLatest}
         onFile={() => undefined}
         onFolder={() => undefined}
         onPaste={() => undefined}
+        onUrl={async () => true}
+        error=""
+        showFolder
         pasteShortcutTitle="Paste"
       />
     );
 
     expect(document.activeElement).toBe(blankBtn);
+    fireEvent.keyDown(blankBtn, { key: "Escape" });
+    expect(closeFirst).not.toHaveBeenCalled();
+    expect(closeLatest).toHaveBeenCalledTimes(1);
     unmount();
     expect(document.activeElement).toBe(trigger);
     trigger.remove();

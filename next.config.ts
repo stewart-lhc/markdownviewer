@@ -33,12 +33,20 @@ export const securityHeaders = [
   }
 ] as const;
 
+const shareRobotsHeaders = [
+  {
+    key: "X-Robots-Tag",
+    value: "noindex, nofollow, noarchive, noimageindex, nosnippet"
+  }
+] as const;
+
 const nextConfig: NextConfig = {
   allowedDevOrigins: privateLanDevOrigins,
   async headers() {
     return [
       {
         source: "/workspace",
+        missing: ["source", "share", "sample", "intent", "import"].map((key) => ({ type: "query" as const, key })),
         headers: [
           {
             key: "Link",
@@ -48,12 +56,21 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/zh-CN/workspace",
+        missing: ["source", "share", "sample", "intent", "import"].map((key) => ({ type: "query" as const, key })),
         headers: [
           {
             key: "Link",
             value: "</sample-markdown-preview.svg>; rel=preload; as=image; type=image/svg+xml, </sample-linked-thumbnail.svg>; rel=preload; as=image; type=image/svg+xml"
           }
         ]
+      },
+      {
+        source: "/share/:path*",
+        headers: [...shareRobotsHeaders]
+      },
+      {
+        source: "/zh-CN/share/:path*",
+        headers: [...shareRobotsHeaders]
       },
       {
         source: "/:path*",

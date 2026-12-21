@@ -8,13 +8,15 @@ describe("pricing page", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders the commercialization signal pricing page", async () => {
+  it("distinguishes free features from upcoming plans", async () => {
     render(await PricingPage({ searchParams: Promise.resolve({}) }));
 
-    expect(screen.getByRole("heading", { level: 1, name: /growing the free markdown workspace/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /edit, preview and export markdown for free/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "Free" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "Share Pro" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "Converter API" })).toBeInTheDocument();
+    expect(screen.getAllByText("Not yet available")).toHaveLength(2);
+    expect(screen.getByText(/anyone with the link can read a shared copy without a password/i)).toBeVisible();
     expect(screen.getByRole("link", { name: /open workspace/i })).toHaveAttribute("href", "/workspace");
     expect(screen.getByRole("button", { name: /join share pro waitlist/i })).toBeInTheDocument();
   });
@@ -22,9 +24,11 @@ describe("pricing page", () => {
   it("renders the localized pricing page", async () => {
     render(await ChinesePricingPage({ searchParams: Promise.resolve({}) }));
 
-    expect(screen.getByRole("heading", { level: 1, name: /当前先增长免费 markdown 工作区/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /markdown 编辑、预览和导出免费/i })).toBeInTheDocument();
+    expect(screen.getAllByText("尚未开放")).toHaveLength(2);
+    expect(screen.getByText("公开链接无需密码，获得链接的人均可阅读")).toBeVisible();
     expect(screen.getAllByRole("link", { name: /工作区/i })[0]).toHaveAttribute("href", "/zh-CN/workspace");
-    expect(screen.getByRole("button", { name: /加入 Share Pro waitlist/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /加入 Share Pro 候补名单/i })).toBeInTheDocument();
   });
 
   it("submits the Share Pro waitlist form without leaving the page", async () => {

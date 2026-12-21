@@ -10,7 +10,8 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-  useState
+  useState,
+  useSyncExternalStore
 } from "react";
 import {
   getWorkspaceThemeColorScheme,
@@ -59,6 +60,9 @@ type MermaidDragState = {
   startY: number;
 };
 
+// Mermaid locates its work-in-progress SVG by document ID. During an edit
+// the previous diagram is still mounted, so each render needs its own ID.
+let mermaidRenderSequence = 0;
 const mermaidRenderTimeoutMs = 8000;
 const maxMermaidRenderCacheEntries = 40;
 const mermaidSvgViewBoxPadding = 12;
@@ -173,44 +177,56 @@ function cacheMermaidRenderResult(key: string, result: MermaidRenderResult) {
   mermaidRenderCache.set(key, result);
 }
 
-function useMermaidColorScheme() {
-  const [colorScheme, setColorScheme] = useState<WorkspaceColorScheme>(() => readMermaidColorScheme());
+const colorSchemeListeners = new Set<() => void>();
+let sharedThemeObserver: MutationObserver | undefined;
+let sharedColorSchemeMediaQuery: MediaQueryList | undefined;
 
-  useEffect(() => {
-    function syncColorScheme() {
-      const nextColorScheme = readMermaidColorScheme();
+function notifyColorSchemeListeners() {
+  for (const listener of colorSchemeListeners) {
+    listener();
+  }
+}
 
-      setColorScheme((currentColorScheme) =>
-        currentColorScheme === nextColorScheme ? currentColorScheme : nextColorScheme
-      );
+function subscribeMermaidColorScheme(listener: () => void) {
+  colorSchemeListeners.add(listener);
+
+  if (colorSchemeListeners.size === 1) {
+    if (typeof document !== "undefined" && typeof MutationObserver !== "undefined") {
+      sharedThemeObserver = new MutationObserver(notifyColorSchemeListeners);
+      sharedThemeObserver.observe(document.documentElement, {
+        attributeFilter: ["data-theme"],
+        attributes: true
+      });
     }
 
-    syncColorScheme();
+    if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+      sharedColorSchemeMediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+      sharedColorSchemeMediaQuery.addEventListener?.("change", notifyColorSchemeListeners);
+    }
+  }
 
-    const observer =
-      typeof MutationObserver !== "undefined"
-        ? new MutationObserver(syncColorScheme)
-        : undefined;
+  return () => {
+    colorSchemeListeners.delete(listener);
 
-    observer?.observe(document.documentElement, {
-      attributeFilter: ["data-theme"],
-      attributes: true
-    });
+    if (colorSchemeListeners.size === 0) {
+      sharedThemeObserver?.disconnect();
+      sharedThemeObserver = undefined;
+      sharedColorSchemeMediaQuery?.removeEventListener?.("change", notifyColorSchemeListeners);
+      sharedColorSchemeMediaQuery = undefined;
+    }
+  };
+}
 
-    const mediaQuery =
-      typeof window.matchMedia === "function"
-        ? window.matchMedia("(prefers-color-scheme: dark)")
-        : undefined;
+function getServerMermaidColorScheme(): WorkspaceColorScheme {
+  return "light";
+}
 
-    mediaQuery?.addEventListener?.("change", syncColorScheme);
-
-    return () => {
-      observer?.disconnect();
-      mediaQuery?.removeEventListener?.("change", syncColorScheme);
-    };
-  }, []);
-
-  return colorScheme;
+function useMermaidColorScheme() {
+  return useSyncExternalStore(
+    subscribeMermaidColorScheme,
+    readMermaidColorScheme,
+    getServerMermaidColorScheme
+  );
 }
 
 function renderMermaidChart(mermaid: MermaidApi, id: string, chart: string) {
@@ -473,6 +489,7 @@ function MermaidSvgViewer({
       return;
     }
 
+    if (Math.hypot(event.clientX - dragState.startX, event.clientY - dragState.startY) <= 4) return;
     setViewport((currentViewport) => ({
       ...currentViewport,
       fitted: false,
@@ -644,11 +661,24 @@ export const MermaidBlock = memo(function MermaidBlock({ chart, sourcePosition, 
       return;
     }
 
+    // Loading Mermaid and laying out an SVG can occupy a whole frame.
+    // Ignore diagrams that merely pass through the viewport while scrolling.
+    const scroller = frame.closest(".workspace-reader-body") ?? window;
+    let timer: number | undefined;
+    const schedule = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setShouldRender(true), 140);
+    };
+    const stop = () => {
+      window.clearTimeout(timer);
+      scroller.removeEventListener("scroll", schedule);
+    };
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setShouldRender(true);
-          observer.disconnect();
+        stop();
+        if (entries.at(-1)?.isIntersecting) {
+          scroller.addEventListener("scroll", schedule, { passive: true });
+          schedule();
         }
       },
       { rootMargin: "160px 0px" }
@@ -657,6 +687,7 @@ export const MermaidBlock = memo(function MermaidBlock({ chart, sourcePosition, 
     observer.observe(frame);
 
     return () => {
+      stop();
       observer.disconnect();
     };
   }, [shouldRender, variant]);
@@ -680,6 +711,7 @@ export const MermaidBlock = memo(function MermaidBlock({ chart, sourcePosition, 
         }
 
         const mermaid = (await import("mermaid")).default as MermaidApi;
+        if (cancelled) return;
         mermaid.initialize({
           darkMode: mermaidColorScheme === "dark",
           flowchart: {
@@ -691,7 +723,7 @@ export const MermaidBlock = memo(function MermaidBlock({ chart, sourcePosition, 
           securityLevel: "strict"
         });
 
-        const result = await renderMermaidChart(mermaid, `mermaid-${chartId}`, chart);
+        const result = await renderMermaidChart(mermaid, `mermaid-${chartId}-${++mermaidRenderSequence}`, chart);
 
         if (!cancelled) {
           cacheMermaidRenderResult(cacheKey, result);
@@ -701,6 +733,7 @@ export const MermaidBlock = memo(function MermaidBlock({ chart, sourcePosition, 
         }
       } catch (renderError) {
         if (!cancelled) {
+          setSvg(undefined);
           setError(renderError instanceof Error ? renderError.message : "Mermaid render failed.");
         }
       }
@@ -784,7 +817,7 @@ export const MermaidBlock = memo(function MermaidBlock({ chart, sourcePosition, 
           ) : null}
         </>
       ) : (
-        <pre>{error ? `${error}\n\n${chart}` : chart}</pre>
+        <pre>{error ? error + "\n\n" : null}<span data-diagram-source="">{chart}</span></pre>
       )}
     </div>
   );

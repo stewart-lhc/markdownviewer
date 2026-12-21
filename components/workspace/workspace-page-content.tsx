@@ -4,7 +4,7 @@ import { WorkspaceShellZhCn } from "@/components/workspace/workspace-shell-zh-cn
 import { type Locale } from "@/lib/i18n/locales";
 import { getMessages } from "@/lib/i18n/messages";
 import { extractHeadings } from "@/lib/markdown/extract-headings";
-import { buildPageMetadata } from "@/lib/seo/metadata";
+import { buildPageMetadata, buildSoftwareJsonLd } from "@/lib/seo/metadata";
 import { resolveInitialWorkspaceDocument } from "@/lib/workspace/resolve-initial-document";
 
 type WorkspaceSearchParams = Record<string, string | string[] | undefined>;
@@ -104,6 +104,10 @@ export async function WorkspacePageContent({ locale, searchParams }: WorkspacePa
 
   return (
     <main id="main-content" lang={locale}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(buildSoftwareJsonLd(locale, t)) }}
+      />
       {initialDocument.markdown.includes("/sample-markdown-preview.svg") ? (
         <>
           <link as="image" fetchPriority="high" href="/sample-markdown-preview.svg" rel="preload" />
@@ -116,6 +120,7 @@ export async function WorkspacePageContent({ locale, searchParams }: WorkspacePa
           initialEditorPresentationMode="rich"
           initialStatusMessage={initialDocument.statusMessage}
           markdown={initialDocument.markdown}
+          sourceContext={initialDocument.sourceContext}
           sourceInput={initialDocument.sourceInput}
           tabRestoreStrategy={hasExplicitDocument ? "merge" : "restore"}
         />
@@ -124,6 +129,7 @@ export async function WorkspacePageContent({ locale, searchParams }: WorkspacePa
           initialEditorPresentationMode="rich"
           initialStatusMessage={initialDocument.statusMessage}
           markdown={initialDocument.markdown}
+          sourceContext={initialDocument.sourceContext}
           sourceInput={initialDocument.sourceInput}
           tabRestoreStrategy={hasExplicitDocument ? "merge" : "restore"}
         />

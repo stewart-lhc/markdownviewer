@@ -1,0 +1,63 @@
+/* Reserve a line only on overflowing tables. Hiding the label at the far
+   edge must not shift the rows (or the reader's position in the article). */
+@media screen {
+  .markdown-body .markdown-table-scroll[data-overflowing]::before {
+    content: attr(data-more-label);
+    display: block;
+    position: sticky;
+    left: 0;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0 24px 6px 0;
+    font: 500 13px/1.4 var(--body, sans-serif);
+    text-align: right;
+    color: var(--workspace-reader-link, currentColor);
+    visibility: hidden;
+  }
+  [data-locale="zh-CN"] .markdown-body .markdown-table-scroll[data-overflowing]::before {
+    content: "横滑查看更多 →";
+  }
+  .markdown-body .markdown-table-scroll[data-more-columns]::before {
+    visibility: visible;
+  }
+  .markdown-body .markdown-table-scroll[data-more-columns] {
+    mask-image: linear-gradient(to left, transparent, black 23px);
+  }
+  .markdown-body .markdown-table-scroll:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+}
+
+.markdown-body .task-list-item {
+  list-style: none;
+}
+.markdown-body .markdown-task {
+  display: inline-flex;
+  align-items: center;
+  gap: .3em;
+  vertical-align: middle;
+}
+.markdown-body .markdown-task [role="checkbox"] {
+  font: 1.15em/1 sans-serif;
+}
+.markdown-body .markdown-task [aria-checked="true"] {
+  color: var(--workspace-reader-link, currentColor);
+}
+.markdown-body .task-source-button {
+  border: 0;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  color: var(--workspace-reader-link, currentColor);
+  font: 500 12px/1.4 var(--body, sans-serif);
+}
+.markdown-body .task-source-button:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+@media (pointer: coarse) {
+  .markdown-body .task-source-button { min-height: 38px; font-size: 13px; }
+}
+@media print {
+  .markdown-body .task-source-button { display: none; }
+}

@@ -1,0 +1,63 @@
+.workspace-pane--editor .workspace-editor-toolbar {
+  overflow: visible;
+}
+
+.workspace-pane--editor .editor-mode-button {
+  font-size: 0.76rem;
+  text-transform: none;
+}
+
+.workspace-pane--editor .editor-mode-button[data-active="true"]:is(:hover, :focus-visible) {
+  background: var(--toolbar-button-active-bg);
+  color: var(--toolbar-button-active-ink);
+}
+
+.workspace-pane--editor :is(.editor-tool-button, .editor-mode-button, .editor-tools-menu-button):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.workspace-pane--editor .editor-tools-menu-button:focus-visible {
+  background: var(--toolbar-menu-hover);
+}
+
+.workspace-pane--editor .editor-tools-menu {
+  max-height: min(65dvh, 32rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.workspace-pane--editor .workspace-editor-surface[data-placeholder]::before {
+  position: absolute;
+  content: attr(data-placeholder);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.workspace-pane--editor .workspace-editor-surface--stackedit .cledit-section {
+  --md-syntax: color-mix(in srgb, var(--md-block-text) 76%, transparent);
+}
+
+@media (max-width: 720px) {
+  .workspace-pane--editor .editor-tools-menu {
+    position: fixed;
+    inset: auto 8px max(10px, env(safe-area-inset-bottom));
+    z-index: 100;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: auto;
+    max-width: none;
+    background: var(--toolbar-menu-bg);
+    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.2), 0 8px 26px rgba(0, 0, 0, 0.18);
+  }
+
+  .workspace-pane--editor .editor-tools-menu-button {
+    min-height: 44px;
+    font-size: 0.85rem;
+    padding-inline: 6px;
+    white-space: normal;
+  }
+
+  .workspace-pane--editor .editor-tools-menu-shortcut {
+    display: none;
+  }
+}

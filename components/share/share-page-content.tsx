@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { BrandLink } from "@/components/brand/brand-link";
 import { ShareReaderEn } from "@/components/share/share-reader-en";
 import { ShareReaderZhCn } from "@/components/share/share-reader-zh-cn";
@@ -8,14 +9,24 @@ import { getMessages } from "@/lib/i18n/messages";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { getSharedDocument } from "@/lib/share/share-store";
 
+// Metadata and the page share one read during this server render. A fresh
+// request still checks storage again, including expiry and deletion.
+const readShareForRequest = cache(getSharedDocument);
+
+// Legacy LZ-string links use "+" in their alphabet. The page can receive
+// the escaped segment while metadata receives the unescaped parameter.
+function shareRouteId(id: string) {
+  return id.startsWith("md-") ? id.replace(/%2b/gi, "+") : id;
+}
+
 export type SharePageContentProps = {
   locale: Locale;
   params: Promise<{ id: string }>;
 };
 
 export async function buildShareMetadata({ locale, params }: SharePageContentProps): Promise<Metadata> {
-  const { id } = await params;
-  const document = await getSharedDocument(id);
+  const id = shareRouteId((await params).id);
+  const document = await readShareForRequest(id);
   const t = getMessages(locale);
 
   return buildPageMetadata({
@@ -39,8 +50,8 @@ export async function buildShareMetadata({ locale, params }: SharePageContentPro
 }
 
 export async function SharePageContent({ locale, params }: SharePageContentProps) {
-  const { id } = await params;
-  const document = await getSharedDocument(id);
+  const id = shareRouteId((await params).id);
+  const document = await readShareForRequest(id);
   const t = getMessages(locale);
   const encodedShareId = encodeURIComponent(id);
   const workspacePath = localizePath("/workspace", locale);
@@ -74,6 +85,7 @@ export async function SharePageContent({ locale, params }: SharePageContentProps
             markdown={document.markdown}
             openWorkspaceHref={openWorkspaceHref}
             shareId={id}
+            sourceContext={document.sourceContext}
             useTemplateHref={useTemplateHref}
           />
         ) : (
@@ -83,6 +95,7 @@ export async function SharePageContent({ locale, params }: SharePageContentProps
             markdown={document.markdown}
             openWorkspaceHref={openWorkspaceHref}
             shareId={id}
+            sourceContext={document.sourceContext}
             useTemplateHref={useTemplateHref}
           />
         )}

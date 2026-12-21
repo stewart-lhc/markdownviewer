@@ -1,0 +1,195 @@
+/* Keep outline controls separate from the independently scrollable list. */
+.workspace-toc .workspace-toc-panel:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(296px, calc(100vw - 84px));
+  max-height: min(72dvh, 650px);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--toc-panel-bg) 96%, var(--workspace-reader-bg));
+}
+.workspace-toc .workspace-toc-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  line-height: 1.35;
+}
+.workspace-toc-title > span {
+  flex: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.workspace-toc .workspace-toc-title button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 32px;
+  min-width: 32px;
+  padding: 0 7px;
+  color: var(--toc-title-ink);
+  background: transparent;
+  border: 1px solid var(--toc-panel-border);
+  border-radius: 7px;
+  font: 500 12px/1.4 var(--body);
+}
+.workspace-toc-title button:disabled { opacity: 0.55; }
+.workspace-toc .workspace-toc-title button:is(:hover, [aria-pressed="true"]) {
+  color: var(--toc-current-ink);
+  background: var(--toc-current-bg);
+}
+.workspace-toc .outline-search {
+  width: 100%;
+  padding: 8px;
+  border-radius: 7px;
+  border: 1px solid var(--toc-panel-border);
+  background: var(--workspace-reader-bg);
+  color: var(--workspace-reader-text);
+  font: inherit;
+  font-size: 14px;
+}
+.workspace-toc .outline-list {
+  min-height: 0;
+  gap: 2px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--workspace-scrollbar-thumb) var(--workspace-scrollbar-track);
+}
+.workspace-toc .outline-item {
+  min-height: 34px;
+  border-radius: 6px;
+  padding: 6px 8px;
+  overflow-wrap: anywhere;
+  color: var(--toc-title-ink);
+}
+.workspace-toc .outline-item:is(:hover, [aria-current="location"]) {
+  background: var(--toc-current-bg);
+  color: var(--toc-current-ink);
+}
+.workspace-toc .outline-item[data-depth="2"] { padding-left: 18px; }
+.workspace-toc .outline-item:is([data-depth="3"],[data-depth="4"],[data-depth="5"],[data-depth="6"]) { padding-left: 30px; }
+.workspace-toc :is(input,button):focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.workspace-toc-trigger > span { display: none; }
+
+@media screen and (min-width: 961px) {
+  .workspace-shell-card:has(> .workspace-toc[data-pinned="true"]) > .workspace-grid,
+  :has(> .workspace-toc[data-pinned="true"]) > .share-reader-shell {
+    margin-right: 264px;
+  }
+  .workspace-toc[data-pinned="true"] {
+    top: 50px;
+    right: 0;
+    width: 258px;
+    height: calc(100dvh - 58px);
+    transform: none;
+  }
+  .workspace-toc[data-pinned="true"] .workspace-toc-panel:not([hidden]) {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    transform: none;
+    border-radius: 12px;
+    box-shadow: none;
+  }
+  .workspace-toc[data-pinned="true"] .workspace-toc-trigger {
+    position: absolute;
+    /* The document header above the panel has its own actions. */
+    z-index: 13;
+    top: 12px;
+    right: 8px;
+    width: 32px;
+    height: 32px;
+    box-shadow: none;
+  }
+  .workspace-toc[data-pinned="true"] .workspace-toc-title { padding-right: 35px; }
+}
+
+@media screen and (max-width: 960px) {
+  .workspace-toc .workspace-toc-title .outline-pin { display: none; }
+  .workspace-toc .outline-item { min-height: 44px; font-size: 15px; }
+  .workspace-toc .outline-search { font-size: 16px; }
+  .workspace-toc .workspace-toc-title button { min-height: 40px; }
+}
+
+/* Keep the exit button in the outer gutter even on the widest reading measure. */
+.immersive-reader-overlay .immersive-reader-chrome,
+.immersive-reader-overlay[data-controls-visible] .immersive-reader-chrome:focus-within,
+.immersive-reader-overlay[data-controls-visible="true"] .immersive-reader-chrome {
+  right: max(6px, env(safe-area-inset-right));
+  left: auto;
+  transform: none;
+}
+@media screen and (min-width: 721px) {
+  html[data-theme] .immersive-reader-overlay .immersive-reader-scroll {
+    padding-inline: max(70px, var(--workspace-preview-inline-margin));
+  }
+}
+
+@media screen and (max-width: 720px) {
+  .workspace-shell-card > .workspace-toc,
+  .immersive-reader-overlay > .workspace-toc {
+    position: static;
+    transform: none;
+    flex: none;
+    background: var(--workspace-reader-bg);
+    border-top: 1px solid var(--toc-panel-border);
+    padding-bottom: env(safe-area-inset-bottom, 0);
+    z-index: auto;
+  }
+  .workspace-shell-card > .workspace-toc > .workspace-toc-trigger,
+  .immersive-reader-overlay > .workspace-toc > .workspace-toc-trigger {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    height: 42px;
+    gap: 8px;
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+    font-size: 14px;
+  }
+  :is(.workspace-shell-card, .immersive-reader-overlay) > .workspace-toc .workspace-toc-trigger > span { display: inline; }
+  .workspace-shell-card > .workspace-toc .workspace-toc-panel:not([hidden]),
+  .immersive-reader-overlay > .workspace-toc .workspace-toc-panel:not([hidden]) {
+    position: fixed;
+    inset: auto 6px calc(48px + env(safe-area-inset-bottom, 0)) 6px;
+    width: auto;
+    max-height: min(68dvh, 520px);
+    transform: none;
+    z-index: 82;
+  }
+  .immersive-reader-overlay {
+    display: flex;
+    flex-direction: column;
+  }
+  .immersive-reader-overlay .immersive-reader-scroll {
+    order: -1;
+    flex: 1;
+    min-height: 0;
+  }
+  .immersive-reader-overlay .immersive-reader-chrome {
+    flex: none;
+    height: calc(43px + env(safe-area-inset-bottom, 0px));
+    position: static;
+    opacity: 1;
+    padding: 0 6px env(safe-area-inset-bottom, 0px);
+    justify-content: flex-end;
+    pointer-events: auto;
+  }
+  .immersive-reader-overlay:has(> .workspace-toc) .immersive-reader-chrome {
+    position: absolute;
+    bottom: env(safe-area-inset-bottom, 0px);
+    top: auto;
+    padding: 0;
+    height: 42px;
+  }
+  .immersive-reader-overlay > .workspace-toc > .workspace-toc-trigger {
+    width: calc(100% - 60px);
+    margin-right: 60px;
+  }
+}

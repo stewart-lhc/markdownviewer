@@ -1,15 +1,26 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const source = readFileSync("D:/GitHub/markdownviewer/components/workspace/workspace-shell-view.tsx", "utf8").replace(
+const source = readFileSync("components/workspace/workspace-shell-view.tsx", "utf8").replace(
   /\r\n?/g,
   "\n"
 );
 
 describe("workspace performance guards", () => {
   it("keeps preview rendering on deferred markdown", () => {
-    expect(source).toContain("const previewMarkdown = useDeferredValue(currentMarkdown);");
+    expect(source).toMatch(/const previewMarkdown = useDeferredValue\(\w+\);/);
     expect(source).toContain("useMemo(() => extractHeadings(previewMarkdown), [previewMarkdown])");
+  });
+
+  it("releases viewport height, grid columns and clipped scrolling when paginating for print", () => {
+    const css = readFileSync("components/workspace/document-controls.css", "utf8");
+    const printLayout = css.slice(css.lastIndexOf("@media print")).split("height: auto !important;")[0];
+    expect(printLayout).toContain(".workspace-page.page-shell");
+    expect(printLayout).toContain(".workspace-shell-card");
+    expect(printLayout).toContain(".workspace-grid");
+    expect(printLayout).toContain(".workspace-reader-body");
+    expect(printLayout).toContain("display: block !important");
+    expect(css.slice(css.lastIndexOf("@media print"))).toMatch(/height: auto !important;[^}]*overflow: visible !important;/);
   });
 
   it("skips unchanged draft storage writes", () => {

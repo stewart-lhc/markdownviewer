@@ -62,6 +62,12 @@ describe("landing continue panel", () => {
       "href",
       "/workspace"
     );
+    expect(screen.queryByText("Saved draft")).not.toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /show last document title/i }));
+    expect(screen.getByText("Saved draft")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /hide document title/i }));
+    expect(screen.queryByText("Saved draft")).not.toBeInTheDocument();
   });
 
   it("removes an item from the continue panel", async () => {

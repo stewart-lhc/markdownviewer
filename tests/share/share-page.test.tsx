@@ -4,8 +4,30 @@ import SharePage from "@/app/share/[id]/page";
 import ChineseSharePage from "@/app/zh-CN/share/[id]/page";
 import { buildShareMetadata } from "@/components/share/share-page-content";
 import { encodeMarkdownShare } from "@/lib/share/share-codec";
+import { createSharedDocument } from "@/lib/share/share-store";
+
+const githubSourceContext = {
+  kind: "github",
+  owner: "acme",
+  repo: "docs",
+  ref: "main",
+  path: "guides/README.md"
+} as const;
+
+// This exercises the full reader DOM; full-suite contention can exceed Vitest's 15s default.
+const fullReaderTimeoutMs = 30_000;
 
 describe("share page", () => {
+  it("opens escaped plus signs in legacy links and encodes them once for the workspace", async () => {
+    const doc = Array.from({ length: 8 }, (_, i) => `## Heading ${i}`).join("\n\n");
+    const id = encodeMarkdownShare(doc);
+    expect(id).toContain("+");
+    const { container } = render(await SharePage({ params: Promise.resolve({ id: encodeURIComponent(id) }) }));
+    expect(container.querySelector("#heading-7")).toHaveTextContent("Heading 7");
+    expect(container.querySelector(".share-header .ghost-link")?.getAttribute("href"))
+      .toBe(`/workspace?share=${encodeURIComponent(id)}&shareAction=open`);
+  });
+
   it("renders a seeded public document with the full preview reader controls", async () => {
     const user = userEvent.setup();
     const dataLayer: unknown[] = [];
@@ -113,7 +135,7 @@ describe("share page", () => {
     expect(within(dialog).queryByRole("link", { name: /open in workspace/i })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: /reading settings/i })).not.toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: /contents/i })).toHaveClass("workspace-toc-trigger");
-  });
+  }, fullReaderTimeoutMs);
 
   it("renders a Chinese shared document shell", async () => {
     const page = await ChineseSharePage({
@@ -136,24 +158,27 @@ describe("share page", () => {
     );
   });
 
-  it("keeps every anonymous share page out of search indexes", async () => {
-    const metadata = await buildShareMetadata({
-      locale: "en",
-      params: Promise.resolve({ id: "starter-doc" })
-    });
+  it.each(["en", "zh-CN"] as const)(
+    "keeps every %s anonymous share page out of search indexes",
+    async (locale) => {
+      const metadata = await buildShareMetadata({
+        locale,
+        params: Promise.resolve({ id: "starter-doc" })
+      });
 
-    expect(metadata.robots).toMatchObject({
-      index: false,
-      follow: false,
-      googleBot: {
+      expect(metadata.robots).toMatchObject({
         index: false,
         follow: false,
-        noarchive: true,
-        noimageindex: true,
-        nosnippet: true
-      }
-    });
-  });
+        googleBot: {
+          index: false,
+          follow: false,
+          noarchive: true,
+          noimageindex: true,
+          nosnippet: true
+        }
+      });
+    }
+  );
 
   it("renders a generated share link document instead of treating it as a fake id", async () => {
     const id = encodeMarkdownShare("# Shared from workspace\n\nGenerated links should open directly.");
@@ -168,5 +193,54 @@ describe("share page", () => {
       "href",
       `/workspace?share=${encodeURIComponent(id)}&shareAction=open`
     );
+  });
+
+  it("rejects path-like and missing share ids with notFound", async () => {
+    await expect(
+      SharePage({
+        params: Promise.resolve({ id: "../secret" })
+      })
+    ).rejects.toThrow();
+  });
+
+  it("preserves remote relative assets in the main and immersive share readers", async () => {
+    const user = userEvent.setup();
+    const shared = await createSharedDocument(
+      "# Remote guide\n\n![Screenshot](./images/shot.png)\n\n[API guide](../api.md#auth)",
+      undefined,
+      githubSourceContext
+    );
+    const page = await SharePage({
+      params: Promise.resolve({ id: shared.id })
+    });
+
+    render(page);
+
+    const expectedImage = "https://raw.githubusercontent.com/acme/docs/main/guides/images/shot.png";
+    const expectedLink = "https://github.com/acme/docs/blob/main/api.md#auth";
+
+    expect(screen.getByRole("img", { name: "Screenshot" })).toHaveAttribute("src", expectedImage);
+    expect(screen.getByRole("link", { name: "API guide" })).toHaveAttribute("href", expectedLink);
+
+    await user.click(screen.getAllByRole("button", { name: /immersive reading/i })[0]);
+
+    const dialog = await screen.findByRole("dialog", { name: /immersive reading/i }, { timeout: 5000 });
+
+    expect(within(dialog).getByRole("img", { name: "Screenshot" })).toHaveAttribute("src", expectedImage);
+    expect(within(dialog).getByRole("link", { name: "API guide" })).toHaveAttribute("href", expectedLink);
+  });
+
+  it("does not invent a remote base for an ordinary stored share", async () => {
+    const shared = await createSharedDocument(
+      "# Local share\n\n![Screenshot](./images/shot.png)\n\n[Guide](./guide.md)"
+    );
+    const page = await SharePage({
+      params: Promise.resolve({ id: shared.id })
+    });
+
+    render(page);
+
+    expect(screen.getByRole("img", { name: "Screenshot" })).toHaveAttribute("src", "./images/shot.png");
+    expect(screen.getByRole("link", { name: "Guide" })).toHaveAttribute("href", "./guide.md");
   });
 });

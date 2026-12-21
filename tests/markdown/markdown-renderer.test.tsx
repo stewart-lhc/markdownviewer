@@ -85,6 +85,25 @@ describe("MarkdownRenderer", () => {
     expect(scroller).toHaveAttribute("data-sourcepos", expect.stringContaining("1:"));
   });
 
+  it("indicates columns off screen and lets a keyboard user reach the last one", async () => {
+    const user = userEvent.setup();
+    render(<MarkdownRenderer locale="zh-CN" markdown={"| A | B |\n| --- | --- |\n| 1 | 2 |"} />);
+    const region = screen.getByRole("table").closest<HTMLElement>(".markdown-table-scroll")!;
+    Object.defineProperties(region, { clientWidth: { value: 320 }, scrollWidth: { value: 720 } });
+    region.dispatchEvent(new Event("scroll"));
+    expect(region).toHaveAttribute("data-more-columns");
+    expect(region).toHaveAttribute("data-more-label", "横滑查看更多 →");
+    region.focus();
+    await user.keyboard("{ArrowRight}");
+    expect(region.scrollLeft).toBe(80);
+    await user.keyboard("{End}");
+    expect(region.scrollLeft).toBe(400);
+    region.dispatchEvent(new Event("scroll"));
+    expect(region).not.toHaveAttribute("data-more-columns");
+    await user.keyboard("{Home}");
+    expect(region.scrollLeft).toBe(0);
+  });
+
   it("shows a simplified mermaid summary in compact previews", () => {
     render(<MarkdownRenderer markdown={"```mermaid\ngraph TD\n  A[Paste] --> B[Preview]\n  B --> C[Share]\n```"} variant="compact" />);
 
@@ -210,6 +229,42 @@ describe("MarkdownRenderer", () => {
     expect(container.querySelector(".code-frame .hljs-number")).toBeInTheDocument();
   });
 
+  it("loads additional grammars without treating user code as markup", async () => {
+    const source = "```rust\nfn main() { println!(\"<img src=x>\"); }\n```";
+    const { container } = render(<MarkdownRenderer markdown={source} />);
+    const code = container.querySelector(".code-frame code");
+    expect(code).toHaveTextContent("<img src=x>");
+    await waitFor(() => expect(code?.querySelector(".hljs-keyword")).toHaveTextContent("fn"));
+    expect(code?.querySelector("img")).toBeNull();
+  });
+
+  it("keeps GFM links, hard breaks and markup out of the plain paragraph path", () => {
+    const { container, rerender } = render(<MarkdownRenderer markdown={"一段文字。\n\nPlain prose."} />);
+    expect(container.querySelectorAll("p")[1]).toHaveAttribute("data-sourcepos", "3:1-3:13");
+    rerender(<MarkdownRenderer markdown={"Visit www.example.org\nNext **line**"} />);
+    expect(container.querySelector("a")).toHaveAttribute("href", "http://www.example.org");
+    expect(container.querySelector("br")).toBeInTheDocument();
+    expect(container.querySelector("strong")).toHaveTextContent("line");
+  });
+
+  it("renders adjacent formulas on initial load and on cache hits", async () => {
+    const { container, rerender } = render(<MarkdownRenderer markdown="First $x$ and $y$." />);
+    await waitFor(() => expect(container.querySelectorAll(".katex")).toHaveLength(2));
+    rerender(<MarkdownRenderer markdown="Second $x$ and $y$." />);
+    expect(container.querySelectorAll(".katex")).toHaveLength(2);
+  });
+
+  it("keeps each display formula's own source range when reusing cached KaTeX markup", async () => {
+    const formula = "$$\n\\int_0^1 x^2 dx = \\frac{1}{3}\n$$";
+    const { container, rerender } = render(<MarkdownRenderer markdown={formula + "\n\n" + formula} />);
+    await waitFor(() => expect(container.querySelectorAll(".katex-display")).toHaveLength(2));
+    const positions = () => Array.from(container.querySelectorAll(".katex-display"), el => el.getAttribute("data-sourcepos"));
+    expect(positions()).toEqual(["1:1-3:3", "5:1-7:3"]);
+    rerender(<MarkdownRenderer markdown={"行内公式 $E = mc^2$。\n\n" + formula} />);
+    expect(positions()).toEqual(["3:1-5:3"]);
+    expect(container.querySelector("p .katex")).not.toHaveAttribute("data-sourcepos");
+  });
+
   it("adds stable dimensions to known sample images", () => {
     render(<MarkdownRenderer markdown="![Workspace preview placeholder](/sample-markdown-preview.svg)" />);
 
@@ -228,11 +283,52 @@ describe("MarkdownRenderer", () => {
     expect(screen.getByRole("link", { name: "Accessible heading" })).toHaveAttribute("href", "#accessible-heading");
   });
 
+  it("resolves remote relative links and images without reviving unsafe URLs", () => {
+    render(
+      <MarkdownRenderer
+        markdown={"[API](../api.md#auth)\n\n![Shot](./images/shot.png)\n\n[Unsafe](javascript:alert(1))"}
+        sourceContext={{
+          kind: "github",
+          owner: "acme",
+          repo: "docs",
+          ref: "main",
+          path: "guides/README.md"
+        }}
+      />
+    );
+
+    expect(screen.getByRole("link", { name: "API" })).toHaveAttribute(
+      "href",
+      "https://github.com/acme/docs/blob/main/api.md#auth"
+    );
+    expect(screen.getByRole("img", { name: "Shot" })).toHaveAttribute(
+      "src",
+      "https://raw.githubusercontent.com/acme/docs/main/guides/images/shot.png"
+    );
+    expect(screen.getByText("Unsafe").closest("a")).toHaveAttribute("href", "");
+  });
+
   it("labels rendered task list checkboxes", () => {
     render(<MarkdownRenderer markdown={"- [x] Done\n- [ ] Later"} />);
 
     expect(screen.getByRole("checkbox", { name: "Completed task" })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Incomplete task" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Incomplete task" })).toHaveAttribute("aria-readonly", "true");
+    expect(screen.queryByRole("button", { name: "Edit in source" })).not.toBeInTheDocument();
+  });
+
+  it("jumps to the exact task source line even in a grouped preview", async () => {
+    const user = userEvent.setup();
+    const navigate = vi.fn();
+    const chapters = Array.from({ length: 20 }, (_, index) => "## Chapter " + index + "\n\nBody line.\n\n").join("");
+    const { container } = render(
+      <MarkdownRenderer markdown={chapters + "- [x] first\n  - [ ] second"} onTaskSource={navigate} locale="zh-CN" />
+    );
+    expect(container.querySelector("[data-source-start]")).toBeInTheDocument();
+    const buttons = screen.getAllByRole("button", { name: "定位到源码" });
+    await user.click(buttons[1]);
+    expect(navigate).toHaveBeenCalledWith(82);
+    expect(screen.getByRole("checkbox", { name: "未完成" })).toHaveAttribute("aria-checked", "false");
   });
 
   it("loads KaTeX styles only when math is present", () => {

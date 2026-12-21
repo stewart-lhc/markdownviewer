@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync("D:/GitHub/markdownviewer/app/globals.css", "utf8");
+const css = readFileSync("D:/GitHub/markdownviewer/app/globals.css", "utf8").replace(/\r\n?/g, "\n");
 
 function getRule(selector: string) {
   const pattern = new RegExp(`\\${selector} \\{[\\s\\S]*?\\n\\}`, "m");

@@ -62,15 +62,15 @@ export function PricingWaitlistForm({ buttonLabel, interest, locale }: PricingWa
       setMessage(
         locale === "zh-CN"
           ? payload?.status === "verified"
-            ? "这个邮箱已经在 verified waitlist。"
+            ? "这个邮箱已加入候补名单。"
             : payload?.emailSent
             ? "确认邮件已发送，请点击邮件里的链接完成验证。"
-            : "已加入 waitlist。邮件配置完成后我们会发送确认。"
+            : "已登记邮箱，请留意后续确认邮件。"
           : payload?.status === "verified"
             ? "This email is already on the verified waitlist."
             : payload?.emailSent
             ? "Confirmation email sent. Click the link in the email to verify your address."
-            : "You are on the waitlist. Confirmation email will be sent after email is configured."
+            : "Your request was saved. Check your inbox for a confirmation email later."
       );
       trackProductEvent("waitlist_submit_success", { email_sent: Boolean(payload?.emailSent), interest, intent, source });
     } catch (error) {
@@ -79,7 +79,7 @@ export function PricingWaitlistForm({ buttonLabel, interest, locale }: PricingWa
         error instanceof Error
           ? error.message
           : locale === "zh-CN"
-            ? "加入 waitlist 失败。"
+            ? "加入候补名单失败，请稍后重试。"
             : "Failed to join the waitlist."
       );
       trackProductEvent("waitlist_submit_failed", { interest, intent, source });
@@ -105,7 +105,7 @@ export function PricingWaitlistForm({ buttonLabel, interest, locale }: PricingWa
           autoComplete="email"
           disabled={formState === "submitting" || formState === "success"}
           onChange={(event) => setEmail(event.target.value)}
-          placeholder={locale === "zh-CN" ? "you@example.com" : "you@example.com"}
+          placeholder="you@example.com"
           required
           type="email"
           value={email}

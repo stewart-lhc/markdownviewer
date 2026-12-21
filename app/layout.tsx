@@ -83,7 +83,16 @@ const pwaServiceWorkerRegistrationScript = `
       return;
     }
 
-    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function () {});
+    function register() {
+      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function () {});
+    }
+    window.addEventListener("load", function () {
+      if ("requestIdleCallback" in window) {
+        window.requestIdleCallback(register, { timeout: 3000 });
+      } else {
+        setTimeout(register, 0);
+      }
+    }, { once: true });
   } catch (error) {}
 })();
 `;
@@ -100,7 +109,7 @@ export const metadata: Metadata = {
     apple: [{ url: "/markdownviewer-icon-192.png", sizes: "192x192", type: "image/png" }]
   },
   title: {
-    default: "Markdown Viewer Online - Live Preview | markdownviewer.run",
+    default: "Markdown & .MD File Viewer Online - Live Preview | markdownviewer.run",
     template: "%s | markdownviewer.run"
   },
   description: siteDescription,

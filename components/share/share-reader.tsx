@@ -3,6 +3,7 @@
 import { ShareReaderView } from "@/components/share/share-reader-view";
 import type { Locale } from "@/lib/i18n/locales";
 import { getMessages, type Messages, type WorkspaceMessages } from "@/lib/i18n/messages";
+import type { RemoteDocumentContext } from "@/lib/markdown/remote-document-context";
 
 export type ShareReaderProps = {
   documentTitle: string;
@@ -12,6 +13,7 @@ export type ShareReaderProps = {
   openWorkspaceHref: string;
   shareId: string;
   shareMessages?: Messages["share"];
+  sourceContext?: RemoteDocumentContext;
   useTemplateHref: string;
   workspaceMessages?: WorkspaceMessages;
 };

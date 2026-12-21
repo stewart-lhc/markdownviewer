@@ -161,7 +161,7 @@ export const siteInfoPages = [
           {
             title: "Local files and pasted Markdown",
             body:
-              "Local files and pasted Markdown are handled in your browser unless you choose an action that needs a server, such as loading a remote URL, converting a document, or creating a public share link."
+              "Local files and pasted Markdown are handled in your browser unless you choose an action that needs a server, such as loading a remote URL, converting a document, or creating a public share link. Workspace tabs and up to ten recently closed documents are stored in this browser. Clear closed documents from the sidebar or remove site data in your browser."
           },
           {
             title: "Remote URLs and document conversion",
@@ -197,7 +197,7 @@ export const siteInfoPages = [
           {
             title: "本地文件和粘贴的 Markdown",
             body:
-              "除非你选择需要服务器参与的操作，例如加载远程 URL、转换文档或创建公开分享链接，本地文件和粘贴的 Markdown 都在浏览器中处理。"
+              "除非你选择需要服务器参与的操作，例如加载远程 URL、转换文档或创建公开分享链接，本地文件和粘贴的 Markdown 都在浏览器中处理。工作区会在此浏览器中保存打开的标签和最多 10 份最近关闭的文档。可以从侧栏清空关闭记录，或在浏览器中移除此网站的数据。"
           },
           {
             title: "远程 URL 和文档转换",

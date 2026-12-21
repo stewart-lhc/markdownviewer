@@ -11,6 +11,7 @@ import {
 } from "@/lib/workspace/keyboard-shortcuts";
 
 type ShortcutHelpDialogProps = {
+  saveDescription?: string;
   messages: WorkspaceMessages["shortcuts"];
   onClose: () => void;
   platform: ShortcutPlatform;
@@ -28,7 +29,7 @@ function getGroupedShortcuts(shortcuts: ShortcutDefinition[]) {
     .filter((group) => group.items.length > 0);
 }
 
-export function ShortcutHelpDialog({ messages, onClose, platform, shortcuts }: ShortcutHelpDialogProps) {
+export function ShortcutHelpDialog({ saveDescription, messages, onClose, platform, shortcuts }: ShortcutHelpDialogProps) {
   const groupedShortcuts = getGroupedShortcuts(shortcuts);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const onCloseRef = useRef(onClose);
@@ -96,10 +97,9 @@ export function ShortcutHelpDialog({ messages, onClose, platform, shortcuts }: S
               <div className="workspace-shortcuts-table">
                 {group.items.map((shortcut) => (
                   <div className="workspace-shortcuts-row" key={shortcut.id}>
-                    <div className="workspace-shortcuts-action">{messages.actions[shortcut.id]}</div>
+                    <div className="workspace-shortcuts-action">{shortcut.id === "save" && saveDescription ? saveDescription : messages.actions[shortcut.id]}</div>
                     <div className="workspace-shortcuts-keys" data-current={platform === "mac" ? "mac" : "windows"}>
-                      <kbd data-active={platform === "mac"}>{formatShortcut(shortcut.combo, "mac")}</kbd>
-                      <kbd data-active={platform === "windows"}>{formatShortcut(shortcut.combo, "windows")}</kbd>
+                      <kbd data-active>{formatShortcut(shortcut.combo, platform)}</kbd>
                     </div>
                   </div>
                 ))}

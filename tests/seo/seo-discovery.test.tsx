@@ -44,7 +44,7 @@ describe("seo discovery surfaces", () => {
 
     expect(urls).toContain(`${siteUrl}/features/markdown-editor-online`);
     expect(entries.find((entry) => entry.url === siteUrl)?.alternates?.languages?.["x-default"]).toBe(siteUrl);
-    expect(entries.every((entry) => entry.lastModified?.toISOString().startsWith(productUpdates[0].date))).toBe(true);
+    expect(entries.every((entry) => entry.lastModified && new Date(entry.lastModified).toISOString().startsWith(productUpdates[0].date))).toBe(true);
   });
 
   it("configures robots.txt to disallow API and anonymous share routes", () => {

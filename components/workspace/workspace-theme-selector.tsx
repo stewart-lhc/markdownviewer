@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { usePopupMenu } from "./use-popup-menu";
+import { useRef, useState } from "react";
 import { Palette } from "lucide-react";
 import type { WorkspaceMessages } from "@/lib/i18n/messages";
 import { workspaceThemeOptions, type WorkspaceTheme } from "@/lib/workspace/themes";
@@ -16,19 +17,7 @@ export function WorkspaceThemeSelector({ compact = false, messages, onThemeChang
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const themeMenuRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    function handlePointerDown(event: MouseEvent) {
-      if (themeMenuRef.current && !themeMenuRef.current.contains(event.target as Node)) {
-        setThemeMenuOpen(false);
-      }
-    }
-
-    document.addEventListener("mousedown", handlePointerDown);
-
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-    };
-  }, []);
+  usePopupMenu(themeMenuRef, themeMenuOpen, setThemeMenuOpen);
 
   function selectTheme(nextTheme: WorkspaceTheme) {
     setThemeMenuOpen(false);

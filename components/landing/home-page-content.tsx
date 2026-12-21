@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ContinuePanel } from "@/components/landing/continue-panel";
+import { HomeDraftProvider } from "@/components/landing/home-draft";
 import { HomeWorkbench } from "@/components/landing/home-workbench";
 import { SiteFooter } from "@/components/landing/site-footer";
 import { SourceStrip } from "@/components/landing/source-strip";
@@ -182,6 +183,7 @@ export function HomePageContent({ locale = defaultLocale }: HomePageContentProps
   const aeo = aeoSummaryCopy[locale];
 
   return (
+    <HomeDraftProvider>
     <main className="landing" lang={locale}>
       <script
         type="application/ld+json"
@@ -213,7 +215,7 @@ export function HomePageContent({ locale = defaultLocale }: HomePageContentProps
                 {isChinese ? "MIT 开源源码" : "MIT Open Source"}
               </a>
               <a className="trust-pill" href={localizeHref("/privacy", locale)}>
-                {isChinese ? "纯本地优先 · 默认不上传" : "Local-First · No Upload"}
+                {isChinese ? "本地预览无需上传" : "Local preview · No upload"}
               </a>
               <a className="trust-pill" href={localizeHref("/pricing", locale)}>
                 {isChinese ? "免费使用 · 无需登录" : "Free · No Sign-Up"}
@@ -247,7 +249,7 @@ export function HomePageContent({ locale = defaultLocale }: HomePageContentProps
           />
         </section>
 
-        <ContinuePanel locale={locale} messages={t.workspace.recent} />
+        <ContinuePanel locale={locale} messages={t.workspace.recent} activityOnly />
 
         <section className="aeo-summary-band" aria-labelledby="aeo-definition-heading">
           <div className="aeo-definition">
@@ -401,5 +403,6 @@ export function HomePageContent({ locale = defaultLocale }: HomePageContentProps
         <SiteFooter currentPath="/" locale={locale} messages={t.landing.footer} />
       </div>
     </main>
+    </HomeDraftProvider>
   );
 }

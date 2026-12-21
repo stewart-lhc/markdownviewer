@@ -15,6 +15,32 @@ export type ProductUpdate = {
 
 export const productUpdates: ProductUpdate[] = [
   {
+    version: "26.1221",
+    date: "2026-12-21",
+    en: {
+      title: "Click the preview to edit the matching Markdown",
+      summary:
+        "Split view now keeps the active line at the same height in both panes. Click preview text, a table row or a line of code to move the caret back to its source.",
+      highlights: [
+        "Jump from Mermaid flowchart nodes, edges and sequence messages to their definitions. Drag to pan the diagram.",
+        "Inline math stays aligned with the surrounding text. Click a display equation to edit the formula inside its delimiters.",
+        "Reopen up to ten recently closed documents and see whether edits are stored in the browser or saved to a file.",
+        "Search the outline, keep your place when entering immersive reading and print long documents across multiple pages."
+      ]
+    },
+    "zh-CN": {
+      title: "单击预览，回到对应的 Markdown 源码",
+      summary:
+        "分屏时，编辑行与预览行会在同一高度高亮。单击右侧正文、表格行或代码，左侧光标就会回到对应位置。",
+      highlights: [
+        "单击 Mermaid 流程图节点、连线或时序图消息可定位到对应定义，拖动仍可平移图表。",
+        "行内公式和正文一起高亮。单击独立公式可直接编辑定界符之间的内容。",
+        "可以恢复最近关闭的 10 份文档。保存状态会区分浏览器暂存和写回文件。",
+        "目录支持搜索，切换沉浸阅读时保留阅读位置，长文档打印会自动分页。"
+      ]
+    }
+  },
+  {
     version: "26.1216",
     date: "2026-12-16",
     en: {

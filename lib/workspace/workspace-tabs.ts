@@ -2,6 +2,10 @@ import type { SourcePanelMode } from "@/components/workspace/source-panel";
 import { localizePath, type Locale } from "@/lib/i18n/locales";
 import type { WorkspaceMessages } from "@/lib/i18n/messages";
 import { extractHeadings, type ExtractedHeading } from "@/lib/markdown/extract-headings";
+import {
+  normalizeRemoteDocumentContext,
+  type RemoteDocumentContext
+} from "@/lib/markdown/remote-document-context";
 import { decodeFileName } from "@/lib/workspace/convert-document";
 import { getFolderPathName, normalizeFolderPath } from "@/lib/workspace/folder-paths";
 import { detectSourceType } from "@/lib/workspace/source-parser";
@@ -25,6 +29,7 @@ export type ParsedShareSourceInput = {
 };
 
 export type WorkspaceTab = {
+  displayName?: string;
   createdAt: number;
   folderFilePath?: string;
   folderLastModified?: number;
@@ -34,6 +39,7 @@ export type WorkspaceTab = {
   markdown: string;
   previewScrollTop?: number;
   savedMarkdownHash?: string;
+  sourceContext?: RemoteDocumentContext;
   sourceKind?: WorkspaceSourceKind;
   sourceInput: string;
   updatedAt: number;
@@ -77,7 +83,7 @@ export const workspaceTabsCollapsedStorageKey = "markdownviewer.workspace.tabs.c
 export const workspaceTabsStorageVersion = 1;
 export const statusAutoDismissDelayMs = 3000;
 export const initialWorkspaceTabId = "workspace-tab-initial";
-export const maxStoredWorkspaceTabs = 24;
+
 export const splitMinPercent = 28;
 export const splitMaxPercent = 72;
 export const defaultTabsWidth = 190;
@@ -152,16 +158,12 @@ export function deriveDocumentTitle(
   headings: ReturnType<typeof extractHeadings>,
   messages: WorkspaceMessages
 ) {
+  if (/^(file|converted|folder):/.test(sourceInput)) {
+    return describeSource(sourceInput) ?? messages.document.untitled;
+  }
+
   if (headings[0]?.text) {
     return headings[0].text;
-  }
-
-  if (sourceInput.startsWith("file:")) {
-    return decodeFileName(sourceInput.replace(/^file:/, ""));
-  }
-
-  if (sourceInput.startsWith("converted:")) {
-    return decodeFileName(sourceInput.replace(/^converted:/, ""));
   }
 
   if (sourceInput) {
@@ -174,9 +176,9 @@ export function deriveDocumentTitle(
     }
   }
 
-  const firstLine = markdown.split("\n").find((line) => line.trim().length > 0);
+  const firstLine = markdown.match(/^[^\n]*\S[^\n]*$/m)?.[0];
 
-  return firstLine ? firstLine.replace(/^#+\s*/, "").trim() : messages.document.untitled;
+  return firstLine?.replace(/^#+\s*/, "").replace(/!?\[([^\]]+)\]\([^)]*\)/g, "$1").trim().slice(0, 140) || messages.document.untitled;
 }
 
 export function deriveRecentActivityTitle(markdown: string, sourceInput: string, messages: WorkspaceMessages) {
@@ -187,7 +189,7 @@ export function deriveRecentActivityTitle(markdown: string, sourceInput: string,
     return headingMatch[1].trim();
   }
 
-  const firstLine = normalizedMarkdown.split(/\r?\n/).find((line) => line.trim().length > 0);
+  const firstLine = normalizedMarkdown.match(/^[^\r\n]*\S[^\r\n]*$/m)?.[0];
 
   if (firstLine) {
     return firstLine.replace(/^#+\s*/, "").trim();
@@ -204,13 +206,19 @@ export function createWorkspaceTabId() {
   return `workspace-tab-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export function createWorkspaceTab(markdown = "", sourceInput = "", id = createWorkspaceTabId()): WorkspaceTab {
+export function createWorkspaceTab(
+  markdown = "",
+  sourceInput = "",
+  id = createWorkspaceTabId(),
+  sourceContext?: RemoteDocumentContext
+): WorkspaceTab {
   const now = Date.now();
 
   return {
     createdAt: now,
     id,
     markdown,
+    sourceContext,
     sourceInput,
     updatedAt: now
   };
@@ -228,8 +236,12 @@ export function createExplicitImportTab(
   };
 }
 
-export function createInitialWorkspaceTab(markdown: string, sourceInput: string) {
-  return createWorkspaceTab(markdown, sourceInput, initialWorkspaceTabId);
+export function createInitialWorkspaceTab(
+  markdown: string,
+  sourceInput: string,
+  sourceContext?: RemoteDocumentContext
+) {
+  return createWorkspaceTab(markdown, sourceInput, initialWorkspaceTabId, sourceContext);
 }
 
 export function readFolderPathFromSourceInput(sourceInput: string) {
@@ -290,6 +302,7 @@ export function normalizeStoredWorkspaceTab(value: unknown, index: number): Work
     record.sourceKind === "converted-file"
       ? record.sourceKind
       : undefined;
+  const sourceContext = normalizeRemoteDocumentContext(record.sourceContext);
   const sourceInput = typeof record.sourceInput === "string" ? record.sourceInput : "";
   const createdAt = typeof record.createdAt === "number" && Number.isFinite(record.createdAt)
     ? record.createdAt
@@ -311,7 +324,9 @@ export function normalizeStoredWorkspaceTab(value: unknown, index: number): Work
     id,
     markdown,
     previewScrollTop,
+    displayName: typeof record.displayName === "string" ? record.displayName.slice(0, 140) : undefined,
     savedMarkdownHash,
+    sourceContext,
     sourceKind,
     sourceInput,
     updatedAt
@@ -342,8 +357,7 @@ export function parseStoredWorkspaceTabs(value: string | null): StoredWorkspaceT
           ...tab,
           id: dedupedId
         };
-      })
-      .slice(0, maxStoredWorkspaceTabs);
+      });
 
     if (tabs.length === 0) {
       return null;
@@ -364,7 +378,11 @@ export function parseStoredWorkspaceTabs(value: string | null): StoredWorkspaceT
 }
 
 export function readStoredWorkspaceTabs() {
-  return parseStoredWorkspaceTabs(window.localStorage.getItem(workspaceTabsStorageKey));
+  try {
+    return parseStoredWorkspaceTabs(window.localStorage.getItem(workspaceTabsStorageKey));
+  } catch {
+    return null;
+  }
 }
 
 export function getActiveWorkspaceTabsSnapshot(
@@ -390,7 +408,7 @@ export function getActiveWorkspaceTabsSnapshot(
 }
 
 export function writeStoredWorkspaceTabs(tabs: WorkspaceTab[], activeTabId: string) {
-  const normalizedTabs = tabs.slice(0, maxStoredWorkspaceTabs);
+  const normalizedTabs = tabs;
   const normalizedActiveTabId = normalizedTabs.some((tab) => tab.id === activeTabId)
     ? activeTabId
     : normalizedTabs[0]?.id;
@@ -409,8 +427,8 @@ export function writeStoredWorkspaceTabs(tabs: WorkspaceTab[], activeTabId: stri
   );
 }
 
-export function getWorkspaceTabTitle(tab: Pick<WorkspaceTab, "markdown" | "sourceInput">, messages: WorkspaceMessages) {
-  return deriveDocumentTitle(tab.markdown, tab.sourceInput, extractHeadings(tab.markdown), messages);
+export function getWorkspaceTabTitle(tab: Pick<WorkspaceTab, "markdown" | "sourceInput" | "displayName">, messages: WorkspaceMessages) {
+  return tab.displayName || deriveDocumentTitle(tab.markdown, tab.sourceInput, extractHeadings(tab.markdown), messages);
 }
 
 export function getWorkspaceTabSourceLabel(tab: Pick<WorkspaceTab, "sourceInput">, messages: WorkspaceMessages) {
@@ -505,10 +523,8 @@ export function shouldImportPastedTextAsUrl(input: string) {
 export function buildMarkdownLineStarts(markdown: string) {
   const starts = [0];
 
-  for (let index = 0; index < markdown.length; index += 1) {
-    if (markdown[index] === "\n") {
-      starts.push(index + 1);
-    }
+  for (let index = markdown.indexOf("\n"); index >= 0; index = markdown.indexOf("\n", index + 1)) {
+    starts.push(index + 1);
   }
 
   return starts;
@@ -559,30 +575,50 @@ export function findPreviewTargetById(preview: HTMLDivElement | null, id: string
     return null;
   }
 
+  const target = preview.ownerDocument.getElementById(id);
+  if (target && preview.contains(target)) {
+    return target;
+  }
   return Array.from(preview.querySelectorAll<HTMLElement>("[id]")).find((element) => element.id === id) ?? null;
 }
 
-export function buildPreviewSourcePositionTargets(preview: HTMLDivElement | null) {
+export function getPreviewSourceScope(preview: HTMLElement, line: number): HTMLElement {
+  const groups = preview.firstElementChild?.children;
+  if (!groups?.length || !groups[0].hasAttribute("data-source-start")) {
+    return preview;
+  }
+
+  let low = 0;
+  let high = groups.length - 1;
+  while (low < high) {
+    const mid = (low + high + 1) >>> 1;
+    if (Number(groups[mid].getAttribute("data-source-start")) <= line) {
+      low = mid;
+    } else {
+      high = mid - 1;
+    }
+  }
+  return groups[low] as HTMLElement;
+}
+
+export function buildPreviewSourcePositionTargets(preview: HTMLElement | null) {
   if (!preview) {
     return [];
   }
 
-  return Array.from(preview.querySelectorAll<HTMLElement>("[data-sourcepos]")).reduce<PreviewSourcePositionTarget[]>(
-    (targets, element) => {
-      const lineRange = parseSourceLineRange(element.getAttribute("data-sourcepos"));
+  const targets: PreviewSourcePositionTarget[] = [];
+  for (const element of preview.querySelectorAll<HTMLElement>("[data-sourcepos]")) {
+    const target = previewSourceTarget(element);
+    if (target) targets.push(target);
+  }
+  return targets;
+}
 
-      if (lineRange) {
-        targets.push({
-          element,
-          startLine: lineRange.startLine,
-          endLine: lineRange.endLine
-        });
-      }
-
-      return targets;
-    },
-    []
-  );
+export function previewSourceTarget(element: HTMLElement): PreviewSourcePositionTarget | null {
+  const range = parseSourceLineRange(element.dataset.sourcepos ?? null);
+  if (!range) return null;
+  const offset = Number(element.closest<HTMLElement>("[data-source-start]")?.dataset.sourceStart ?? 1) - 1;
+  return { element, startLine: range.startLine + offset, endLine: range.endLine + offset };
 }
 
 export function findPreviewSourcePositionTarget(targets: PreviewSourcePositionTarget[], sourceLine: number) {

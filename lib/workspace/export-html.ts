@@ -1,3 +1,4 @@
+import { downloadDocument } from "./document-actions";
 import { defaultWorkspaceTheme, getWorkspaceThemeOption, type WorkspaceTheme } from "@/lib/workspace/themes";
 
 function escapeHtml(value: string) {
@@ -13,7 +14,8 @@ function sanitizeFilename(title: string) {
     title
       .toLowerCase()
       .trim()
-      .replace(/[^a-z0-9._-]+/g, "-")
+      .replace(/[^\p{L}\p{N}._-]+/gu, "-")
+      .slice(0, 80)
       .replace(/^-+|-+$/g, "") || "markdown-document"
   );
 }
@@ -33,6 +35,7 @@ export function buildMarkdownHtmlDocument(
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${escapeHtml(title)}</title>
     <style>
+      .markdown-body .task-list-item { list-style: none; }
       :root {
         --mv-accent: ${tokens.accent};
         --mv-background: ${tokens.background};
@@ -95,6 +98,11 @@ export function buildMarkdownHtmlDocument(
         color: var(--mv-text);
       }
 
+      .markdown-chunk {
+        display: contents;
+      }
+
+      .markdown-chunk > *,
       .markdown-body > * {
         min-width: 0;
         max-width: 100%;
@@ -422,16 +430,5 @@ export function exportMarkdownHtml(
   const documentHtml = buildMarkdownHtmlDocument(markup, title, theme);
 
   const blob = new Blob([documentHtml], { type: "text/html;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  const isJsdom = window.navigator.userAgent.toLowerCase().includes("jsdom");
-
-  anchor.href = url;
-  anchor.download = `${sanitizeFilename(title)}.html`;
-
-  if (!isJsdom) {
-    anchor.click();
-  }
-
-  URL.revokeObjectURL(url);
+  downloadDocument(blob, `${sanitizeFilename(title)}.html`);
 }

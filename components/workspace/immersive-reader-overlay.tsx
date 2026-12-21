@@ -1,53 +1,80 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
-  type PointerEvent as ReactPointerEvent,
-  type WheelEvent as ReactWheelEvent
+  type PointerEvent as ReactPointerEvent
 } from "react";
-import { ListTree, X } from "lucide-react";
+import { X } from "lucide-react";
+import { OutlinePanel } from "@/components/workspace/outline-panel";
+import { followReadingPosition, jumpToHeading } from "@/lib/workspace/reading-position";
 import { MarkdownRenderer } from "@/components/markdown/markdown-renderer";
 import type { Locale } from "@/lib/i18n/locales";
 import type { WorkspaceMessages } from "@/lib/i18n/messages";
 import type { ExtractedHeading } from "@/lib/markdown/extract-headings";
+import type { RemoteDocumentContext } from "@/lib/markdown/remote-document-context";
 
 type ImmersiveReaderOverlayProps = {
   documentTitle: string;
   headings: ExtractedHeading[];
   initialScrollTop?: number;
+  getPreview?: () => HTMLElement | null;
+  onRestoreReadingPosition?: (reader: HTMLElement) => void;
   locale: Locale;
   markdown: string;
   messages: WorkspaceMessages["preview"];
   onClose: () => void;
   onLinkClick?: (href: string) => boolean | void;
   readerStyle: CSSProperties;
+  sourceContext?: RemoteDocumentContext;
+};
+
+function setScroll(element: HTMLElement, top: number) {
+  element.scrollTop = top;
+}
+
+const initialProgressBarStyle: CSSProperties = {
+  transform: "scaleX(0)"
 };
 
 export function ImmersiveReaderOverlay({
   documentTitle,
   headings,
   initialScrollTop = 0,
+  getPreview,
+  onRestoreReadingPosition,
   locale,
   markdown,
   messages,
   onClose,
   onLinkClick,
-  readerStyle
+  readerStyle,
+  sourceContext
 }: ImmersiveReaderOverlayProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const navRootRef = useRef<HTMLDivElement | null>(null);
+  const progressBarRef = useRef<HTMLSpanElement | null>(null);
+  const progressFrameRef = useRef<number | null>(null);
+  const getScrollContainer = useCallback(() => scrollRef.current, []);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  onCloseRef.current = () => {
+    const reader = scrollRef.current;
+    if (reader) {
+      if (onRestoreReadingPosition) onRestoreReadingPosition(reader);
+      else {
+        const preview = document.querySelector<HTMLElement>("[data-testid='preview-scroll-region']");
+        if (preview) followReadingPosition(reader, preview, setScroll);
+      }
+    }
+    onClose();
+  };
   const hideControlsTimerRef = useRef<number | undefined>(undefined);
-  const [activeHeadingId, setActiveHeadingId] = useState(headings[0]?.id ?? "");
   const [controlsVisible, setControlsVisible] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
-  const [progress, setProgress] = useState(0);
 
   const controlsLockedOpen = navOpen;
 
@@ -59,6 +86,9 @@ export function ImmersiveReaderOverlay({
 
     return () => {
       window.clearTimeout(hideControlsTimerRef.current);
+      if (progressFrameRef.current !== null) {
+        window.cancelAnimationFrame(progressFrameRef.current);
+      }
       document.body.style.overflow = previousOverflow;
       if (previousFocus?.isConnected) {
         previousFocus.focus({ preventScroll: true });
@@ -73,9 +103,12 @@ export function ImmersiveReaderOverlay({
       return;
     }
 
-    scrollRegion.scrollTop = Math.max(0, Math.round(initialScrollTop));
-    updateProgress(scrollRegion);
-  }, [initialScrollTop]);
+    const preview = getPreview?.() ?? document.querySelector<HTMLElement>("[data-testid='preview-scroll-region']");
+    if (!preview || !followReadingPosition(preview, scrollRegion, setScroll)) {
+      scrollRegion.scrollTop = Math.max(0, Math.round(initialScrollTop));
+    }
+    applyProgressTransform(scrollRegion);
+  }, [initialScrollTop, getPreview]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -88,6 +121,7 @@ export function ImmersiveReaderOverlay({
 
       if (navOpen) {
         setNavOpen(false);
+        scrollRef.current?.focus({ preventScroll: true });
         setControlsVisible(true);
         return;
       }
@@ -103,28 +137,6 @@ export function ImmersiveReaderOverlay({
   }, [navOpen]);
 
   useEffect(() => {
-    if (!navOpen) {
-      return;
-    }
-
-    function handlePointerDown(event: PointerEvent) {
-      const target = event.target;
-
-      if (!(target instanceof Node) || navRootRef.current?.contains(target)) {
-        return;
-      }
-
-      setNavOpen(false);
-    }
-
-    document.addEventListener("pointerdown", handlePointerDown);
-
-    return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
-    };
-  }, [navOpen]);
-
-  useEffect(() => {
     if (controlsLockedOpen) {
       window.clearTimeout(hideControlsTimerRef.current);
       setControlsVisible(true);
@@ -134,11 +146,31 @@ export function ImmersiveReaderOverlay({
     scheduleControlsHide();
   }, [controlsLockedOpen]);
 
-  function updateProgress(scrollRegion: HTMLDivElement) {
-    const maxScrollTop = Math.max(0, scrollRegion.scrollHeight - scrollRegion.clientHeight);
-    const nextProgress = maxScrollTop > 0 ? Math.min(100, Math.max(0, (scrollRegion.scrollTop / maxScrollTop) * 100)) : 0;
+  function applyProgressTransform(scrollRegion: HTMLDivElement) {
+    const progressBar = progressBarRef.current;
 
-    setProgress(nextProgress);
+    if (!progressBar) {
+      return;
+    }
+
+    const maxScrollTop = Math.max(0, scrollRegion.scrollHeight - scrollRegion.clientHeight);
+    const nextRatio = maxScrollTop > 0 ? Math.min(1, Math.max(0, scrollRegion.scrollTop / maxScrollTop)) : 0;
+
+    progressBar.style.transform = `scaleX(${nextRatio})`;
+  }
+
+  function scheduleProgressUpdate() {
+    if (progressFrameRef.current !== null) {
+      return;
+    }
+
+    progressFrameRef.current = window.requestAnimationFrame(() => {
+      progressFrameRef.current = null;
+
+      if (scrollRef.current) {
+        applyProgressTransform(scrollRef.current);
+      }
+    });
   }
 
   function revealControls() {
@@ -171,33 +203,10 @@ export function ImmersiveReaderOverlay({
 
   function navigateToHeading(id: string) {
     const scrollRegion = scrollRef.current;
-    const target = scrollRegion?.querySelector<HTMLElement>(`#${CSS.escape(id)}`);
-
-    if (!target) {
-      return;
-    }
-
-    setActiveHeadingId(id);
-    target.scrollIntoView({ block: "start" });
-    setNavOpen(false);
-    revealControls();
-  }
-
-  function handlePanelWheel(event: ReactWheelEvent<HTMLElement>) {
-    const panel = event.currentTarget;
-
-    event.stopPropagation();
-
-    if (event.deltaY === 0) {
-      return;
-    }
-
-    const maxScrollTop = Math.max(0, panel.scrollHeight - panel.clientHeight);
-    const canScrollUp = panel.scrollTop > 0;
-    const canScrollDown = panel.scrollTop < maxScrollTop;
-
-    if ((event.deltaY < 0 && !canScrollUp) || (event.deltaY > 0 && !canScrollDown)) {
-      event.preventDefault();
+    const target = Array.from(scrollRegion?.querySelectorAll<HTMLElement>("[id]") ?? []).find(node => node.id === id);
+    if (scrollRegion && target) {
+      jumpToHeading(scrollRegion, target, null, setScroll);
+      revealControls();
     }
   }
 
@@ -212,13 +221,13 @@ export function ImmersiveReaderOverlay({
       role="dialog"
     >
       <div aria-hidden="true" className="immersive-reader-progress" data-testid="immersive-reader-progress">
-        <span style={{ transform: `scaleX(${progress / 100})` }} />
+        <span ref={progressBarRef} style={initialProgressBarStyle} />
       </div>
       <div className="immersive-reader-chrome">
         <button
           aria-label={messages.closeImmersiveReader}
           className="immersive-reader-icon-button"
-          onClick={onClose}
+          onClick={() => onCloseRef.current()}
           ref={closeButtonRef}
           title={`${messages.closeImmersiveReader} (Esc)`}
           type="button"
@@ -226,56 +235,29 @@ export function ImmersiveReaderOverlay({
           <X aria-hidden="true" size={20} strokeWidth={2} />
         </button>
       </div>
-      {headings.length > 0 ? (
-        <div className="workspace-toc immersive-reader-toc" data-open={navOpen} ref={navRootRef}>
-          <button
-            aria-expanded={navOpen}
-            aria-label={navOpen ? messages.closeContents : messages.contents}
-            className="workspace-toc-trigger"
-            onClick={() => setNavOpen((open) => !open)}
-            title={navOpen ? messages.closeContents : messages.contents}
-            type="button"
-          >
-            {navOpen ? (
-              <X aria-hidden="true" className="workspace-toc-trigger-icon" size={20} strokeWidth={2} />
-            ) : (
-              <ListTree aria-hidden="true" className="workspace-toc-trigger-icon" size={20} strokeWidth={2} />
-            )}
-          </button>
-          <aside
-            aria-hidden={!navOpen}
-            aria-label={messages.contents}
-            className="workspace-toc-panel"
-            onWheel={handlePanelWheel}
-          >
-            <div className="workspace-toc-title">{documentTitle}</div>
-            <div className="outline-list">
-              {headings.map((heading) => (
-                <button
-                  aria-current={activeHeadingId === heading.id ? "location" : undefined}
-                  className="outline-item"
-                  data-depth={heading.depth}
-                  key={`${heading.id}-${heading.depth}`}
-                  onClick={() => navigateToHeading(heading.id)}
-                  type="button"
-                >
-                  {heading.text}
-                </button>
-              ))}
-            </div>
-          </aside>
-        </div>
-      ) : null}
+      <OutlinePanel
+        documentTitle={documentTitle}
+        getScrollContainer={getScrollContainer}
+        headings={headings}
+        immersive
+        locale={locale}
+        messages={messages}
+        onClose={() => setNavOpen(false)}
+        onNavigate={navigateToHeading}
+        onToggle={() => setNavOpen(open => !open)}
+        open={navOpen}
+      />
       <div
         className="workspace-reader-body immersive-reader-scroll"
         data-locale={locale}
         data-testid="immersive-reader-scroll-region"
-        onScroll={(event) => updateProgress(event.currentTarget)}
+        onScroll={scheduleProgressUpdate}
         ref={scrollRef}
+        tabIndex={0}
         style={readerStyle}
       >
         <article aria-label={documentTitle} className="immersive-reader-document">
-          <MarkdownRenderer markdown={markdown} onLinkClick={onLinkClick} />
+          <MarkdownRenderer locale={locale} markdown={markdown} onLinkClick={onLinkClick} sourceContext={sourceContext} />
         </article>
       </div>
     </div>

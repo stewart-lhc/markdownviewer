@@ -16,25 +16,42 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import {
+  memo,
   type KeyboardEvent as ReactKeyboardEvent,
   type MutableRefObject,
   type ReactNode,
   type RefObject,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
   useState
 } from "react";
 import { applyMarkdownAction, type MarkdownEditorAction } from "@/lib/workspace/editor-actions";
+import { commonTextEdges } from "@/lib/markdown/text-change";
+import "./editor-fixes.css";
 import type { WorkspaceMessages } from "@/lib/i18n/messages";
 import { getEditorActionShortcutLabel, getEditorShortcutCommand } from "@/lib/workspace/editor-shortcuts";
 import { getShortcutPlatform, type ShortcutPlatform } from "@/lib/workspace/keyboard-shortcuts";
-import type { StackeditEditor } from "@/lib/workspace/stackedit-cledit";
+import {
+  bindStackeditEditor,
+  canEditStackeditSectionInPlace,
+  ensureStackeditTrailingLf,
+  getBoundStackeditEditor,
+  getStackeditEditorFactory,
+  getStackeditPrism,
+  makeStackeditMarkdownGrammar,
+  normalizeStackeditContent,
+  parseStackeditSections,
+  unbindStackeditEditor,
+  type StackeditEditor
+} from "@/lib/workspace/stackedit-cledit";
 
 export type SourcePanelMode = "paste" | "file" | "url";
 export type EditorPresentationMode = "rich" | "raw";
 
 type SourcePanelProps = {
+  autoFocus?: boolean;
   editorPresentationMode: EditorPresentationMode;
   headerEnd?: ReactNode;
   headerStart?: ReactNode;
@@ -43,29 +60,26 @@ type SourcePanelProps = {
   messages: WorkspaceMessages["editor"];
   visible: boolean;
   onEditorPresentationModeChange: (mode: EditorPresentationMode) => void;
-  onEditorKeyboardNavigation?: (selectionStart: number, element: HTMLTextAreaElement | HTMLDivElement) => void;
-  onEditorSelectionChange?: (selectionStart: number) => void;
+  onEditorSelectionChange?: (focusOffset: number) => void;
   onEditorScroll?: (element: HTMLTextAreaElement | HTMLDivElement) => void;
   onMarkdownChange: (value: string) => void;
 };
-
-type StackeditCleditModule = typeof import("@/lib/workspace/stackedit-cledit");
 
 const editorActions: Array<{
   action: MarkdownEditorAction;
   Icon: LucideIcon;
 }> = [
   { action: "bold", Icon: Bold },
-  { action: "italic", Icon: Italic },
   { action: "heading", Icon: Heading1 },
-  { action: "strike", Icon: Strikethrough },
   { action: "bulletList", Icon: List },
+  { action: "link", Icon: Link2 },
+  { action: "italic", Icon: Italic },
+  { action: "strike", Icon: Strikethrough },
   { action: "orderedList", Icon: ListOrdered },
   { action: "taskList", Icon: ListTodo },
   { action: "quote", Icon: Quote },
   { action: "code", Icon: Code },
   { action: "table", Icon: Table2 },
-  { action: "link", Icon: Link2 },
   { action: "image", Icon: Image }
 ];
 
@@ -114,68 +128,38 @@ const editorScrollSyncSuppressionKeys = new Set([
   "End"
 ]);
 
-let stackeditCleditModulePromise: Promise<StackeditCleditModule> | null = null;
+type SourcePanelToolbarProps = {
+  editorPresentationMode: EditorPresentationMode;
+  headerEnd?: ReactNode;
+  headerStart?: ReactNode;
+  messages: WorkspaceMessages["editor"];
+  onEditorAction: (action: MarkdownEditorAction) => void;
+  onCaptureSelection: () => void;
+  onEditorPresentationModeChange: (mode: EditorPresentationMode) => void;
+};
 
-function loadStackeditCleditModule() {
-  stackeditCleditModulePromise ??= import("@/lib/workspace/stackedit-cledit");
-  return stackeditCleditModulePromise;
-}
-
-function ensureStackeditTrailingLf(markdown: string) {
-  return markdown.endsWith("\n") ? markdown : `${markdown}\n`;
-}
-
-function normalizeStackeditContent(markdown: string) {
-  return markdown.endsWith("\n") ? markdown.slice(0, -1) : markdown;
-}
-
-export function SourcePanel({
+const SourcePanelToolbar = memo(function SourcePanelToolbar({
   editorPresentationMode,
   headerEnd,
   headerStart,
-  editorRef,
-  markdown,
   messages,
-  visible,
-  onEditorPresentationModeChange,
-  onEditorKeyboardNavigation,
-  onEditorSelectionChange,
-  onEditorScroll,
-  onMarkdownChange
-}: SourcePanelProps) {
-  const rawEditorRef = useRef<HTMLTextAreaElement | null>(null);
-  const richEditorRef = useRef<HTMLDivElement | null>(null);
+  onCaptureSelection,
+  onEditorAction,
+  onEditorPresentationModeChange
+}: SourcePanelToolbarProps) {
   const editorToolbarRef = useRef<HTMLDivElement | null>(null);
   const editorToolsMenuRef = useRef<HTMLDivElement | null>(null);
-  const stackeditEditorRef = useRef<StackeditEditor | null>(null);
-  const latestMarkdownRef = useRef(markdown);
-  const lastSyncedEditorMarkdownRef = useRef(markdown);
-  const onEditorKeyboardNavigationRef = useRef(onEditorKeyboardNavigation);
-  const onEditorScrollRef = useRef(onEditorScroll);
-  const onEditorSelectionChangeRef = useRef(onEditorSelectionChange);
-  const onMarkdownChangeRef = useRef(onMarkdownChange);
-  const suppressEditorScrollSyncRef = useRef(false);
-  const suppressEditorScrollSyncTimerRef = useRef<number | null>(null);
-  const restoreWindowScrollFrameRef = useRef<number | null>(null);
+  const overflowButtonRef = useRef<HTMLButtonElement | null>(null);
+  const openAtEnd = useRef(false);
   const [editorToolsMenuOpen, setEditorToolsMenuOpen] = useState(false);
   const [shortcutPlatform, setShortcutPlatform] = useState<ShortcutPlatform>("windows");
   const [visibleEditorActionCount, setVisibleEditorActionCount] = useState(editorActions.length);
   const visibleEditorActions = editorActions.slice(0, visibleEditorActionCount);
   const overflowEditorActions = editorActions.slice(visibleEditorActionCount);
 
-  latestMarkdownRef.current = markdown;
-  onEditorKeyboardNavigationRef.current = onEditorKeyboardNavigation;
-  onEditorScrollRef.current = onEditorScroll;
-  onEditorSelectionChangeRef.current = onEditorSelectionChange;
-  onMarkdownChangeRef.current = onMarkdownChange;
-
   useEffect(() => {
     setShortcutPlatform(getShortcutPlatform());
   }, []);
-
-  useLayoutEffect(() => {
-    setEditorSurfaceRef(editorRef, editorPresentationMode === "rich" ? richEditorRef.current : rawEditorRef.current);
-  }, [editorPresentationMode, editorRef]);
 
   useLayoutEffect(() => {
     const toolbarElement = editorToolbarRef.current;
@@ -240,19 +224,259 @@ export function SourcePanel({
     }
   }, [overflowEditorActions.length]);
 
-  useEffect(() => {
-    function handlePointerDown(event: MouseEvent) {
+  useLayoutEffect(() => {
+    if (!editorToolsMenuOpen) return;
+    const items = editorToolsMenuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]');
+    items?.[openAtEnd.current ? items.length - 1 : 0]?.focus({ preventScroll: true });
+    openAtEnd.current = false;
+    function handlePointerDown(event: PointerEvent) {
       if (editorToolsMenuRef.current && !editorToolsMenuRef.current.contains(event.target as Node)) {
         setEditorToolsMenuOpen(false);
       }
     }
 
-    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("pointerdown", handlePointerDown);
 
     return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
     };
+  }, [editorToolsMenuOpen]);
+
+  function handleMenuKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
+    const index = items.indexOf(event.target as HTMLButtonElement);
+    if (event.key === "Escape") {
+      setEditorToolsMenuOpen(false);
+      overflowButtonRef.current?.focus({ preventScroll: true });
+    } else if (event.key === "Tab") {
+      setEditorToolsMenuOpen(false);
+      overflowButtonRef.current?.focus({ preventScroll: true });
+      return;
+    } else if (event.key === "Home" || event.key === "End") {
+      items[event.key === "Home" ? 0 : items.length - 1]?.focus();
+    } else if (["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"].includes(event.key)) {
+      const step = event.key === "ArrowDown" || event.key === "ArrowRight" ? 1 : -1;
+      items[(index + step + items.length) % items.length]?.focus();
+    } else {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  function getEditorActionTitle(action: MarkdownEditorAction) {
+    const shortcutLabel = getEditorActionShortcutLabel(action, shortcutPlatform);
+
+    return shortcutLabel ? `${messages.actions[action]} (${shortcutLabel})` : messages.actions[action];
+  }
+
+  function handleToolbarAction(action: MarkdownEditorAction) {
+    setEditorToolsMenuOpen(false);
+    onEditorAction(action);
+  }
+
+  return (
+    <div className="workspace-pane-header workspace-pane-header--editor">
+      {headerStart ? <div className="workspace-pane-header-leading">{headerStart}</div> : null}
+      <div className="source-pane-controls" onPointerDownCapture={onCaptureSelection}>
+        <div
+          className="workspace-editor-toolbar"
+          ref={editorToolbarRef}
+          role="toolbar"
+          aria-label={messages.formatting}
+        >
+          {visibleEditorActions.map((entry) => {
+            const Icon = entry.Icon;
+
+            return (
+              <button
+                aria-label={messages.actions[entry.action]}
+                className="editor-tool-button"
+                key={entry.action}
+                onClick={() => handleToolbarAction(entry.action)}
+                onMouseDown={(event) => event.preventDefault()}
+                title={getEditorActionTitle(entry.action)}
+                type="button"
+              >
+                <Icon aria-hidden="true" strokeWidth={2.35} />
+              </button>
+            );
+          })}
+          {overflowEditorActions.length ? (
+            <div className="editor-tools-overflow" ref={editorToolsMenuRef}>
+              <button
+                aria-expanded={editorToolsMenuOpen}
+                aria-haspopup="menu"
+                aria-label={messages.moreTools}
+                className="editor-tool-button editor-tool-button--overflow"
+                ref={overflowButtonRef}
+                onKeyDown={(event) => {
+                  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+                  event.preventDefault();
+                  openAtEnd.current = event.key === "ArrowUp";
+                  setEditorToolsMenuOpen(true);
+                }}
+                onClick={() => setEditorToolsMenuOpen((open) => !open)}
+                onMouseDown={(event) => event.preventDefault()}
+                title={messages.moreTools}
+                type="button"
+              >
+                <span aria-hidden="true">…</span>
+              </button>
+              {editorToolsMenuOpen ? (
+                <div aria-label={messages.moreTools} className="editor-tools-menu" role="menu" onKeyDown={handleMenuKeyDown}>
+                  {overflowEditorActions.map((entry) => {
+                    const Icon = entry.Icon;
+
+                    return (
+                      <button
+                        className="editor-tools-menu-button"
+                        key={entry.action}
+                        onClick={() => handleToolbarAction(entry.action)}
+                        role="menuitem"
+                        tabIndex={-1}
+                        type="button"
+                      >
+                        <span aria-hidden="true" className="editor-tools-menu-icon">
+                          <Icon strokeWidth={2.35} />
+                        </span>
+                        <span>{messages.actions[entry.action]}</span>
+                        {getEditorActionShortcutLabel(entry.action, shortcutPlatform) ? (
+                          <span className="editor-tools-menu-shortcut">
+                            {getEditorActionShortcutLabel(entry.action, shortcutPlatform)}
+                          </span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+        <div className="editor-mode-toggle" role="group" aria-label={messages.modeLabel}>
+          <button
+            className="editor-mode-button"
+            aria-pressed={editorPresentationMode === "rich"}
+            data-active={editorPresentationMode === "rich"}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => onEditorPresentationModeChange("rich")}
+            type="button"
+          >
+            {messages.rich}
+          </button>
+          <button
+            className="editor-mode-button"
+            aria-pressed={editorPresentationMode === "raw"}
+            data-active={editorPresentationMode === "raw"}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => onEditorPresentationModeChange("raw")}
+            type="button"
+          >
+            {messages.raw}
+          </button>
+        </div>
+      </div>
+      {headerEnd ? <div className="workspace-pane-header-trailing">{headerEnd}</div> : null}
+    </div>
+  );
+});
+
+export function SourcePanel({
+  autoFocus = false,
+  editorPresentationMode,
+  headerEnd,
+  headerStart,
+  editorRef,
+  markdown,
+  messages,
+  visible,
+  onEditorPresentationModeChange,
+  onEditorSelectionChange,
+  onEditorScroll,
+  onMarkdownChange
+}: SourcePanelProps) {
+  const rawEditorRef = useRef<HTMLTextAreaElement | null>(null);
+  const pendingFocus = useRef(autoFocus);
+  const switchPosition = useRef<{ anchor: number; focus: number; fraction: number } | null>(null);
+  const richEditorRef = useRef<HTMLDivElement | null>(null);
+  const stackeditEditorRef = useRef<StackeditEditor | null>(null);
+  const editorPresentationModeRef = useRef(editorPresentationMode);
+  const latestMarkdownRef = useRef(markdown);
+  const lastSyncedEditorMarkdownRef = useRef(markdown);
+  const onEditorScrollRef = useRef(onEditorScroll);
+  const onEditorSelectionChangeRef = useRef(onEditorSelectionChange);
+  const onMarkdownChangeRef = useRef(onMarkdownChange);
+  const suppressEditorScrollSyncRef = useRef(false);
+  const suppressEditorScrollSyncTimerRef = useRef<number | null>(null);
+  const restoreWindowScrollFrameRef = useRef<number | null>(null);
+
+  editorPresentationModeRef.current = editorPresentationMode;
+  latestMarkdownRef.current = markdown;
+  onEditorScrollRef.current = onEditorScroll;
+  onEditorSelectionChangeRef.current = onEditorSelectionChange;
+  onMarkdownChangeRef.current = onMarkdownChange;
+
+  // A toolbar press may move focus before the pending selectionchange frame.
+  // The editor can only read the browser selection while it still has focus.
+  const captureSelection = useCallback(() => {
+    stackeditEditorRef.current?.selectionMgr.saveSelectionState(false, false);
   }, []);
+
+  const changePresentation = useCallback((next: EditorPresentationMode) => {
+    const rich = editorPresentationModeRef.current === "rich";
+    const surface = rich ? richEditorRef.current : rawEditorRef.current;
+    if (next === editorPresentationModeRef.current) {
+      surface?.focus({ preventScroll: true });
+      return;
+    }
+    const raw = rawEditorRef.current;
+    const manager = stackeditEditorRef.current?.selectionMgr;
+    if (rich) manager?.saveSelectionState(false, false);
+    if (surface && (raw || manager)) {
+      const backwards = raw?.selectionDirection === "backward";
+      switchPosition.current = {
+        anchor: raw ? (backwards ? raw.selectionEnd : raw.selectionStart) : manager!.selectionStart,
+        focus: raw ? (backwards ? raw.selectionStart : raw.selectionEnd) : manager!.selectionEnd,
+        fraction: surface.scrollTop / Math.max(1, surface.scrollHeight - surface.clientHeight)
+      };
+    }
+    pendingFocus.current = true;
+    onEditorPresentationModeChange(next);
+  }, [onEditorPresentationModeChange]);
+
+  function restoreRichPosition(editor: StackeditEditor, surface: HTMLDivElement) {
+    if (!pendingFocus.current) return;
+    pendingFocus.current = false;
+    const pos = switchPosition.current;
+    switchPosition.current = null;
+    surface.focus({ preventScroll: true });
+    editor.selectionMgr.setSelectionStartEnd(pos?.anchor ?? 0, pos?.focus ?? 0);
+    if (pos) surface.scrollTop = pos.fraction * (surface.scrollHeight - surface.clientHeight);
+  }
+
+  useLayoutEffect(() => {
+    setEditorSurfaceRef(editorRef, editorPresentationMode === "rich" ? richEditorRef.current : rawEditorRef.current);
+    return () => setEditorSurfaceRef(editorRef, null);
+  }, [editorPresentationMode, editorRef]);
+
+  useLayoutEffect(() => {
+    const textarea = rawEditorRef.current;
+    if (textarea && textarea.value !== markdown) {
+      textarea.value = markdown;
+    }
+    if (textarea && pendingFocus.current) {
+      pendingFocus.current = false;
+      const pos = switchPosition.current;
+      switchPosition.current = null;
+      textarea.focus({ preventScroll: true });
+      if (pos) {
+        textarea.setSelectionRange(Math.min(pos.anchor, pos.focus), Math.max(pos.anchor, pos.focus),
+          pos.anchor > pos.focus ? "backward" : "forward");
+        textarea.scrollTop = pos.fraction * (textarea.scrollHeight - textarea.clientHeight);
+      }
+    }
+  }, [editorPresentationMode, markdown]);
 
   useEffect(() => {
     if (editorPresentationMode !== "rich" || !richEditorRef.current) {
@@ -262,10 +486,17 @@ export function SourcePanel({
     let cancelled = false;
     const surface = richEditorRef.current;
     let removeSelectionSync: (() => void) | null = null;
-    let initTimer = 0;
 
     function setupSelectionSync(editor: StackeditEditor) {
-      const syncSelection = () => {
+      let selectionSyncFrame: number | null = null;
+
+      const flushSelectionSync = () => {
+        selectionSyncFrame = null;
+
+        if (cancelled || !surface.isConnected) {
+          return;
+        }
+
         const selection = window.getSelection();
 
         if (!selection || selection.rangeCount === 0) {
@@ -280,84 +511,94 @@ export function SourcePanel({
           (focusNode && surface.contains(focusNode)) ||
           document.activeElement === surface
         ) {
-          editor.selectionMgr.saveSelectionState(true, false);
-          onEditorSelectionChangeRef.current?.(editor.selectionMgr.selectionStart);
+          editor.selectionMgr.saveSelectionState(false, false);
+          onEditorSelectionChangeRef.current?.(editor.selectionMgr.selectionEnd);
         }
       };
 
-      const handleKeyup = () => {
-        syncSelection();
+      const scheduleSelectionSync = () => {
+        if (selectionSyncFrame !== null) {
+          return;
+        }
+
+        selectionSyncFrame = window.requestAnimationFrame(flushSelectionSync);
       };
 
-      document.addEventListener("selectionchange", syncSelection);
-      surface.addEventListener("keyup", handleKeyup);
+      document.addEventListener("selectionchange", scheduleSelectionSync);
+      surface.addEventListener("keyup", scheduleSelectionSync);
+      surface.addEventListener("click", scheduleSelectionSync);
+      surface.addEventListener("focus", scheduleSelectionSync);
 
       return () => {
-        document.removeEventListener("selectionchange", syncSelection);
-        surface.removeEventListener("keyup", handleKeyup);
+        if (selectionSyncFrame !== null) {
+          window.cancelAnimationFrame(selectionSyncFrame);
+          selectionSyncFrame = null;
+        }
+
+        document.removeEventListener("selectionchange", scheduleSelectionSync);
+        surface.removeEventListener("keyup", scheduleSelectionSync);
+        surface.removeEventListener("click", scheduleSelectionSync);
+        surface.removeEventListener("focus", scheduleSelectionSync);
       };
     }
 
-    initTimer = window.setTimeout(() => {
-      void loadStackeditCleditModule().then(async (stackedit) => {
-        const [cledit, Prism] = await Promise.all([
-          stackedit.getStackeditEditorFactory(),
-          stackedit.getStackeditPrism()
-        ]);
+    void Promise.all([
+      getStackeditEditorFactory(),
+      getStackeditPrism()
+    ]).then(([cledit, Prism]) => {
+      if (cancelled || !richEditorRef.current || richEditorRef.current !== surface) {
+        return;
+      }
 
-        if (cancelled || !richEditorRef.current || richEditorRef.current !== surface) {
-          return;
+      const existingEditor = getBoundStackeditEditor(surface);
+
+      if (existingEditor) {
+        stackeditEditorRef.current = existingEditor;
+        lastSyncedEditorMarkdownRef.current = normalizeStackeditContent(existingEditor.getContent());
+        existingEditor.toggleEditable(true);
+        removeSelectionSync = setupSelectionSync(existingEditor);
+        restoreRichPosition(existingEditor, surface);
+        return;
+      }
+
+      const grammar = makeStackeditMarkdownGrammar();
+      const editor = cledit(surface, surface, true);
+
+      editor.on("contentChanged", (content: unknown) => {
+        if (cancelled) return;
+        const nextMarkdown = normalizeStackeditContent(String(content ?? ""));
+
+        if (nextMarkdown !== latestMarkdownRef.current) {
+          latestMarkdownRef.current = nextMarkdown;
+          lastSyncedEditorMarkdownRef.current = nextMarkdown;
+          onMarkdownChangeRef.current(nextMarkdown);
         }
 
-        const existingEditor = stackedit.getBoundStackeditEditor(surface);
-
-        if (existingEditor) {
-          stackeditEditorRef.current = existingEditor;
-          lastSyncedEditorMarkdownRef.current = normalizeStackeditContent(existingEditor.getContent());
-          existingEditor.toggleEditable(true);
-          removeSelectionSync = setupSelectionSync(existingEditor);
-          return;
-        }
-
-        const grammar = stackedit.makeStackeditMarkdownGrammar();
-        const editor = cledit(surface, surface, true);
-
-        editor.on("contentChanged", (content: unknown) => {
-          const nextMarkdown = normalizeStackeditContent(String(content ?? ""));
-
-          if (nextMarkdown !== latestMarkdownRef.current) {
-            latestMarkdownRef.current = nextMarkdown;
-            lastSyncedEditorMarkdownRef.current = nextMarkdown;
-            onMarkdownChangeRef.current(nextMarkdown);
-          }
-
-          onEditorSelectionChangeRef.current?.(editor.selectionMgr.selectionStart);
-        });
-        lastSyncedEditorMarkdownRef.current = latestMarkdownRef.current;
-        editor.init({
-          content: ensureStackeditTrailingLf(latestMarkdownRef.current),
-          sectionHighlighter: (section: { text: string }) => Prism.highlight(section.text, grammar, "markdown"),
-          sectionParser: stackedit.parseStackeditSections
-        });
-        stackeditEditorRef.current = editor;
-        stackedit.bindStackeditEditor(surface, editor);
-        removeSelectionSync = setupSelectionSync(editor);
-        editor.toggleEditable(true);
+        onEditorSelectionChangeRef.current?.(editor.selectionMgr.selectionEnd);
       });
-    }, 0);
+      lastSyncedEditorMarkdownRef.current = latestMarkdownRef.current;
+      editor.init({
+        content: ensureStackeditTrailingLf(latestMarkdownRef.current),
+        canEditSectionInPlace: canEditStackeditSectionInPlace,
+        sectionHighlighter: (section: { text: string }) => Prism.highlight(section.text, grammar, "markdown"),
+        sectionParser: parseStackeditSections
+      });
+      stackeditEditorRef.current = editor;
+      bindStackeditEditor(surface, editor);
+      removeSelectionSync = setupSelectionSync(editor);
+      editor.toggleEditable(true);
+      restoreRichPosition(editor, surface);
+    });
 
     return () => {
       cancelled = true;
-      window.clearTimeout(initTimer);
       removeSelectionSync?.();
 
       const currentEditor = stackeditEditorRef.current;
 
       queueMicrotask(() => {
         if (!surface.isConnected) {
-          void loadStackeditCleditModule().then((stackedit) => {
-            stackedit.unbindStackeditEditor(surface);
-          });
+          unbindStackeditEditor(surface);
 
           if (stackeditEditorRef.current === currentEditor) {
             stackeditEditorRef.current = null;
@@ -374,7 +615,8 @@ export function SourcePanel({
   useEffect(() => {
     const editor = stackeditEditorRef.current;
 
-    if (editorPresentationMode !== "rich" || !editor) {
+    if (editorPresentationMode !== "rich" || !editor || !richEditorRef.current ||
+        getBoundStackeditEditor(richEditorRef.current) !== editor) {
       return;
     }
 
@@ -385,6 +627,7 @@ export function SourcePanel({
     const currentContent = normalizeStackeditContent(editor.getContent());
 
     if (currentContent !== markdown) {
+      editor.undoMgr.clear();
       editor.setContent(ensureStackeditTrailingLf(markdown), true);
     }
 
@@ -448,29 +691,19 @@ export function SourcePanel({
     });
   }
 
-  function handleRichEditorNavigation(editor: StackeditEditor, element: HTMLDivElement) {
-    const previousScrollTop = element.scrollTop;
-
+  function handleRichEditorNavigation(editor: StackeditEditor) {
     preserveWindowScrollAfterNavigation(() => {
-      editor.selectionMgr.saveSelectionState(true, false);
-      onEditorSelectionChangeRef.current?.(editor.selectionMgr.selectionStart);
-
-      if (Math.abs(element.scrollTop - previousScrollTop) > 1) {
-        onEditorKeyboardNavigationRef.current?.(editor.selectionMgr.selectionStart, element);
-      }
+      editor.selectionMgr.saveSelectionState(false, false);
+      onEditorSelectionChangeRef.current?.(editor.selectionMgr.selectionEnd);
     });
   }
 
+  function reportRawCaret(element: HTMLTextAreaElement) {
+    onEditorSelectionChangeRef.current?.(element.selectionDirection === "backward" ? element.selectionStart : element.selectionEnd);
+  }
+
   function handleRawEditorNavigation(element: HTMLTextAreaElement) {
-    const previousScrollTop = element.scrollTop;
-
-    preserveWindowScrollAfterNavigation(() => {
-      onEditorSelectionChangeRef.current?.(element.selectionStart);
-
-      if (Math.abs(element.scrollTop - previousScrollTop) > 1) {
-        onEditorKeyboardNavigationRef.current?.(element.selectionStart, element);
-      }
-    });
+    preserveWindowScrollAfterNavigation(() => reportRawCaret(element));
   }
 
   function maybeHandleEditorScroll(element: HTMLTextAreaElement | HTMLDivElement) {
@@ -481,16 +714,15 @@ export function SourcePanel({
     onEditorScrollRef.current?.(element);
   }
 
-  function handleEditorAction(action: MarkdownEditorAction) {
-    setEditorToolsMenuOpen(false);
-
-    if (editorPresentationMode === "rich") {
+  const handleEditorAction = useCallback((action: MarkdownEditorAction) => {
+    if (editorPresentationModeRef.current === "rich") {
       const editor = stackeditEditorRef.current;
 
       if (!editor) {
         return;
       }
 
+      editor.selectionMgr.saveSelectionState(false, false);
       const currentMarkdown = normalizeStackeditContent(editor.getContent());
       const result = applyMarkdownAction(currentMarkdown, {
         action,
@@ -500,7 +732,8 @@ export function SourcePanel({
 
       latestMarkdownRef.current = result.markdown;
       lastSyncedEditorMarkdownRef.current = result.markdown;
-      editor.setContent(ensureStackeditTrailingLf(result.markdown), true);
+      editor.undoMgr.setCurrentMode("single");
+      editor.setContent(ensureStackeditTrailingLf(result.markdown));
       editor.selectionMgr.setSelectionStartEnd(result.selectionStart, result.selectionEnd);
       editor.focus();
       onMarkdownChangeRef.current(result.markdown);
@@ -508,29 +741,34 @@ export function SourcePanel({
     }
 
     const editor = rawEditorRef.current;
-    const result = applyMarkdownAction(markdown, {
+    if (!editor) return;
+    const currentRawMarkdown = editor.value;
+    const result = applyMarkdownAction(currentRawMarkdown, {
       action,
-      selectionStart: editor?.selectionStart ?? markdown.length,
-      selectionEnd: editor?.selectionEnd ?? markdown.length
+      selectionStart: editor.selectionStart,
+      selectionEnd: editor.selectionEnd
     });
 
-    onMarkdownChangeRef.current(result.markdown);
-
-    requestAnimationFrame(() => {
-      if (!rawEditorRef.current) {
-        return;
+    editor.focus({ preventScroll: true });
+    // Unlike assigning textarea.value, insertText participates in browser undo.
+    // Keep the command local to the changed range even in a long document.
+    if (currentRawMarkdown !== result.markdown && document.activeElement === editor &&
+        typeof document.execCommand === "function") {
+      const { prefix, suffix } = commonTextEdges(currentRawMarkdown, result.markdown);
+      editor.setSelectionRange(prefix, currentRawMarkdown.length - suffix);
+      try {
+        document.execCommand("insertText", false, result.markdown.slice(prefix, result.markdown.length - suffix));
+      } catch {
+        // Some browsers expose the command but reject it in textareas.
       }
-
-      rawEditorRef.current.focus();
-      rawEditorRef.current.setSelectionRange(result.selectionStart, result.selectionEnd);
-    });
-  }
-
-  function getEditorActionTitle(action: MarkdownEditorAction) {
-    const shortcutLabel = getEditorActionShortcutLabel(action, shortcutPlatform);
-
-    return shortcutLabel ? `${messages.actions[action]} (${shortcutLabel})` : messages.actions[action];
-  }
+    }
+    if (editor.value !== result.markdown) editor.value = result.markdown;
+    editor.setSelectionRange(result.selectionStart, result.selectionEnd);
+    if (latestMarkdownRef.current !== result.markdown) {
+      latestMarkdownRef.current = result.markdown;
+      onMarkdownChangeRef.current(result.markdown);
+    }
+  }, []);
 
   function handleRichEditorShortcut(event: ReactKeyboardEvent<HTMLDivElement>) {
     const editor = stackeditEditorRef.current;
@@ -539,10 +777,12 @@ export function SourcePanel({
       return;
     }
 
+    if (event.key === "Tab") captureSelection();
+
     if (isPlainEditorScrollNavigation(event)) {
       event.stopPropagation();
       scheduleEditorScrollSyncSuppression();
-      handleRichEditorNavigation(editor, event.currentTarget);
+      handleRichEditorNavigation(editor);
     }
 
     const command = getEditorShortcutCommand(event);
@@ -553,14 +793,8 @@ export function SourcePanel({
 
     if (command.type === "history") {
       event.preventDefault();
-      window.setTimeout(() => {
-        editor.focus();
-        if (command.direction === "undo") {
-          editor.undoMgr.undo();
-        } else {
-          editor.undoMgr.redo();
-        }
-      }, 10);
+      editor.focus();
+      editor.undoMgr[command.direction]();
       return;
     }
 
@@ -572,7 +806,6 @@ export function SourcePanel({
     }
 
     event.preventDefault();
-    editor.selectionMgr.saveSelectionState(true, false);
     handleEditorAction(command.action);
   }
 
@@ -611,114 +844,29 @@ export function SourcePanel({
       data-visible={visible}
       data-testid="source-panel"
     >
-      <div className="workspace-pane-header workspace-pane-header--editor">
-        {headerStart ? <div className="workspace-pane-header-leading">{headerStart}</div> : null}
-        <div className="source-pane-controls">
-          <div
-            className="workspace-editor-toolbar"
-            ref={editorToolbarRef}
-            role="toolbar"
-            aria-label={messages.formatting}
-          >
-            {visibleEditorActions.map((entry) => {
-              const Icon = entry.Icon;
-
-              return (
-                <button
-                  aria-label={messages.actions[entry.action]}
-                  className="editor-tool-button"
-                  key={entry.action}
-                  onClick={() => handleEditorAction(entry.action)}
-                  onMouseDown={(event) => event.preventDefault()}
-                  title={getEditorActionTitle(entry.action)}
-                  type="button"
-                >
-                  <Icon aria-hidden="true" strokeWidth={2.35} />
-                </button>
-              );
-            })}
-            {overflowEditorActions.length ? (
-              <div className="editor-tools-overflow" ref={editorToolsMenuRef}>
-                <button
-                  aria-expanded={editorToolsMenuOpen}
-                  aria-haspopup="menu"
-                  aria-label={messages.moreTools}
-                  className="editor-tool-button editor-tool-button--overflow"
-                  onClick={() => setEditorToolsMenuOpen((open) => !open)}
-                  onMouseDown={(event) => event.preventDefault()}
-                  title={messages.moreTools}
-                  type="button"
-                >
-                  <span aria-hidden="true">…</span>
-                </button>
-                {editorToolsMenuOpen ? (
-                  <div aria-label={messages.moreTools} className="editor-tools-menu" role="menu">
-                    {overflowEditorActions.map((entry) => {
-                      const Icon = entry.Icon;
-
-                      return (
-                        <button
-                          className="editor-tools-menu-button"
-                          key={entry.action}
-                          onClick={() => handleEditorAction(entry.action)}
-                          role="menuitem"
-                          type="button"
-                        >
-                          <span aria-hidden="true" className="editor-tools-menu-icon">
-                            <Icon strokeWidth={2.35} />
-                          </span>
-                          <span>{messages.actions[entry.action]}</span>
-                          {getEditorActionShortcutLabel(entry.action, shortcutPlatform) ? (
-                            <span className="editor-tools-menu-shortcut">
-                              {getEditorActionShortcutLabel(entry.action, shortcutPlatform)}
-                            </span>
-                          ) : null}
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-          <div className="editor-mode-toggle" role="group" aria-label={messages.modeLabel}>
-            <button
-              className="editor-mode-button"
-              data-active={editorPresentationMode === "rich"}
-              onClick={() => onEditorPresentationModeChange("rich")}
-              type="button"
-            >
-              {messages.rich}
-            </button>
-            <button
-              className="editor-mode-button"
-              data-active={editorPresentationMode === "raw"}
-              onClick={() => onEditorPresentationModeChange("raw")}
-              type="button"
-            >
-              {messages.raw}
-            </button>
-          </div>
-        </div>
-        {headerEnd ? <div className="workspace-pane-header-trailing">{headerEnd}</div> : null}
-      </div>
+      <SourcePanelToolbar
+        editorPresentationMode={editorPresentationMode}
+        headerEnd={headerEnd}
+        headerStart={headerStart}
+        messages={messages}
+        onCaptureSelection={captureSelection}
+        onEditorAction={handleEditorAction}
+        onEditorPresentationModeChange={changePresentation}
+      />
       <div className="workspace-editor-shell" data-editor-view={editorPresentationMode}>
         {editorPresentationMode === "rich" ? (
           <div
             aria-label={messages.markdownLabel}
             aria-multiline="true"
+            aria-placeholder={messages.placeholder}
+            data-placeholder={markdown.length ? undefined : messages.placeholder}
             className="workspace-editor-surface workspace-editor-surface--stackedit notranslate"
             data-testid="editor-rich-surface"
             id="workspace-markdown-editor"
             onKeyDown={handleRichEditorShortcut}
+            onBlur={() => stackeditEditorRef.current?.selectionMgr.saveSelectionState(false, false)}
             onScroll={(event) => maybeHandleEditorScroll(event.currentTarget)}
-            ref={(node) => {
-              richEditorRef.current = node;
-
-              if (editorPresentationMode === "rich") {
-                setEditorSurfaceRef(editorRef, node);
-              }
-            }}
+            ref={richEditorRef}
             role="textbox"
             spellCheck={false}
             tabIndex={0}
@@ -730,25 +878,21 @@ export function SourcePanel({
             className="textarea workspace-editor-input notranslate"
             id="workspace-markdown-editor"
             onChange={(event) => {
+              latestMarkdownRef.current = event.currentTarget.value;
               onMarkdownChangeRef.current(event.currentTarget.value);
-              onEditorSelectionChangeRef.current?.(event.currentTarget.selectionStart);
+              reportRawCaret(event.currentTarget);
             }}
-            onClick={(event) => onEditorSelectionChangeRef.current?.(event.currentTarget.selectionStart)}
+            onClick={(event) => reportRawCaret(event.currentTarget)}
+            onFocus={(event) => reportRawCaret(event.currentTarget)}
             onKeyDown={handleRawEditorShortcut}
-            onKeyUp={(event) => onEditorSelectionChangeRef.current?.(event.currentTarget.selectionStart)}
+            onKeyUp={(event) => reportRawCaret(event.currentTarget)}
             onScroll={(event) => maybeHandleEditorScroll(event.currentTarget)}
-            onSelect={(event) => onEditorSelectionChangeRef.current?.(event.currentTarget.selectionStart)}
+            onSelect={(event) => reportRawCaret(event.currentTarget)}
             placeholder={messages.placeholder}
-            ref={(node) => {
-              rawEditorRef.current = node;
-
-              if (editorPresentationMode === "raw") {
-                setEditorSurfaceRef(editorRef, node);
-              }
-            }}
+            ref={rawEditorRef}
             spellCheck={false}
             translate="no"
-            value={markdown}
+            defaultValue={markdown}
           />
         )}
       </div>

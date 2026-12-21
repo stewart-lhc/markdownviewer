@@ -13,13 +13,13 @@ describe("LiveSampleCopyButton", () => {
     if (originalClipboard) {
       Object.defineProperty(window.navigator, "clipboard", originalClipboard);
     } else {
-      delete (window.navigator as Navigator & { clipboard?: Clipboard }).clipboard;
+      Reflect.deleteProperty(window.navigator, "clipboard");
     }
 
     if (originalExecCommand) {
       Object.defineProperty(document, "execCommand", originalExecCommand);
     } else {
-      delete (document as Document & { execCommand?: Document["execCommand"] }).execCommand;
+      Reflect.deleteProperty(document, "execCommand");
     }
   });
 

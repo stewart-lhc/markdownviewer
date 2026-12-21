@@ -1,5 +1,6 @@
 import { BrandLink } from "@/components/brand/brand-link";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { HomeWorkspaceAction } from "@/components/landing/home-draft";
 import { MobileTopbarMenu } from "@/components/landing/mobile-topbar-menu";
 import { SiteThemeSwitcher } from "@/components/landing/site-theme-switcher";
 import { localizePath, type Locale } from "@/lib/i18n/locales";
@@ -64,13 +65,17 @@ export function LandingTopbar({
             {messages.privacy}
           </a>
         </div>
-        <a
-          aria-current={isCurrentPath(currentPath, "/workspace") ? "page" : undefined}
-          className="ghost-link ghost-link--primary"
-          href={localizePath("/workspace", locale)}
-        >
-          {messages.workspace}
-        </a>
+        {currentPath === "/" ? (
+          <HomeWorkspaceAction locale={locale} label={messages.workspace} />
+        ) : (
+          <a
+            aria-current={isCurrentPath(currentPath, "/workspace") ? "page" : undefined}
+            className="ghost-link ghost-link--primary"
+            href={localizePath("/workspace", locale)}
+          >
+            {messages.workspace}
+          </a>
+        )}
         <MobileTopbarMenu
           currentPath={currentPath}
           githubIcon={<GithubMark />}

@@ -1,3 +1,8 @@
+import {
+  getIpAddressFamily,
+  isPublicIpAddress
+} from "@/lib/workspace/public-address";
+
 export type SourceType = "github" | "gist" | "remote" | "markdown";
 
 export type NormalizedSource = {
@@ -5,12 +10,53 @@ export type NormalizedSource = {
   original: string;
   resolvedUrl?: string;
   gistId?: string;
+  githubRepository?: {
+    owner: string;
+    repo: string;
+  };
 };
 
 const githubBlobPattern = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/(blob|raw)\/(.+)$/i;
 const gistPattern = /^https:\/\/gist\.github\.com\/(?:[^/]+\/)?([a-f0-9]{5,})(?:\/.*)?(?:[?#].*)?$/i;
 const githubRawPattern = /^https:\/\/raw\.githubusercontent\.com\/.+/i;
 const remoteUrlPattern = /^https?:\/\/.+/i;
+const githubOwnerPattern = /^[a-z0-9](?:[a-z0-9-]{0,38})$/i;
+const githubRepositoryPattern = /^(?!\.{1,2}$)[a-z0-9._-]{1,100}$/i;
+const githubReservedTopLevelRoutes = new Set([
+  "about",
+  "account",
+  "apps",
+  "codespaces",
+  "collections",
+  "customer-stories",
+  "dashboard",
+  "enterprise",
+  "events",
+  "explore",
+  "features",
+  "issues",
+  "join",
+  "login",
+  "marketplace",
+  "new",
+  "notifications",
+  "organizations",
+  "orgs",
+  "pricing",
+  "pulls",
+  "resources",
+  "search",
+  "security",
+  "settings",
+  "site",
+  "solutions",
+  "signup",
+  "sponsors",
+  "stars",
+  "topics",
+  "trending",
+  "users"
+]);
 
 const blockedHostnames = new Set(["localhost", "0.0.0.0"]);
 
@@ -18,46 +64,67 @@ function stripUrlNoise(value: string) {
   return value.replace(/[?#].*$/, "");
 }
 
-function isPrivateIPv4(hostname: string) {
-  const parts = hostname.split(".").map((part) => Number.parseInt(part, 10));
+export function parseGitHubRepositoryRoot(value: string) {
+  try {
+    const url = new URL(value);
 
-  if (parts.length !== 4 || parts.some((part) => Number.isNaN(part) || part < 0 || part > 255)) {
-    return false;
+    if (
+      url.protocol !== "https:" ||
+      url.hostname.toLowerCase() !== "github.com" ||
+      url.username ||
+      url.password
+    ) {
+      return undefined;
+    }
+
+    const pathMatch = url.pathname.match(/^\/([^/]+)\/([^/]+)\/?$/);
+
+    if (!pathMatch) {
+      return undefined;
+    }
+
+    const [, owner, rawRepo] = pathMatch;
+    const repo = rawRepo.toLowerCase().endsWith(".git")
+      ? rawRepo.slice(0, -4)
+      : rawRepo;
+
+    if (
+      githubReservedTopLevelRoutes.has(owner.toLowerCase()) ||
+      !githubOwnerPattern.test(owner) ||
+      !githubRepositoryPattern.test(repo)
+    ) {
+      return undefined;
+    }
+
+    return { owner, repo };
+  } catch {
+    return undefined;
   }
-
-  const [first, second] = parts;
-
-  return (
-    first === 10 ||
-    first === 127 ||
-    (first === 172 && second >= 16 && second <= 31) ||
-    (first === 192 && second === 168) ||
-    (first === 169 && second === 254)
-  );
-}
-
-function isBlockedIPv6Literal(hostname: string) {
-  if (!hostname.startsWith("[") || !hostname.endsWith("]")) {
-    return false;
-  }
-
-  return true;
 }
 
 export function isAllowedRemoteUrl(value: string) {
   try {
     const url = new URL(value);
-    const hostname = url.hostname.toLowerCase();
+    const hostname = url.hostname.toLowerCase().replace(/\.$/, "");
+    const unwrappedHostname = hostname.startsWith("[") && hostname.endsWith("]")
+      ? hostname.slice(1, -1)
+      : hostname;
+    const addressFamily = getIpAddressFamily(unwrappedHostname);
 
-    if (url.protocol !== "http:" && url.protocol !== "https:") {
+    if (
+      (url.protocol !== "http:" && url.protocol !== "https:") ||
+      !hostname ||
+      url.username ||
+      url.password
+    ) {
       return false;
     }
 
     if (
       blockedHostnames.has(hostname) ||
+      hostname.endsWith(".localhost") ||
       hostname.endsWith(".local") ||
-      isBlockedIPv6Literal(hostname) ||
-      isPrivateIPv4(hostname)
+      (addressFamily !== 0 && !isPublicIpAddress(unwrappedHostname))
     ) {
       return false;
     }
@@ -71,7 +138,7 @@ export function isAllowedRemoteUrl(value: string) {
 export function detectSourceType(input: string): SourceType {
   const value = input.trim();
 
-  if (githubBlobPattern.test(value)) {
+  if (githubBlobPattern.test(value) || parseGitHubRepositoryRoot(value)) {
     return "github";
   }
 
@@ -95,6 +162,16 @@ export function normalizeSourceInput(input: string): NormalizedSource {
   const value = input.trim();
 
   if (type === "github") {
+    const githubRepository = parseGitHubRepositoryRoot(value);
+
+    if (githubRepository) {
+      return {
+        type,
+        original: value,
+        githubRepository
+      };
+    }
+
     const match = value.match(githubBlobPattern);
 
     if (match) {

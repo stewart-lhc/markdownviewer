@@ -1655,6 +1655,14 @@ html[data-theme="signal"] {
   gap: 0;
 }
 
+/* The two scroll offsets change together. Let the compositor keep their
+   scrolling contents independent without transforming fullscreen controls. */
+@media screen and (min-width: 721px) {
+  .workspace-grid[data-mode="split"] :is(.workspace-editor-surface, .workspace-editor-input, .workspace-reader-body) {
+    will-change: scroll-position;
+  }
+}
+
 .workspace-grid[data-mode="preview"] {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -1676,6 +1684,10 @@ html[data-theme="signal"] {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+.workspace-card.workspace-pane {
+  backdrop-filter: none;
 }
 
 .workspace-pane--editor,
@@ -2977,12 +2989,12 @@ html[data-theme="signal"] {
 .workspace-editor-surface,
 .workspace-editor-input {
   margin: 0;
+  padding: calc(14px + var(--source-before, 0px)) 16px calc(14px + var(--source-after, 0px));
   width: 100%;
   height: 100%;
 }
 
 .workspace-editor-surface {
-  padding: 14px 16px;
   border: 0;
   background: transparent;
   color: var(--editor-surface-text);
@@ -3005,7 +3017,6 @@ html[data-theme="signal"] {
 }
 
 .workspace-editor-input {
-  padding: 14px 16px;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -3124,6 +3135,35 @@ html[data-theme="signal"] {
 .workspace-reader-body .markdown-body > * {
   content-visibility: auto;
   contain-intrinsic-size: auto 96px;
+}
+
+.workspace-reader-body .markdown-body > .markdown-chunk,
+.markdown-body > .markdown-chunk {
+  display: grid;
+  gap: inherit;
+  min-width: 0;
+  /* Keep real section heights for outline jumps and scroll restoration. */
+  content-visibility: visible;
+  contain-intrinsic-size: none;
+  contain: layout style;
+}
+
+.markdown-chunk > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Fullscreen controls must escape paint containment. */
+.markdown-body > .markdown-chunk:has(.mermaid-frame) {
+  contain: style;
+}
+
+@media print {
+  .markdown-body > .markdown-chunk,
+  .workspace-reader-body .markdown-body > * {
+    content-visibility: visible;
+    contain-intrinsic-size: none;
+  }
 }
 
 .workspace-reader-body .markdown-body > .code-frame,
@@ -3872,6 +3912,7 @@ html[data-theme="night"] .md-token--code-line {
 
 .workspace-editor-surface--stackedit .cledit-section {
   display: block;
+  contain: layout style;
   min-height: 1.56em;
   color: var(--md-block-text);
 }

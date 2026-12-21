@@ -1,52 +1,171 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { POST } from "@/app/api/import/route";
+import * as importRoute from "@/app/api/import/route";
+import { importError } from "@/lib/server/import-errors";
+import {
+  createImportPostHandler,
+  maxImportRequestBodyBytes
+} from "@/lib/server/import-route-handler";
+
+function request(body: string, headers: HeadersInit = {}) {
+  return new Request("https://markdownviewer.run/api/import", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      ...headers
+    },
+    body
+  });
+}
 
 describe("import api route", () => {
   afterEach(() => {
-    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it("only exports supported Next.js route fields", () => {
+    expect(Object.keys(importRoute).sort()).toEqual(["POST", "runtime"]);
   });
 
   it("fetches remote Markdown server-side and returns a normalized payload", async () => {
-    const fetcher = vi.fn().mockResolvedValue({
-      ok: true,
-      headers: new Headers({ "content-type": "text/markdown" }),
-      text: async () => "# Server imported"
+    const loadSource = vi.fn().mockResolvedValue({
+      label: "Remote source",
+      markdown: "# Server imported",
+      resolvedUrl: "https://example.com/readme.md",
+      sourceContext: {
+        kind: "remote",
+        documentUrl: "https://example.com/readme.md"
+      }
     });
-
-    vi.stubGlobal("fetch", fetcher);
-
-    const response = await POST(
-      new Request("https://markdownviewer.run/api/import", {
-        method: "POST",
-        body: JSON.stringify({ source: "https://example.com/readme.md" })
-      })
+    const post = createImportPostHandler({
+      loadSource
+    });
+    const response = await post(
+      request(JSON.stringify({ source: "https://example.com/readme.md" }))
     );
 
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
       label: "Remote source",
       markdown: "# Server imported",
-      resolvedUrl: "https://example.com/readme.md"
+      resolvedUrl: "https://example.com/readme.md",
+      sourceContext: {
+        kind: "remote",
+        documentUrl: "https://example.com/readme.md"
+      }
     });
-    expect(fetcher).toHaveBeenCalledWith("https://example.com/readme.md");
+    expect(loadSource).toHaveBeenCalledWith("https://example.com/readme.md");
   });
 
-  it("returns a clear error for blocked local imports", async () => {
-    const fetcher = vi.fn();
-
-    vi.stubGlobal("fetch", fetcher);
-
-    const response = await POST(
-      new Request("https://markdownviewer.run/api/import", {
-        method: "POST",
-        body: JSON.stringify({ source: "http://localhost/readme.md" })
-      })
+  it("returns a stable error for blocked local imports without leaking the source", async () => {
+    const loadSource = vi.fn().mockRejectedValue(
+      importError(
+        "IMPORT_URL_BLOCKED",
+        "Only public HTTP(S) Markdown URLs can be imported.",
+        403
+      )
     );
+    const post = createImportPostHandler({
+      loadSource
+    });
+    const response = await post(
+      request(JSON.stringify({ source: "http://localhost/private-roadmap.md" }))
+    );
+    const payload = await response.json();
 
-    expect(response.status).toBe(502);
-    expect(await response.json()).toMatchObject({
+    expect(response.status).toBe(403);
+    expect(payload).toEqual({
+      code: "IMPORT_URL_BLOCKED",
       error: "Only public HTTP(S) Markdown URLs can be imported."
     });
-    expect(fetcher).not.toHaveBeenCalled();
+    expect(JSON.stringify(payload)).not.toContain("private-roadmap");
+  });
+
+  it("stops reading an oversized request body before calling the loader", async () => {
+    const loadSource = vi.fn();
+    const post = createImportPostHandler({
+      loadSource
+    });
+    const response = await post(
+      request("x".repeat(maxImportRequestBodyBytes + 1))
+    );
+
+    expect(response.status).toBe(413);
+    expect(await response.json()).toEqual({
+      code: "IMPORT_REQUEST_TOO_LARGE",
+      error: "The import request body is too large."
+    });
+    expect(loadSource).not.toHaveBeenCalled();
+  });
+
+  it("requires JSON and keeps the server import endpoint URL-only", async () => {
+    const loadSource = vi.fn();
+    const post = createImportPostHandler({
+      loadSource
+    });
+    const unsupported = await post(
+      request("source=https://example.com/README.md", { "content-type": "text/plain" })
+    );
+    const pasted = await post(
+      request(JSON.stringify({ source: "# Pasted Markdown stays in the browser" }))
+    );
+
+    expect(unsupported.status).toBe(415);
+    expect(await unsupported.json()).toEqual({
+      code: "IMPORT_UNSUPPORTED_REQUEST_MEDIA_TYPE",
+      error: "Import requests must use application/json."
+    });
+    expect(pasted.status).toBe(400);
+    expect(await pasted.json()).toMatchObject({ code: "IMPORT_SOURCE_REQUIRED" });
+    expect(loadSource).not.toHaveBeenCalled();
+  });
+
+  it.each(["null", "[]", "42"])(
+    "returns a stable client error for a non-object JSON body: %s",
+    async (body) => {
+      const loadSource = vi.fn();
+      const post = createImportPostHandler({
+        loadSource
+      });
+      const response = await post(request(body));
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ code: "IMPORT_SOURCE_REQUIRED" });
+      expect(loadSource).not.toHaveBeenCalled();
+    }
+  );
+
+  it("rejects an oversized source field even when the JSON envelope is below its cap", async () => {
+    const loadSource = vi.fn();
+    const post = createImportPostHandler({
+      loadSource
+    });
+    const response = await post(
+      request(JSON.stringify({ source: `https://example.com/${"a".repeat(4_100)}.md` }))
+    );
+
+    expect(response.status).toBe(413);
+    expect(await response.json()).toMatchObject({ code: "IMPORT_REQUEST_TOO_LARGE" });
+    expect(loadSource).not.toHaveBeenCalled();
+  });
+
+  it("normalizes unexpected loader failures without leaking their message", async () => {
+    const loadSource = vi.fn().mockRejectedValue(
+      new Error("upstream exposed https://example.com/private-roadmap.md?token=secret")
+    );
+    const post = createImportPostHandler({
+      loadSource
+    });
+    const response = await post(
+      request(JSON.stringify({ source: "https://example.com/readme.md" }))
+    );
+    const payload = await response.json();
+
+    expect(response.status).toBe(502);
+    expect(payload).toEqual({
+      code: "IMPORT_FETCH_FAILED",
+      error: "Failed to fetch the requested Markdown source."
+    });
+    expect(JSON.stringify(payload)).not.toContain("private-roadmap");
+    expect(JSON.stringify(payload)).not.toContain("secret");
   });
 });

@@ -79,8 +79,11 @@ function prefixLines(
 
 export function applyMarkdownAction(
   markdown: string,
-  { action, selectionStart, selectionEnd }: ApplyMarkdownActionInput
+  { action, selectionStart: anchor, selectionEnd: focus }: ApplyMarkdownActionInput
 ): ApplyMarkdownActionResult {
+  // Rich selections preserve direction and can end after the editor's LF.
+  const selectionStart = Math.max(0, Math.min(anchor, focus, markdown.length));
+  const selectionEnd = Math.max(selectionStart, Math.min(Math.max(anchor, focus), markdown.length));
   switch (action) {
     case "bold":
       return wrapSelection(markdown, selectionStart, selectionEnd, "**", "**", "bold text");

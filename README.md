@@ -11,7 +11,7 @@
 
 [Live Markdown Viewer](https://markdownviewer.run/) - [Open the Workspace](https://markdownviewer.run/workspace) - [Changelog](https://markdownviewer.run/changelog) - [Star the Project](https://github.com/stewart-lhc/markdownviewer)
 
-Current product update: **26.716**. Current package release: **v0.2.0**. See [CHANGELOG.md](CHANGELOG.md) and the live [Changelog](https://markdownviewer.run/changelog) for release notes and update history.
+Product update **26.1221** · Package **v0.2.0** · [Release notes](CHANGELOG.md) · [中文更新日志](https://markdownviewer.run/zh-CN/changelog)
 
 </div>
 
@@ -35,6 +35,23 @@ It is designed to be more than a plain textarea preview. Markdownviewer gives RE
 | Convert documents to Markdown | Turn DOCX, PPTX, spreadsheets, HTML, JSON, XML, CSV, and text-heavy PDF files into Markdown tabs. |
 | Share Markdown properly | Create short stored `/share/{id}` links, then let readers open the document, edit a local copy, or use it as a template. |
 | Keep docs organized | Use persistent workspace tabs, a local Continue list, folder browsing, relative Markdown links, and save-to-disk on supported browsers. |
+
+### Edit from either side of the split view
+
+Open the [workspace](https://markdownviewer.run/workspace) and choose **Split**. In either editor, moving the caret aligns the matching preview line at the same height. Click a paragraph, table row or line of code in the preview to move the caret back to its source. Scroll the preview to pause following. Move the caret to resume.
+
+| In the preview | In the editor |
+| --- | --- |
+| Click a Mermaid flowchart node, edge or sequence message | Jump to its definition. For a named node, type inside the label to change the displayed name. Drag the diagram to pan. |
+| Click a display equation | Jump inside the delimiters. The highlight covers the equation, including the limits of an integral. |
+| Click inline math | Return to the formula in its paragraph. Superscripts and subscripts stay inside the line highlight. |
+
+### Open, save and recover documents
+
+- **Open** keeps the current tab. Choose a file, paste a document, or submit a public URL. **Blank** starts an empty editor. To paste at the cursor, use the editor’s paste command.
+- **Ctrl+S** or **Cmd+S** writes back to a connected folder with permission. For other documents it downloads a Markdown copy. Keep a copy of important work outside browser storage.
+- Use **Reopen** after closing a tab, or select a document in **Closed** in the sidebar. The browser retains up to ten closed documents. Restoring a folder document creates a draft without write access.
+- URL loading and conversion use a server. Creating a public link uploads the current document. Anyone with the link can read it.
 
 ### Feature Highlights
 
@@ -70,6 +87,8 @@ It is designed to be more than a plain textarea preview. Markdownviewer gives RE
 
 | Version | Date | Product update |
 | --- | --- | --- |
+| **26.1221** | 2026-12-21 | Added two-way split-view navigation for text, diagrams and math, recovery for closed tabs, and clearer save and export controls. |
+| **26.1216** | 2026-12-16 | Added an editable homepage preview, sample documents, file drops and direct handoff to Workspace. |
 | **26.716** | 2026-07-16 | Completed a production-led full-site SEO audit: restored one H1 per canonical page, consolidated parameterized workspace states, completed social metadata, fixed accessibility and link defects, added security headers, and refreshed machine-readable crawler resources. |
 | **26.714** | 2026-07-14 | Matched the README viewer page to current Search Console queries, expanded it to six focused FAQ answers with structured data, and moved Paste/File/Sample/URL actions directly into the landing experience with preserved activation attribution. |
 | **26.713** | 2026-07-13 | Reframed the landing page around preview, conversion, and sharing jobs; balanced focused Markdown routes into a responsive 4 + 3 directory; expanded query-informed FAQ content and structured data; and anchored the collapsed tabs-sidebar control at the workspace upper-left edge. |
@@ -201,11 +220,11 @@ On Chromium-based desktop browsers that support PWA file handling, install the a
 
 ### Share Link Storage
 
-New share links are created through `/api/share` and open at canonical `/share/{id}` URLs. This keeps links short, avoids URL-size failures for large Markdown files, and gives shared Markdown an independent public page that can be linked and crawled.
+New share links are created through `/api/share` and open at canonical `/share/{id}` URLs. Anyone with the link can read the document. Share pages request that search engines skip indexing them. Keep sensitive content out of public shares.
 
 Shared pages can open the document in the workspace, open an editable local copy, or use the shared Markdown as a template. These actions do not overwrite the original share. The browser also keeps a local Recent list for newly created shares, share copies/templates, and converted documents so returning users can continue without an account.
 
-Production deployments should provide `BLOB_READ_WRITE_TOKEN` for Vercel Blob storage. Local development uses a file-store fallback under the project workspace so share behavior can still be tested without cloud credentials.
+Production deployments use Vercel Blob with `BLOB_STORE_ID` and OIDC or `BLOB_READ_WRITE_TOKEN`. Local development uses a file-store fallback under the project workspace so share behavior can still be tested without cloud credentials.
 
 Legacy compressed `md-...` links remain readable, but new shares use stored records by default.
 
@@ -244,6 +263,8 @@ MIT License. See [LICENSE](LICENSE).
 
 ## 中文说明
 
+当前产品版本为 **26.1221**，安装包版本为 **v0.2.0**。查看[更新日志](https://markdownviewer.run/zh-CN/changelog)。
+
 ### 产品简介
 
 [markdownviewer.run](https://markdownviewer.run/) 是一个免费、开源的在线 Markdown 查看器，适合在发布前检查技术文档的真实阅读效果。你可以粘贴 Markdown、上传文件、把文档转换成 Markdown、打开本地 docs 文件夹、加载 GitHub README、加载 Gist，或预览 raw Markdown URL，并在浏览器里获得干净的实时预览。
@@ -262,6 +283,23 @@ MIT License. See [LICENSE](LICENSE).
 | 把文档转换成 Markdown | 将 DOCX、PPTX、电子表格、HTML、JSON、XML、CSV 和文本型 PDF 转成 Markdown tabs。 |
 | 正式分享 Markdown | 创建短的 `/share/{id}` 存储链接，并让读者打开、编辑本地副本或作为模板使用。 |
 | 管理一组文档 | 使用持久 workspace tabs、本地 Continue 列表、文件夹浏览、相对 Markdown link 跳转，以及支持浏览器里的保存到磁盘。 |
+
+### 在分屏两侧定位和编辑
+
+打开[工作区](https://markdownviewer.run/zh-CN/workspace)，选择**分屏**。在富文本或源码模式下移动光标，右侧会把对应行滚动到同一高度并高亮。单击右侧的段落、表格行或代码，左侧光标就会回到对应位置。手动滚动预览会暂停跟随，移动光标后恢复。
+
+| 在预览中操作 | 编辑器中的结果 |
+| --- | --- |
+| 单击 Mermaid 流程图节点、连线或时序图消息 | 定位到对应定义。有标签的节点可以直接改显示名称。拖动仍可平移图表。 |
+| 单击独立公式 | 光标落在公式定界符之间。右侧高亮覆盖整条公式，包括积分的上下限。 |
+| 单击行内公式 | 光标回到段落中的公式。高亮覆盖正文和上下标。 |
+
+### 打开、保存与恢复文档
+
+- **打开**会保留当前标签，可选择文件、整篇粘贴或提交公开链接。点**空白**可直接输入。在编辑器里粘贴会插入光标处。
+- **Ctrl+S** 或 **Cmd+S** 会把有写入权限的文件夹文档保存到原文件，其他文档则下载 Markdown 副本。重要内容请另外备份。
+- 关掉标签后可以点**重新打开**，或到侧栏的**最近关闭**恢复。当前浏览器最多保留 10 份关闭快照，可手动清空。恢复的文件夹文档是独立草稿。
+- 读取链接和转换文件需要服务器处理。创建公开链接会上传文档，任何获得链接的人都能阅读。
 
 ### 功能亮点
 
@@ -293,6 +331,12 @@ MIT License. See [LICENSE](LICENSE).
 
 | 版本 | 日期 | 产品更新 |
 | --- | --- | --- |
+| **26.1221** | 2026-12-21 | 分屏支持正文、图表和公式双向定位。新增最近关闭文档恢复，区分浏览器暂存、保存到磁盘与下载副本。 |
+| **26.1216** | 2026-12-16 | 首页支持直接编辑预览、切换示例、拖入 Markdown 文件，并将内容带入工作区。 |
+| **26.716** | 2026-07-16 | 修复重复标题、页面规范链接和无障碍问题，补齐分享图片与安全响应头。 |
+| **26.714** | 2026-07-14 | README 预览页新增粘贴、选文件、读链接和打开示例入口。 |
+| **26.713** | 2026-07-13 | 首页按预览、转换和分享任务组织入口，优化移动端布局。 |
+| **26.709** | 2026-07-09 | 完善 PWA 安装截图、工作区快捷方式和系统分享入口。 |
 | **26.705** | 2026-07-05 | 新增 Blueprint、Zine、Signal 三套更大胆的 workspace 阅读模板，包含蓝图网格、拼贴纸张、扫描线、终端面板、本地化文案、完整预览/分享/导出样式和聚焦主题测试。 |
 | **26.630** | 2026-06-30 | 新增浏览器扩展崩溃防护：当翻译或写作助手类扩展在打开文件、切换 tab 时改写 React 管理的 Markdown DOM，workspace 和分享阅读器不再被拖进错误页。 |
 | **26.620** | 2026-06-20 | 新增覆盖 workspace、编辑器、预览阅读器和分享阅读器的平台感知快捷键；tooltip 与专门快捷键弹窗会区分 Mac / Windows；并修复 editor-only 模式下快捷键导出 HTML 时可能导出空内容的问题。 |
@@ -420,11 +464,11 @@ Markdownviewer 带有 web app manifest 和 service worker，因此生产构建�
 
 ### 分享链接存储
 
-新的分享链接通过 `/api/share` 创建，并在规范的 `/share/{id}` URL 打开。这能保持链接短小，避免大 Markdown 文件导致 URL 超长，也让分享文档拥有独立公开页面，便于链接和抓取。
+新的分享链接通过 `/api/share` 创建，并在规范的 `/share/{id}` URL 打开。任何拿到链接的人都能阅读文档。分享页会请求搜索引擎不要收录，请勿分享敏感内容。
 
 分享页可以把文档打开到工作区，也可以打开一个可编辑的本地副本，或把分享内容作为模板使用。这些动作不会覆盖原分享。浏览器还会在本地保存最近创建的分享、分享副本/模板和转换后的文档，让回访用户无需账号也能继续。
 
-生产部署应配置 `BLOB_READ_WRITE_TOKEN` 以使用 Vercel Blob 存储。本地开发会使用项目工作区里的文件存储 fallback，所以没有云端凭证也能测试分享行为。
+生产环境通过 `BLOB_STORE_ID` 和 OIDC 或 `BLOB_READ_WRITE_TOKEN` 连接 Vercel Blob。本地开发会使用项目工作区里的文件存储 fallback，所以没有云端凭证也能测试分享行为。
 
 旧的压缩 `md-...` 链接仍可读取，但新的分享默认使用存储记录。
 

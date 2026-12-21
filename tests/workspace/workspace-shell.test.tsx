@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WorkspaceShell } from "@/components/workspace/workspace-shell";
 import { getBoundStackeditEditor } from "@/lib/workspace/stackedit-cledit";
 import { serializeRichEditorSurface } from "@/lib/workspace/rich-editor-surface";
@@ -28,6 +28,32 @@ const workspaceTabsWidthStorageKey = "markdownviewer.workspace.tabs.width";
 const workspaceLightTemplateStorageKey = "markdownviewer.workspace.template.light";
 const workspaceDarkTemplateStorageKey = "markdownviewer.workspace.template.dark";
 const mockedConvertDocumentToMarkdown = vi.mocked(convertDocumentToMarkdown);
+const githubSourceContext = {
+  kind: "github",
+  owner: "acme",
+  repo: "docs",
+  ref: "main",
+  path: "guides/README.md"
+} as const;
+
+function readBlobText(blob: Blob) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.addEventListener("load", () => resolve(String(reader.result)));
+    reader.addEventListener("error", () => reject(reader.error));
+    reader.readAsText(blob);
+  });
+}
+
+function readActiveStoredWorkspaceTab() {
+  const stored = JSON.parse(window.localStorage.getItem(workspaceTabsStorageKey) ?? "{}") as {
+    activeTabId?: string;
+    tabs?: Array<Record<string, unknown>>;
+  };
+
+  return stored.tabs?.find((tab) => tab.id === stored.activeTabId);
+}
 
 function readStoredRecentActivityItems() {
   const payload = JSON.parse(window.localStorage.getItem(recentActivityStorageKey) ?? "{}") as {
@@ -40,7 +66,7 @@ function readStoredRecentActivityItems() {
 function getStackeditEditor(richEditor: HTMLElement) {
   const editor = getBoundStackeditEditor(richEditor);
 
-  expect(editor).not.toBeNull();
+  if (!editor) throw new Error("Expected the editor to be ready");
   return editor;
 }
 
@@ -301,11 +327,76 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+async function openImports(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: /open in new tab|在新标签打开/i }));
+  return within(await screen.findByRole("dialog"));
+}
+
 describe("WorkspaceShell interactions", () => {
+  beforeEach(() => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+  });
+
+  it("restores more than 24 tabs, keeps file names distinct, and reopens a closed snapshot", async () => {
+    const user = userEvent.setup();
+    const tabs = Array.from({ length: 27 }, (_, i) => ({
+      id: "test-" + i, markdown: "# Same heading", sourceInput: "file:review-v" + i + ".md", sourceKind: "file-import",
+      createdAt: i + 1, updatedAt: i + 1
+    }));
+    window.localStorage.setItem(workspaceTabsStorageKey, JSON.stringify({ version: 1, activeTabId: "test-26", tabs }));
+    render(<WorkspaceShell markdown="" sourceInput="" />);
+    expect(document.querySelectorAll(".workspace-tab-button")).toHaveLength(27);
+    expect(getWorkspaceTabButton(/review-v0\.md/)).toBeInTheDocument();
+    await user.click(document.querySelector(".workspace-tab-row[data-active=true] .workspace-tab-close")!);
+    expect(document.querySelectorAll(".workspace-tab-button")).toHaveLength(26);
+    await user.click(screen.getByRole("button", { name: "Reopen" }));
+    expect(getWorkspaceTabButton(/review-v26\.md/)).toHaveAttribute("aria-current", "page");
+    expect(JSON.parse(localStorage.getItem(workspaceTabsStorageKey)!).tabs).toHaveLength(27);
+    expect(localStorage.getItem("markdownviewer.workspace.recentlyClosed")).toBeNull();
+  });
+
+  it("keeps the editor available and prevents closing an unarchived draft when storage is full", async () => {
+    const user = userEvent.setup();
+    render(<WorkspaceShell markdown="# Important" sourceInput="" />);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new DOMException("Full", "QuotaExceededError"); });
+    act(() => { window.dispatchEvent(new Event("pagehide")); });
+    expect(screen.getByText(/draft not saved/i)).toBeVisible();
+    await user.click(document.querySelector(".workspace-tab-close")!);
+    expect(screen.getByText(/recovery storage full/i)).toBeVisible();
+    expect(getWorkspaceTabButton(/Important/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /download markdown/i })).toBeEnabled();
+  });
+
+  it("does not mutate the current document or source while typing or submitting a bad URL", async () => {
+    const user = userEvent.setup();
+    const loadSource = vi.fn();
+    render(<WorkspaceShell markdown="# Keep" sourceInput="file:keep.md" loadSource={loadSource} />);
+    const dialog = await openImports(user);
+    const field = dialog.getByRole("textbox");
+    expect(field).toHaveValue("");
+    await user.type(field, "not-a-url{Enter}");
+    expect(await dialog.findByRole("alert")).toHaveTextContent(/public HTTP/i);
+    expect(loadSource).not.toHaveBeenCalled();
+    expect(field).toHaveValue("not-a-url");
+    act(() => { window.dispatchEvent(new Event("pagehide")); });
+    expect(readActiveStoredWorkspaceTab()).toMatchObject({ sourceInput: "file:keep.md", markdown: "# Keep" });
+  });
+
+  it("does not upload when the user cancels the public link confirmation", async () => {
+    const user = userEvent.setup();
+    const createShare = vi.fn();
+    render(<WorkspaceShell markdown="# Private" sourceInput="" createShare={createShare} />);
+    await user.click(screen.getByRole("button", { name: /share link/i }));
+    expect(screen.getByRole("dialog")).toHaveTextContent(/anyone with the link/i);
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(createShare).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("uses the file import control for Markdown and convertible documents", () => {
     render(<WorkspaceShell markdown="" sourceInput="" />);
 
-    const importToolbar = document.querySelector(".workspace-tabs-import-toolbar") as HTMLElement;
+    const importToolbar = document.querySelector(".document-imports") as HTMLElement;
     const fileInput = screen.getByLabelText(/upload markdown or convertible document/i) as HTMLInputElement;
 
     expect(importToolbar).not.toBeNull();
@@ -320,10 +411,10 @@ describe("WorkspaceShell interactions", () => {
     expect(screen.getByRole("complementary", { name: /open tabs/i })).toBeInTheDocument();
     expect(screen.getByTitle("First draft")).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("button", { name: /new tab/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /new tab/i }).closest(".workspace-tabs-list-actions")).not.toBeNull();
+    expect(screen.getByRole("button", { name: /blank/i }).closest(".workspace-tabs-list-actions")).not.toBeNull();
     expect(screen.getByLabelText(/markdownviewer home/i).closest(".workspace-tabs-nav")).not.toBeNull();
     expect(screen.getByRole("button", { name: /collapse tabs sidebar/i }).closest(".workspace-tabs-nav")).not.toBeNull();
-    expect(screen.getByRole("button", { name: /split/i }).closest(".workspace-tabs-footer-actions")).not.toBeNull();
+    expect(screen.getByRole("button", { name: /split/i }).closest(".document-bar")).not.toBeNull();
     expect(screen.queryByText(/^tabs$/i)).not.toBeInTheDocument();
     const sourcePanel = screen.getByTestId("source-panel");
     const richEditor = screen.getByTestId("editor-rich-surface");
@@ -339,29 +430,9 @@ describe("WorkspaceShell interactions", () => {
     expect(
       templateButton.closest(".workspace-pane-header--preview")
     ).not.toBeNull();
-    expect(
-      within(screen.getByTestId("preview-panel")).getByLabelText(/^preview font$/i).closest(".workspace-pane-header--preview")
-    ).not.toBeNull();
-    expect(
-      within(screen.getByTestId("preview-panel"))
-        .getByLabelText(/^preview font$/i)
-        .querySelector(".workspace-preview-control-icon")
-    ).not.toBeNull();
-    expect(
-      within(screen.getByTestId("preview-panel")).getByRole("button", { name: /increase preview font size/i })
-    ).toBeInTheDocument();
-    expect(
-      within(screen.getByTestId("preview-panel"))
-        .getByRole("button", { name: /increase preview font size/i })
-        .querySelector(".workspace-preview-step-icon")
-    ).not.toBeNull();
-    expect(
-      within(screen.getByTestId("preview-panel"))
-        .getByRole("button", { name: /share link/i })
-        .querySelector(".workspace-preview-share-label-full")
-    ).toBeNull();
-    expect(within(screen.getByTestId("preview-panel")).getByRole("button", { name: /share link/i })).toHaveTextContent("");
-    expect(screen.getByRole("button", { name: /^url$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^typography$/i }).closest(".workspace-pane-header--preview")).not.toBeNull();
+    expect(screen.getByRole("button", { name: /share link/i }).closest(".document-bar")).not.toBeNull();
+    expect(screen.getByRole("button", { name: /download markdown/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /contents/i }).closest(".workspace-toc")).not.toBeNull();
     expect(
       within(sourcePanel).getByRole("toolbar", { name: /markdown formatting/i }).closest(".workspace-pane-header--editor")
@@ -452,6 +523,25 @@ describe("WorkspaceShell interactions", () => {
     });
   });
 
+  it("passes the complete long document to print in each view without switching the editor", async () => {
+    const user = userEvent.setup();
+    const markdown = Array.from({ length: 160 }, (_, i) => "## Section " + i + "\n\nBody").join("\n\n");
+    const print = vi.spyOn(window, "print").mockImplementation(() => {
+      const doc = document.querySelector(".workspace-reader-body");
+      expect(doc?.querySelectorAll("h2")).toHaveLength(160);
+      expect(doc).toHaveTextContent("Section 159");
+    });
+    render(<WorkspaceShell markdown={markdown} mode="split" sourceInput="" />);
+    for (const mode of ["split", "preview", "editor"] as const) {
+      await switchWorkspaceMode(user, mode);
+      const count = print.mock.calls.length;
+      fireEvent.keyDown(window, { key: "p", code: "KeyP", ctrlKey: true });
+      await waitFor(() => expect(print).toHaveBeenCalledTimes(count + 1));
+      expect(screen.getByTestId("workspace-grid")).toHaveAttribute("data-mode", mode);
+      expect(document.querySelector(".document-export-copy")).toBeNull();
+    }
+  });
+
   it("exports HTML from editor-only mode after mounting the preview", async () => {
     const exportedBlobs: Blob[] = [];
     const createObjectURL = vi.fn((blob: Blob) => {
@@ -480,7 +570,7 @@ describe("WorkspaceShell interactions", () => {
       expect(createObjectURL).toHaveBeenCalledTimes(1);
     });
 
-    expect(screen.getByTestId("workspace-grid")).toHaveAttribute("data-mode", "split");
+    expect(screen.getByTestId("workspace-grid")).toHaveAttribute("data-mode", "editor");
     const exportedHtml = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
 
@@ -602,7 +692,7 @@ describe("WorkspaceShell interactions", () => {
       "Paste",
       "Blank",
       "File",
-      "Folder"
+      "Open"
     ]);
 
     await user.click(within(dialog).getByRole("button", { name: /blank/i }));
@@ -614,15 +704,88 @@ describe("WorkspaceShell interactions", () => {
     });
   });
 
+  it("does not inherit remote source context into a blank tab", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <WorkspaceShell
+        markdown="# Remote"
+        sourceContext={githubSourceContext}
+        sourceInput="https://github.com/acme/docs/blob/main/guides/README.md"
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: /new tab/i }));
+    const dialog = await screen.findByRole("dialog", { name: /new tab/i }, { timeout: 5000 });
+    await user.click(within(dialog).getByRole("button", { name: /blank/i }));
+
+    const richEditor = await screen.findByTestId("editor-rich-surface");
+    await waitFor(() => {
+      expect(getBoundStackeditEditor(richEditor)).not.toBeNull();
+    }, { timeout: 10000 });
+    const editor = getStackeditEditor(richEditor);
+    act(() => {
+      editor.replace(0, editor.getContent().length, "# Blank local\n\n![Blank](./blank.png)\n");
+    });
+    await switchWorkspaceMode(user, "preview");
+
+    expect(await screen.findByRole("img", { name: "Blank" })).toHaveAttribute("src", "./blank.png");
+  });
+
+  it("clears a remote source context when a local file replaces the active tab", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <WorkspaceShell
+        markdown="# Remote"
+        sourceContext={githubSourceContext}
+        sourceInput="https://github.com/acme/docs/blob/main/guides/README.md"
+      />
+    );
+
+    await user.upload(
+      screen.getByLabelText(/upload markdown or convertible document/i),
+      new File(["# Local file\n\n![Local](./local.png)"], "local.md", { type: "text/markdown" })
+    );
+
+    expect(await screen.findByRole("img", { name: "Local" })).toHaveAttribute("src", "./local.png");
+    window.dispatchEvent(new Event("pagehide"));
+    expect(readActiveStoredWorkspaceTab()).not.toHaveProperty("sourceContext");
+  });
+
+  it("clears a remote source context when pasted Markdown replaces the active tab", async () => {
+    const user = userEvent.setup();
+
+    Object.defineProperty(window.navigator, "clipboard", {
+      configurable: true,
+      value: { readText: vi.fn().mockResolvedValue("# Pasted local\n\n![Pasted](./pasted.png)") }
+    });
+
+    render(
+      <WorkspaceShell
+        markdown="# Remote"
+        sourceContext={githubSourceContext}
+        sourceInput="https://github.com/acme/docs/blob/main/guides/README.md"
+      />
+    );
+
+    await user.click((await openImports(user)).getByRole("button", { name: /^paste$/i }));
+
+    expect(await screen.findByRole("img", { name: "Pasted" })).toHaveAttribute("src", "./pasted.png");
+    window.dispatchEvent(new Event("pagehide"));
+    expect(readActiveStoredWorkspaceTab()).not.toHaveProperty("sourceContext");
+  });
+
   it("imports a pasted URL into a new workspace tab", async () => {
     const user = userEvent.setup();
     const pastedUrl = "https://github.com/BuilderPulse/BuilderPulse/blob/main/zh%2F2026%2F2026-06-09.md";
     const readText = vi.fn().mockResolvedValue(pastedUrl);
     const loadSource = vi.fn().mockResolvedValue({
-      markdown: "# BuilderPulse 2026-06-09",
+      markdown: "# BuilderPulse 2026-06-09\n\n![Remote shot](./images/shot.png)",
       label: "GitHub source",
       resolvedUrl:
-        "https://raw.githubusercontent.com/BuilderPulse/BuilderPulse/main/zh%2F2026%2F2026-06-09.md"
+        "https://raw.githubusercontent.com/BuilderPulse/BuilderPulse/main/zh%2F2026%2F2026-06-09.md",
+      sourceContext: githubSourceContext
     });
 
     Object.defineProperty(window.navigator, "clipboard", {
@@ -640,16 +803,18 @@ describe("WorkspaceShell interactions", () => {
     });
     expect(getWorkspaceTabButton(/builderpulse 2026-06-09/i)).toHaveAttribute("aria-current", "page");
     expect(await findPreviewHeading("BuilderPulse 2026-06-09", { level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Remote shot" })).toHaveAttribute(
+      "src",
+      "https://raw.githubusercontent.com/acme/docs/main/guides/images/shot.png"
+    );
   });
 
-  it("shows a localized folder fallback when the browser does not support directory access", async () => {
+  it("hides the folder action when the browser does not support directory access", async () => {
     const user = userEvent.setup();
 
     render(<WorkspaceShell markdown="" sourceInput="" locale="zh-CN" />);
 
-    await user.click(screen.getByRole("button", { name: "打开文件夹" }));
-
-    expect(await screen.findByText(/Chrome\/Edge 桌面/)).toBeInTheDocument();
+    expect((await openImports(user)).queryByRole("button", { name: "打开文件夹" })).not.toBeInTheDocument();
   });
 
   it("opens a local folder and switches between files from the folder rail", async () => {
@@ -659,7 +824,7 @@ describe("WorkspaceShell interactions", () => {
 
     render(<WorkspaceShell markdown="" sourceInput="" />);
 
-    await user.click(screen.getByRole("button", { name: /^folder$/i }));
+    await user.click((await openImports(user)).getByRole("button", { name: /^folder$/i }));
 
     expect(showDirectoryPicker).toHaveBeenCalledWith({ mode: "readwrite" });
     expect(await screen.findByLabelText(/local folder files/i)).toBeInTheDocument();
@@ -678,6 +843,27 @@ describe("WorkspaceShell interactions", () => {
     expect(await findPreviewHeading("Guide", { level: 1 })).toBeInTheDocument();
   });
 
+  it("clears a remote source context when a folder document replaces the active tab", async () => {
+    const user = userEvent.setup();
+    const { root } = createFolderFixture();
+    mockDirectoryPicker(root);
+
+    render(
+      <WorkspaceShell
+        markdown="# Remote"
+        sourceContext={githubSourceContext}
+        sourceInput="https://github.com/acme/docs/blob/main/guides/README.md"
+      />
+    );
+
+    await user.click((await openImports(user)).getByRole("button", { name: /^folder$/i }));
+    await user.click(await screen.findByRole("treeitem", { name: "README.md" }));
+    expect(await findPreviewHeading("Home", { level: 1 })).toBeInTheDocument();
+
+    window.dispatchEvent(new Event("pagehide"));
+    expect(readActiveStoredWorkspaceTab()).not.toHaveProperty("sourceContext");
+  });
+
   it("writes the active folder file back to disk with Ctrl+S", async () => {
     const user = userEvent.setup();
     const { readme, root } = createFolderFixture();
@@ -685,7 +871,7 @@ describe("WorkspaceShell interactions", () => {
 
     render(<WorkspaceShell markdown="" sourceInput="" />);
 
-    await user.click(screen.getByRole("button", { name: /^folder$/i }));
+    await user.click((await openImports(user)).getByRole("button", { name: /^folder$/i }));
     await user.click(await screen.findByRole("treeitem", { name: "README.md" }));
     await switchWorkspaceMode(user, "editor");
     await user.click(screen.getByRole("button", { name: /raw/i }));
@@ -716,7 +902,7 @@ describe("WorkspaceShell interactions", () => {
     mockDirectoryPicker(root);
     render(<WorkspaceShell markdown="" sourceInput="" />);
 
-    await user.click(screen.getByRole("button", { name: /^folder$/i }));
+    await user.click((await openImports(user)).getByRole("button", { name: /^folder$/i }));
     await user.click(await screen.findByRole("treeitem", { name: "README.md" }));
     await switchWorkspaceMode(user, "editor");
     await user.click(screen.getByRole("button", { name: /raw/i }));
@@ -744,7 +930,7 @@ describe("WorkspaceShell interactions", () => {
 
     render(<WorkspaceShell markdown="" sourceInput="" />);
 
-    await user.click(screen.getByRole("button", { name: /^folder$/i }));
+    await user.click((await openImports(user)).getByRole("button", { name: /^folder$/i }));
     await screen.findByRole("treeitem", { name: "Untitled.md" });
     await user.click(screen.getByRole("button", { name: /new file/i }));
 
@@ -760,7 +946,7 @@ describe("WorkspaceShell interactions", () => {
 
     render(<WorkspaceShell markdown="" sourceInput="" />);
 
-    await user.click(screen.getByRole("button", { name: /^folder$/i }));
+    await user.click((await openImports(user)).getByRole("button", { name: /^folder$/i }));
     await user.click(await screen.findByRole("treeitem", { name: "README.md" }));
 
     const previewPanel = screen.getByTestId("preview-panel");
@@ -784,14 +970,14 @@ describe("WorkspaceShell interactions", () => {
     expect(container.querySelector(".workspace-header-title")).not.toBeInTheDocument();
     expect(screen.getByLabelText(/markdownviewer home/i).closest(".workspace-tabs-nav")).not.toBeNull();
     expect(screen.getByRole("button", { name: /collapse tabs sidebar/i }).closest(".workspace-tabs-nav")).not.toBeNull();
-    expect(screen.getByRole("button", { name: /split/i }).closest(".workspace-tabs-footer-actions")).not.toBeNull();
+    expect(screen.getByRole("button", { name: /split/i }).closest(".document-bar")).not.toBeNull();
 
     await user.click(screen.getByRole("button", { name: /collapse tabs sidebar/i }));
 
     expect(container.querySelector(".workspace-header-title")).not.toBeInTheDocument();
     expect(container.querySelector(".workspace-page")).toHaveAttribute("data-tabs-collapsed", "true");
     expect(container.querySelector(".workspace-tabs-rail")).not.toBeInTheDocument();
-    const editorHeader = container.querySelector(".workspace-pane-header--editor") as HTMLElement;
+    const editorHeader = container.querySelector(".document-bar") as HTMLElement;
     const previewHeader = container.querySelector(".workspace-pane-header--preview") as HTMLElement;
     expect(within(editorHeader).getByRole("button", { name: /expand tabs sidebar/i })).toBeInTheDocument();
     expect(within(previewHeader).queryByRole("button", { name: /expand tabs sidebar/i })).not.toBeInTheDocument();
@@ -806,7 +992,7 @@ describe("WorkspaceShell interactions", () => {
 
     expect(screen.getByRole("complementary", { name: /open tabs/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /collapse tabs sidebar/i }).closest(".workspace-tabs-nav")).not.toBeNull();
-    expect(screen.getByRole("button", { name: /split/i }).closest(".workspace-tabs-footer-actions")).not.toBeNull();
+    expect(screen.getByRole("button", { name: /split/i }).closest(".document-bar")).not.toBeNull();
     await waitFor(() => {
       expect(window.localStorage.getItem("markdownviewer.workspace.tabs.collapsed")).toBe("false");
     });
@@ -836,7 +1022,7 @@ describe("WorkspaceShell interactions", () => {
     await user.click(screen.getByRole("button", { name: /expand tabs sidebar/i }));
     expect(page).toHaveAttribute("data-tabs-collapsed", "false");
     expect(
-      within(container.querySelector(".workspace-header") as HTMLElement).getByRole("button", {
+      within(container.querySelector(".workspace-tabs-nav") as HTMLElement).getByRole("button", {
         name: /collapse tabs sidebar/i
       })
     ).toHaveAttribute("data-icon", "close");
@@ -854,7 +1040,7 @@ describe("WorkspaceShell interactions", () => {
     await user.click(screen.getByRole("button", { name: /expand tabs sidebar/i }));
     expect(page).toHaveAttribute("data-tabs-collapsed", "false");
     expect(
-      within(container.querySelector(".workspace-header") as HTMLElement).getByRole("button", {
+      within(container.querySelector(".workspace-tabs-nav") as HTMLElement).getByRole("button", {
         name: /collapse tabs sidebar/i
       })
     ).toHaveAttribute("data-icon", "close");
@@ -866,7 +1052,7 @@ describe("WorkspaceShell interactions", () => {
       expect(screen.queryByRole("dialog", { name: /new tab/i })).not.toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole("button", { name: /new tab/i }));
+    await user.click(screen.getByRole("button", { name: "Open" }));
     await user.click(within(await screen.findByRole("dialog", { name: /new tab/i }, { timeout: 5000 })).getByRole("button", { name: /^paste$/i }));
 
     await waitFor(() => {
@@ -889,99 +1075,36 @@ describe("WorkspaceShell interactions", () => {
 
     const { container } = render(<WorkspaceShell markdown="# First tab" sourceInput="" />);
     const page = container.querySelector(".workspace-page");
-    const header = container.querySelector(".workspace-header") as HTMLElement;
-    const modeButtons = Array.from(header.querySelectorAll(".toolbar-cluster--modes .toolbar-button"));
-
+    const header = container.querySelector(".document-bar") as HTMLElement;
     expect(page).toHaveAttribute("data-compact-workspace", "true");
     expect(page).toHaveAttribute("data-tabs-collapsed", "true");
-    expect(page).toHaveAttribute("data-mobile-share-visible", "true");
-    expect(modeButtons).toHaveLength(1);
-    expect(modeButtons[0]).toHaveClass("toolbar-mode-switch-button");
-    expect(within(header).queryByTitle(/split/i)).not.toBeInTheDocument();
-    expect(container.querySelector(".workspace-tabs-rail")).toHaveAttribute("aria-hidden", "true");
-    expect(container.querySelector(".workspace-tabs-rail")).toHaveAttribute("data-open", "false");
+    expect(header.querySelectorAll(".document-modes button")).toHaveLength(2);
+    expect(within(header).getByRole("button", { name: "Preview" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(header).getByRole("button", { name: "Open" })).toBeInTheDocument();
+    expect(screen.queryByTestId("source-panel")).not.toBeInTheDocument();
   });
 
-  it("hides the mobile top bar while scrolling down and shows it when scrolling up", async () => {
+  it("keeps mobile save and share in the top bar when editing", async () => {
     mockCompactWorkspace();
-
-    const { container } = render(<WorkspaceShell markdown={"# Mobile reader\n\n" + "Text\n\n".repeat(40)} sourceInput="" />);
-    const page = container.querySelector(".workspace-page");
-    const preview = await screen.findByTestId("preview-scroll-region");
-
-    await waitFor(() => {
-      expect(page).toHaveAttribute("data-mobile-header-visible", "true");
-    });
-
-    preview.scrollTop = 140;
-    fireEvent.scroll(preview);
-
-    await waitFor(() => {
-      expect(page).toHaveAttribute("data-mobile-header-visible", "false");
-    });
-
-    preview.scrollTop = 60;
-    fireEvent.scroll(preview);
-
-    await waitFor(() => {
-      expect(page).toHaveAttribute("data-mobile-header-visible", "true");
-    });
-  });
-
-  it("collapses the mobile share slot while the editor mode has no share button", async () => {
     const user = userEvent.setup();
-
-    mockCompactWorkspace();
-
-    const { container } = render(<WorkspaceShell markdown="# Mobile editor" mode="editor" sourceInput="" />);
-    const page = container.querySelector(".workspace-page");
-
-    await waitFor(() => {
-      expect(page).toHaveAttribute("data-mobile-share-visible", "false");
-    });
-    expect(container.querySelector(".workspace-preview-mobile-share-button")).toBeNull();
-
-    await switchWorkspaceMode(user, "preview");
-
-    await waitFor(() => {
-      expect(page).toHaveAttribute("data-mobile-share-visible", "true");
-    });
-    expect(container.querySelector(".workspace-preview-mobile-share-button")).not.toBeNull();
+    render(<WorkspaceShell markdown="# Mobile" sourceInput="" />);
+    await switchWorkspaceMode(user, "editor");
+    expect(screen.getByRole("button", { name: /download markdown/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /share link/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^typography$/i })).not.toBeInTheDocument();
   });
 
-  it("keeps the mobile bottom bar hidden until the floating button opens it", async () => {
-    const user = userEvent.setup();
-
+  it("shows mobile preview controls at the top without blocking code copy", async () => {
     mockCompactWorkspace();
-
-    const { container } = render(<WorkspaceShell markdown="# Mobile controls" sourceInput="" />);
-    const page = container.querySelector(".workspace-page");
-
-    await waitFor(() => {
-      expect(page).toHaveAttribute("data-preview-controls-open", "false");
-    });
-
-    await user.click(screen.getByRole("button", { name: /show bottom bar/i }));
-
-    expect(page).toHaveAttribute("data-preview-controls-open", "true");
-    expect(screen.getByRole("button", { name: /hide bottom bar/i })).toHaveAttribute("aria-expanded", "true");
-    const mobileShareButton = container.querySelector(".workspace-preview-mobile-share-button") as HTMLElement;
-    expect(mobileShareButton).toHaveTextContent("");
-    expect(mobileShareButton.closest(".workspace-header")).not.toBeNull();
-    expect(mobileShareButton.closest(".workspace-preview-shell")).toBeNull();
-    expect(container.querySelector(".workspace-preview-bottom-bar .workspace-preview-share-button")).toBeNull();
-    const bottomControlButtons = Array.from(
-      container.querySelectorAll(".workspace-preview-bottom-bar .toolbar-button")
-    ).map((button) => button.textContent?.trim());
-    expect(bottomControlButtons).not.toEqual(expect.arrayContaining(["A-", "A+", "L-", "L+"]));
-
-    const preview = screen.getByTestId("preview-scroll-region");
-    preview.scrollTop = 120;
-    fireEvent.scroll(preview);
-
-    await waitFor(() => {
-      expect(page).toHaveAttribute("data-preview-controls-open", "false");
-    });
+    const user = userEvent.setup();
+    render(<WorkspaceShell markdown="# Mobile" sourceInput="" />);
+    expect(document.querySelector(".workspace-preview-bottom-toggle")).toBeNull();
+    const typography = screen.getByRole("button", { name: /^typography$/i });
+    expect(typography.closest(".workspace-pane-header--preview")).not.toBeNull();
+    await user.click(typography);
+    expect(screen.getByLabelText(/preview font size/i, { selector: "output" })).toHaveTextContent("15");
+    await user.keyboard("{Escape}");
+    expect(typography).toHaveFocus();
   });
 
   it("restores persisted workspace tabs from browser storage", async () => {
@@ -1001,8 +1124,9 @@ describe("WorkspaceShell interactions", () => {
           {
             createdAt: 2,
             id: "tab-beta",
-            markdown: "# Persisted beta",
+            markdown: "# Persisted beta\n\n![Persisted shot](./images/shot.png)",
             previewScrollTop: 240,
+            sourceContext: githubSourceContext,
             sourceInput: "https://example.com/beta.md",
             updatedAt: 2
           }
@@ -1017,7 +1141,7 @@ describe("WorkspaceShell interactions", () => {
     });
 
     expect(getWorkspaceTabButton(/persisted alpha/i)).toBeInTheDocument();
-    expect(screen.getAllByText("example.com")).toHaveLength(2);
+    expect(getWorkspaceTabButton(/persisted beta/i)).toHaveTextContent("example.com");
     expect(
       within(screen.getByTestId("preview-panel")).getByRole("heading", {
         level: 1,
@@ -1025,6 +1149,10 @@ describe("WorkspaceShell interactions", () => {
       })
     ).toBeInTheDocument();
     expect(screen.getByTestId("preview-scroll-region")).toHaveProperty("scrollTop", 240);
+    expect(screen.getByRole("img", { name: "Persisted shot" })).toHaveAttribute(
+      "src",
+      "https://raw.githubusercontent.com/acme/docs/main/guides/images/shot.png"
+    );
   });
 
   it("persists open workspace tabs before the page is hidden", async () => {
@@ -1226,6 +1354,7 @@ describe("WorkspaceShell interactions", () => {
 
     const previewPanel = screen.getByTestId("preview-panel");
     const previewRegion = screen.getByTestId("preview-scroll-region");
+    await user.click(screen.getByRole("button", { name: /^typography$/i }));
     const fontButton = within(previewPanel).getByRole("button", { name: /^preview font$/i });
 
     await user.click(fontButton);
@@ -1492,231 +1621,154 @@ describe("WorkspaceShell interactions", () => {
     }
   });
 
-  it("does not sync the preview when rich editor keyboard navigation does not scroll the editor", async () => {
-    const markdown = "# Title\n\n" + Array.from({ length: 120 }, (_, index) => `- item ${index}`).join("\n");
-
+  async function renderCaretDocument(
+    markdown = "# Title\n\n" + Array.from({ length: 120 }, (_, index) => "- item " + index).join("\n")
+  ) {
     render(<WorkspaceShell markdown={markdown} sourceInput="" />);
-
     const richEditor = screen.getByTestId("editor-rich-surface");
-    const preview = screen.getByTestId("preview-scroll-region") as HTMLDivElement;
-
     await waitForRichEditorReady(richEditor);
-
-    Object.defineProperties(richEditor, {
-      clientHeight: { configurable: true, value: 300 },
-      scrollHeight: { configurable: true, value: 900 },
-      scrollTop: { configurable: true, value: 0, writable: true }
-    });
-
-    Object.defineProperties(preview, {
-      clientHeight: { configurable: true, value: 400 },
-      scrollHeight: { configurable: true, value: 1600 },
-      scrollTop: { configurable: true, value: 180, writable: true }
-    });
-
-    let navigationFrame: FrameRequestCallback | undefined;
-    const requestAnimationFrame = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
-      navigationFrame = callback;
-      return 1;
-    });
-    const cancelAnimationFrame = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => undefined);
-
-    try {
-      fireEvent.keyDown(richEditor, {
-        bubbles: true,
-        code: "ArrowDown",
-        key: "ArrowDown"
-      });
-
-      const editor = getStackeditEditor(richEditor);
-      const itemStart = markdown.indexOf("- item 119");
-
-      richEditor.focus();
-      editor.selectionMgr.setSelectionStartEnd(itemStart, itemStart);
-      navigationFrame?.(0);
-
-      expect(preview.scrollTop).toBe(180);
-    } finally {
-      requestAnimationFrame.mockRestore();
-      cancelAnimationFrame.mockRestore();
-    }
-  });
-
-  it("syncs the preview to the caret block after rich editor keyboard navigation scrolls the editor", async () => {
-    const markdown = "# Title\n\n" + Array.from({ length: 120 }, (_, index) => `- item ${index}`).join("\n");
-
-    render(<WorkspaceShell markdown={markdown} sourceInput="" />);
-
-    const richEditor = screen.getByTestId("editor-rich-surface");
-    const preview = screen.getByTestId("preview-scroll-region") as HTMLDivElement;
-
-    await waitForRichEditorReady(richEditor);
-
-    Object.defineProperties(richEditor, {
-      clientHeight: { configurable: true, value: 300 },
-      scrollHeight: { configurable: true, value: 900 },
-      scrollTop: { configurable: true, value: 0, writable: true }
-    });
-
-    Object.defineProperties(preview, {
-      clientHeight: { configurable: true, value: 400 },
-      scrollHeight: { configurable: true, value: 1600 },
-      scrollTop: { configurable: true, value: 0, writable: true }
-    });
-
-    Object.defineProperty(preview, "getBoundingClientRect", {
-      configurable: true,
-      value: () =>
-        ({
-          top: 100,
-          bottom: 500,
-          left: 0,
-          right: 640,
-          width: 640,
-          height: 400,
-          x: 0,
-          y: 100,
-          toJSON: () => ({})
-        }) satisfies DOMRect
-    });
-
-    const lastListItem = within(screen.getByTestId("preview-panel")).getByText("item 119").closest("li");
-
-    expect(lastListItem).not.toBeNull();
-
-    Object.defineProperty(lastListItem as HTMLLIElement, "getBoundingClientRect", {
-      configurable: true,
-      value: () =>
-        ({
-          top: 620,
-          bottom: 654,
-          left: 0,
-          right: 620,
-          width: 620,
-          height: 34,
-          x: 0,
-          y: 620,
-          toJSON: () => ({})
-        }) satisfies DOMRect
-    });
-
-    let navigationFrame: FrameRequestCallback | undefined;
-    const requestAnimationFrame = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
-      navigationFrame = callback;
-      return 1;
-    });
-    const cancelAnimationFrame = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => undefined);
-
-    try {
-      fireEvent.keyDown(richEditor, {
-        bubbles: true,
-        code: "ArrowDown",
-        key: "ArrowDown"
-      });
-
-      const editor = getStackeditEditor(richEditor);
-      const itemStart = markdown.indexOf("- item 119");
-
-      richEditor.focus();
-      editor.selectionMgr.setSelectionStartEnd(itemStart, itemStart);
-      richEditor.scrollTop = 300;
-      navigationFrame?.(0);
-
-      expect(preview.scrollTop).toBe(424);
-    } finally {
-      requestAnimationFrame.mockRestore();
-      cancelAnimationFrame.mockRestore();
-    }
-  });
-
-  it("does not jump the preview when the rich editor selection changes without an editor scroll", async () => {
-    render(
-      <WorkspaceShell
-        markdown={"# Title\n\n" + Array.from({ length: 120 }, (_, index) => `- item ${index}`).join("\n")}
-        sourceInput=""
-      />
-    );
-
-    const richEditor = screen.getByTestId("editor-rich-surface");
-    const preview = screen.getByTestId("preview-scroll-region") as HTMLDivElement;
-
-    await waitForRichEditorReady(richEditor);
-
-    Object.defineProperties(preview, {
-      clientHeight: { configurable: true, value: 400 },
-      scrollHeight: { configurable: true, value: 1600 },
-      scrollTop: { configurable: true, value: 180, writable: true }
-    });
-
+    const preview = screen.getByTestId("preview-scroll-region");
+    const guide = document.querySelector<HTMLElement>(".workspace-caret-guide")!;
     const editor = getStackeditEditor(richEditor);
-    editor.selectionMgr.setSelectionStartEnd(editor.getContent().length - 20, editor.getContent().length - 20);
+    const geometry = { caretCenter: 310, rowCenter: 630 };
+    vi.spyOn(richEditor, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 100, 600, 400));
+    vi.spyOn(preview, "getBoundingClientRect").mockReturnValue(new DOMRect(600, 100, 600, 400));
+    vi.spyOn(preview.parentElement!, "getBoundingClientRect").mockReturnValue(new DOMRect(600, 60, 600, 440));
+    Object.defineProperties(preview, {
+      clientHeight: { configurable: true, value: 400 },
+      scrollHeight: { configurable: true, value: 1600 }
+    });
+    vi.spyOn(preview.firstElementChild!, "getBoundingClientRect").mockImplementation(
+      () => new DOMRect(632, 100 - preview.scrollTop, 536, 1600)
+    );
+    vi.spyOn(Range.prototype, "getBoundingClientRect").mockImplementation(function(this: Range) {
+      if (richEditor.contains(this.startContainer)) return new DOMRect(50, geometry.caretCenter - 9, 0, 18);
+      if (preview.contains(this.startContainer)) return new DOMRect(650, geometry.rowCenter - preview.scrollTop - 10, 0, 20);
+      return new DOMRect();
+    });
+    const start = markdown.indexOf("item 119");
+    const select = () => {
+      richEditor.focus();
+      editor.selectionMgr.setSelectionStartEnd(start, start);
+      document.dispatchEvent(new Event("selectionchange"));
+    };
+    return { editor, richEditor, preview, guide, geometry, select, start };
+  }
+
+  it("aligns the entire inline formula and moves to the integral below it in both directions", async () => {
+    const markdown = "行内公式 $E = mc^2$。\n\n$$\n\\int_0^1 x^2 dx = \\frac{1}{3}\n$$";
+    const { preview, richEditor, editor, guide } = await renderCaretDocument(markdown);
+    await waitFor(() => expect(preview.querySelector(".katex-display")).toBeInTheDocument());
+    Object.defineProperty(richEditor, "clientHeight", { configurable: true, value: 400 });
+    const formula = preview.querySelector("p .katex")!;
+    const integral = preview.querySelector(".katex-display .katex-html")!;
+    vi.spyOn(formula, "getBoundingClientRect").mockImplementation(() => new DOMRect(720, 618 - preview.scrollTop, 100, 24));
+    vi.spyOn(integral, "getBoundingClientRect").mockImplementation(() => new DOMRect(700, 705 - preview.scrollTop, 120, 50));
+    function placeAt(offset: number) {
+      richEditor.focus();
+      editor.selectionMgr.setSelectionStartEnd(offset, offset);
+      document.dispatchEvent(new Event("selectionchange"));
+    }
+    placeAt(markdown.indexOf("^2") + 1);
+    await waitFor(() => expect(guide).toHaveAttribute("data-source-line", "1"));
+    expect(guide.style.height).toBe("29px");
+    expect(preview.scrollTop).toBe(320);
+    placeAt(markdown.indexOf("dx"));
+    await waitFor(() => expect(guide).toHaveAttribute("data-source-line", "4"));
+    expect(preview.scrollTop).toBe(420);
+    expect(guide.style.height).toBe("56px");
+    fireEvent.click(formula.querySelector(".msupsub")!, { detail: 1 });
+    expect(editor.selectionMgr.selectionStart).toBe(markdown.indexOf("E ="));
+    fireEvent.click(integral, { detail: 1 });
+    expect(editor.selectionMgr.selectionStart).toBe(markdown.indexOf("\\int"));
+  });
+
+  it("moves the editing caret to a clicked preview row and ignores a queued scroll at the same position", async () => {
+    const { preview, richEditor, editor, guide, start, geometry } = await renderCaretDocument();
+    Object.defineProperties(richEditor, {
+      clientHeight: { configurable: true, value: 400 },
+      scrollHeight: { configurable: true, value: 1600 }
+    });
+    preview.scrollTop = 320;
+    const item = preview.querySelectorAll("li")[119];
+    fireEvent.click(item, { detail: 1 });
+    fireEvent.scroll(preview);
+    await waitFor(() => expect(guide).toHaveAttribute("data-source-line", "122"));
+    expect(richEditor).toHaveFocus();
+    expect(editor.selectionMgr.selectionStart).toBe(start - 2);
+    expect(editor.selectionMgr.selectionEnd).toBe(start - 2);
+    expect(preview.scrollTop).toBe(320);
+    expect(parseFloat(guide.style.top) + parseFloat(guide.style.height) / 2 + 60).toBe(geometry.caretCenter);
+  });
+
+  it("aligns a clicked line at the caret even when the editor has not scrolled", async () => {
+    const { select, richEditor, preview, guide } = await renderCaretDocument();
+    select();
+    fireEvent.click(richEditor);
+    await waitFor(() => expect(guide).toHaveAttribute("data-source-line", "122"));
+    expect(preview.scrollTop).toBe(320);
+    expect(parseFloat(guide.style.top) + parseFloat(guide.style.height) / 2 + 60).toBe(310);
+    expect(richEditor.scrollTop).toBe(0);
+    expect(preview.contains(guide)).toBe(false);
+    expect(richEditor).toHaveFocus();
+    richEditor.blur();
+    expect(guide).not.toBeVisible();
+  });
+
+  it.each([0, 300])("follows keyboard navigation with editor scrollTop %i", async (top) => {
+    const { richEditor, select, preview, guide, geometry } = await renderCaretDocument();
+    preview.scrollTop = 180;
+    select();
+    await waitFor(() => expect(preview.scrollTop).toBe(320));
+    geometry.caretCenter = 370;
+    fireEvent.keyDown(richEditor, { code: "ArrowDown", key: "ArrowDown" });
+    richEditor.scrollTop = top;
+    fireEvent.scroll(richEditor);
+    fireEvent.keyUp(richEditor, { code: "ArrowDown", key: "ArrowDown" });
+    await waitFor(() => expect(preview.scrollTop).toBe(260));
+    expect(guide).toBeVisible();
+    expect(richEditor.scrollTop).toBe(top);
+  });
+
+  it("keeps following when lazy preview content shrinks and clamps the scroll position", async () => {
+    const { select, preview, guide, geometry, richEditor } = await renderCaretDocument();
+    select();
+    await waitFor(() => expect(preview.scrollTop).toBe(320));
+    fireEvent.scroll(preview); // The original programmatic scroll has already completed.
+    Object.defineProperty(preview, "scrollHeight", { configurable: true, value: 660 });
+    preview.scrollTop = 260;
+    geometry.rowCenter = 540;
+    fireEvent.scroll(preview);
+    expect(guide).toBeVisible();
+    await waitFor(() => expect(preview.scrollTop).toBe(230));
+    expect(richEditor.scrollTop).toBe(0);
+  });
+
+  it("marks the insertion point on a blank line without highlighting the previous heading", async () => {
+    const { editor, richEditor, preview, guide } = await renderCaretDocument();
+    vi.spyOn(preview.querySelector("h1")!, "getBoundingClientRect").mockReturnValue(new DOMRect(632, 123, 536, 40));
+    richEditor.focus();
+    editor.selectionMgr.setSelectionStartEnd(8, 8);
     document.dispatchEvent(new Event("selectionchange"));
-
-    expect(preview.scrollTop).toBe(180);
+    await waitFor(() => expect(guide).toHaveAttribute("data-source-line", "2"));
+    expect(guide.style.height).toBe("3px");
+    expect(preview.style.getPropertyValue("--caret-before")).toBe("142px");
+    richEditor.blur();
+    expect(preview.style.getPropertyValue("--caret-before")).toBe("0px");
   });
 
-  it("resyncs the preview to the active markdown block after rich editor line edits", async () => {
-    render(
-      <WorkspaceShell
-        markdown={"# Title\n\n" + Array.from({ length: 120 }, (_, index) => `- item ${index}`).join("\n")}
-        sourceInput=""
-      />
-    );
-
-    const richEditor = screen.getByTestId("editor-rich-surface");
-    const preview = screen.getByTestId("preview-scroll-region") as HTMLDivElement;
-
-    await waitForRichEditorReady(richEditor);
-
-    Object.defineProperties(preview, {
-      clientHeight: { configurable: true, value: 400 },
-      scrollHeight: { configurable: true, value: 1600 },
-      scrollTop: { configurable: true, value: 0, writable: true }
-    });
-
-    Object.defineProperty(preview, "getBoundingClientRect", {
-      configurable: true,
-      value: () =>
-        ({
-          top: 100,
-          bottom: 500,
-          left: 0,
-          right: 640,
-          width: 640,
-          height: 400,
-          x: 0,
-          y: 100,
-          toJSON: () => ({})
-        }) satisfies DOMRect
-    });
-
-    const lastListItem = within(screen.getByTestId("preview-panel")).getByText("item 119").closest("li");
-
-    expect(lastListItem).not.toBeNull();
-
-    Object.defineProperty(lastListItem as HTMLLIElement, "getBoundingClientRect", {
-      configurable: true,
-      value: () =>
-        ({
-          top: 620,
-          bottom: 654,
-          left: 0,
-          right: 620,
-          width: 620,
-          height: 34,
-          x: 0,
-          y: 620,
-          toJSON: () => ({})
-        }) satisfies DOMRect
-    });
-
-    const editor = getStackeditEditor(richEditor);
-    editor.selectionMgr.setSelectionStartEnd(editor.getContent().length - 1, editor.getContent().length - 1);
-    editor.replace(editor.getContent().length - 1, editor.getContent().length - 1, "\n");
-
-    await waitFor(() => {
-      expect(preview.scrollTop).toBe(424);
-    });
+  it("refreshes the active row after markup changes and yields when the reader scrolls", async () => {
+    const { select, preview, editor, start, geometry, guide } = await renderCaretDocument();
+    select();
+    await waitFor(() => expect(preview.scrollTop).toBe(320));
+    geometry.rowCenter = 760;
+    act(() => editor.replace(start, start, "edited "));
+    await waitFor(() => expect(preview.scrollTop).toBe(450));
+    expect(guide).toHaveAttribute("data-source-line", "122");
+    preview.scrollTop = 260;
+    fireEvent.scroll(preview);
+    expect(guide).not.toBeVisible();
+    expect(preview.scrollTop).toBe(260);
   });
 
   it("imports markdown from a url and lets the reader pick from the template palette", async () => {
@@ -1768,7 +1820,7 @@ describe("WorkspaceShell interactions", () => {
 
     expect(screen.queryByLabelText(/markdown source url/i)).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /^url$/i }));
+    await openImports(user);
 
     fireEvent.change(screen.getByLabelText(/markdown source url/i), {
       target: { value: "https://example.com/readme.md" }
@@ -1800,15 +1852,17 @@ describe("WorkspaceShell interactions", () => {
     expect(document.documentElement.dataset.theme).toBe("graphite");
     expect(screen.getByRole("button", { name: /template: graphite/i })).toBeInTheDocument();
 
-    await user.click(within(screen.getByTestId("preview-panel")).getByRole("button", { name: /^more$/i }));
-    await user.click(within(screen.getByRole("menu")).getByRole("button", { name: /export html/i }));
+    await user.click(screen.getByRole("button", { name: /^export$/i }));
+    await user.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: /export html/i }));
     expect(createObjectURL).toHaveBeenCalled();
 
-    await user.click(within(screen.getByTestId("preview-panel")).getByRole("button", { name: /^more$/i }));
-    await user.click(within(screen.getByRole("menu")).getByRole("button", { name: /export pdf/i }));
+    await user.click(screen.getByRole("button", { name: /^export$/i }));
+    await user.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: /export pdf/i }));
     expect(print).toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: /share link/i }));
+    expect(createShare).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Create public link" }));
 
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/\/share\/imported-from-url-ab12cd34$/));
@@ -1860,6 +1914,153 @@ describe("WorkspaceShell interactions", () => {
     expect(screen.queryByRole("dialog", { name: /share link/i })).not.toBeInTheDocument();
   });
 
+  it("passes remote source context when sharing the active remote document", async () => {
+    const user = userEvent.setup();
+    const createShare = vi.fn().mockResolvedValue({
+      id: "remote-share-a1b2c3d4",
+      title: "Remote share"
+    });
+    const writeText = vi.fn().mockResolvedValue(undefined);
+
+    Object.defineProperty(window.navigator, "clipboard", {
+      configurable: true,
+      value: { writeText }
+    });
+
+    render(
+      <WorkspaceShell
+        createShare={createShare}
+        markdown="# Remote share"
+        sourceContext={githubSourceContext}
+        sourceInput="https://github.com/acme/docs/blob/main/guides/README.md"
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: /share link/i }));
+    expect(createShare).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Create public link" }));
+
+    expect(createShare).toHaveBeenCalledWith(
+      "# Remote share",
+      "Remote share",
+      githubSourceContext
+    );
+  });
+
+  it("does not pass remote source context when sharing an ordinary document", async () => {
+    const user = userEvent.setup();
+    const createShare = vi.fn().mockResolvedValue({
+      id: "local-share-a1b2c3d4",
+      title: "Local share"
+    });
+    const writeText = vi.fn().mockResolvedValue(undefined);
+
+    Object.defineProperty(window.navigator, "clipboard", {
+      configurable: true,
+      value: { writeText }
+    });
+
+    render(
+      <WorkspaceShell
+        createShare={createShare}
+        markdown="# Local share"
+        sourceInput=""
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: /share link/i }));
+    expect(createShare).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Create public link" }));
+
+    expect(createShare).toHaveBeenCalledWith("# Local share", "Local share", undefined);
+  });
+
+  it("stores URL source context, preserves it across tab switches, and exports resolved markup", async () => {
+    const user = userEvent.setup();
+    const exportedBlobs: Blob[] = [];
+    const loadSource = vi.fn().mockResolvedValue({
+      label: "GitHub source",
+      markdown: "# Remote guide\n\n[API](../api.md)\n\n![Remote shot](./images/shot.png)",
+      resolvedUrl: "https://github.com/acme/docs/blob/main/guides/README.md",
+      sourceContext: githubSourceContext
+    });
+
+    Object.defineProperty(URL, "createObjectURL", {
+      configurable: true,
+      value: vi.fn((blob: Blob) => {
+        exportedBlobs.push(blob);
+        return "blob:remote-export";
+      })
+    });
+    Object.defineProperty(URL, "revokeObjectURL", {
+      configurable: true,
+      value: vi.fn()
+    });
+
+    render(<WorkspaceShell loadSource={loadSource} markdown="" sourceInput="" />);
+
+    await openImports(user);
+    fireEvent.change(screen.getByLabelText(/markdown source url/i), {
+      target: { value: "https://github.com/acme/docs/blob/main/guides/README.md" }
+    });
+    await user.click(screen.getByRole("button", { name: /^open$/i }));
+
+    expect(await screen.findByRole("img", { name: "Remote shot" })).toHaveAttribute(
+      "src",
+      "https://raw.githubusercontent.com/acme/docs/main/guides/images/shot.png"
+    );
+
+    await user.click(screen.getByRole("button", { name: /new tab/i }));
+    const dialog = await screen.findByRole("dialog", { name: /new tab/i }, { timeout: 5000 });
+    await user.click(within(dialog).getByRole("button", { name: /blank/i }));
+    await user.click(getWorkspaceTabButton(/remote guide/i));
+    await switchWorkspaceMode(user, "preview");
+
+    expect(await screen.findByRole("link", { name: "API" })).toHaveAttribute(
+      "href",
+      "https://github.com/acme/docs/blob/main/api.md"
+    );
+
+    await user.click(screen.getByRole("button", { name: /^export$/i }));
+    await user.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: /export html/i }));
+
+    expect(exportedBlobs).toHaveLength(1);
+    expect(await readBlobText(exportedBlobs[0])).toContain(
+      'src="https://raw.githubusercontent.com/acme/docs/main/guides/images/shot.png"'
+    );
+
+    window.dispatchEvent(new Event("pagehide"));
+    expect(readActiveStoredWorkspaceTab()).toHaveProperty("sourceContext", githubSourceContext);
+  });
+
+  it("clears a stale remote context when a URL import returns no source context", async () => {
+    const user = userEvent.setup();
+    const loadSource = vi.fn().mockResolvedValue({
+      label: "Generic source",
+      markdown: "# Generic\n\n![Relative](./images/local.png)",
+      resolvedUrl: "https://example.com/docs/README.md"
+    });
+
+    render(
+      <WorkspaceShell
+        loadSource={loadSource}
+        markdown="# Remote"
+        sourceContext={githubSourceContext}
+        sourceInput="https://github.com/acme/docs/blob/main/guides/README.md"
+      />
+    );
+
+    await openImports(user);
+    fireEvent.change(screen.getByLabelText(/markdown source url/i), {
+      target: { value: "https://example.com/docs/README.md" }
+    });
+    await user.click(screen.getByRole("button", { name: /^open$/i }));
+
+    expect(await screen.findByRole("img", { name: "Relative" })).toHaveAttribute("src", "./images/local.png");
+    window.dispatchEvent(new Event("pagehide"));
+    expect(readActiveStoredWorkspaceTab()).not.toHaveProperty("sourceContext");
+  });
+
   it("records Share Pro intent from the generated share dialog", async () => {
     const user = userEvent.setup();
     const writeText = vi.fn().mockResolvedValue(undefined);
@@ -1894,6 +2095,8 @@ describe("WorkspaceShell interactions", () => {
     );
 
     await user.click(screen.getByRole("button", { name: /share link/i }));
+    expect(createShare).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Create public link" }));
 
     const expirationIntent = await screen.findByRole("link", { name: /set expiration/i });
     expect(expirationIntent).toHaveAttribute(
@@ -2059,6 +2262,8 @@ describe("WorkspaceShell interactions", () => {
     );
 
     await user.click(screen.getByRole("button", { name: /share link/i }));
+    expect(createShare).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Create public link" }));
 
     const generatedShareLink = await screen.findByRole("link", { name: /open generated share link/i }, { timeout: 5000 });
 
@@ -2095,7 +2300,7 @@ describe("WorkspaceShell interactions", () => {
     });
 
     await waitFor(() => {
-      expect(getWorkspaceTabButton(/dragged file/i)).toHaveAttribute("aria-current", "page");
+      expect(getWorkspaceTabButton(/dragged\.md/i)).toHaveAttribute("aria-current", "page");
     });
     expect(getWorkspaceTabButton(/existing draft/i)).toBeInTheDocument();
     expect(page).toHaveAttribute("data-file-drag-active", "false");
@@ -2125,7 +2330,7 @@ describe("WorkspaceShell interactions", () => {
       expect(mockedConvertDocumentToMarkdown).toHaveBeenCalledWith(expect.any(File));
     });
     await waitFor(() => {
-      expect(getWorkspaceTabButton(/converted upload/i)).toHaveAttribute("aria-current", "page");
+      expect(getWorkspaceTabButton(/upload\.docx/i)).toHaveAttribute("aria-current", "page");
     });
     await waitFor(() => {
       expect(
@@ -2133,6 +2338,32 @@ describe("WorkspaceShell interactions", () => {
       ).toBeInTheDocument();
     });
     expect(screen.getByText("Converted upload.docx to Markdown.")).toBeInTheDocument();
+  });
+
+  it("does not inherit remote source context into a converted document tab", async () => {
+    const user = userEvent.setup();
+    mockedConvertDocumentToMarkdown.mockResolvedValue({
+      markdown: "# Converted local\n\n![Converted](./converted.png)",
+      label: "Converted document",
+      sourceName: "local.docx"
+    });
+
+    render(
+      <WorkspaceShell
+        markdown="# Remote"
+        sourceContext={githubSourceContext}
+        sourceInput="https://github.com/acme/docs/blob/main/guides/README.md"
+      />
+    );
+
+    await user.upload(
+      screen.getByLabelText(/upload markdown or convertible document/i),
+      new File(["demo"], "local.docx", {
+        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      })
+    );
+
+    expect(await screen.findByRole("img", { name: "Converted" })).toHaveAttribute("src", "./converted.png");
   });
 
   it("converts a supported document selected from the new tab file picker", async () => {
@@ -2160,7 +2391,7 @@ describe("WorkspaceShell interactions", () => {
       expect(mockedConvertDocumentToMarkdown).toHaveBeenCalledWith(expect.any(File));
     });
     await waitFor(() => {
-      expect(getWorkspaceTabButton(/converted new tab/i)).toHaveAttribute("aria-current", "page");
+      expect(getWorkspaceTabButton(/new-tab\.docx/i)).toHaveAttribute("aria-current", "page");
     });
     await waitFor(() => {
       expect(
@@ -2176,7 +2407,7 @@ describe("WorkspaceShell interactions", () => {
     render(<WorkspaceShell markdown="# Existing draft" sourceInput="" />);
 
     await user.upload(
-      screen.getByLabelText(/convert document to markdown/i),
+      screen.getByLabelText(/upload markdown or convertible document/i),
       new File(["demo"], "slow.docx", {
         type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
       })
@@ -2276,7 +2507,7 @@ describe("WorkspaceShell interactions", () => {
 
     await user.click(getWorkspaceTabButton(/公司\.docx/i));
 
-    expect(screen.getByText("Switched to 公司.docx.")).toBeInTheDocument();
+    expect(getWorkspaceTabButton(/公司\.docx/i)).toHaveAttribute("aria-current", "page");
     expect(screen.queryByText(/%E5%85%AC/)).not.toBeInTheDocument();
   });
 
@@ -2306,7 +2537,7 @@ describe("WorkspaceShell interactions", () => {
       expect(mockedConvertDocumentToMarkdown).toHaveBeenCalledWith(expect.any(File));
     });
     await waitFor(() => {
-      expect(getWorkspaceTabButton(/converted drop/i)).toHaveAttribute("aria-current", "page");
+      expect(getWorkspaceTabButton(/drop\.docx/i)).toHaveAttribute("aria-current", "page");
     });
     expect(await findPreviewHeading("Converted Drop")).toBeInTheDocument();
   });
@@ -2322,7 +2553,7 @@ describe("WorkspaceShell interactions", () => {
     render(<WorkspaceShell markdown="# Existing draft" sourceInput="" />);
 
     await user.upload(
-      screen.getByLabelText(/convert document to markdown/i),
+      screen.getByLabelText(/upload markdown or convertible document/i),
       new File(["demo"], "brief.docx", {
         type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
       })
@@ -2331,7 +2562,7 @@ describe("WorkspaceShell interactions", () => {
     expect(mockedConvertDocumentToMarkdown).toHaveBeenCalledWith(expect.any(File));
 
     await waitFor(() => {
-      expect(getWorkspaceTabButton(/converted brief/i)).toHaveAttribute("aria-current", "page");
+      expect(getWorkspaceTabButton(/brief\.docx/i)).toHaveAttribute("aria-current", "page");
     });
     expect(await findPreviewHeading("Converted Brief")).toBeInTheDocument();
     expect(screen.queryByTestId("source-panel")).not.toBeInTheDocument();
@@ -2360,12 +2591,12 @@ describe("WorkspaceShell interactions", () => {
     render(<WorkspaceShell markdown="" sourceInput="" />);
 
     await user.upload(
-      screen.getByLabelText(/convert document to markdown/i),
+      screen.getByLabelText(/upload markdown or convertible document/i),
       new File(["demo"], "persisted.pdf", { type: "application/pdf" })
     );
 
     await waitFor(() => {
-      expect(getWorkspaceTabButton(/converted persisted/i)).toHaveAttribute("aria-current", "page");
+      expect(getWorkspaceTabButton(/persisted\.pdf/i)).toHaveAttribute("aria-current", "page");
     });
 
     window.dispatchEvent(new Event("pagehide"));
@@ -2389,7 +2620,7 @@ describe("WorkspaceShell interactions", () => {
     render(<WorkspaceShell markdown="# Existing draft" sourceInput="" />);
 
     await user.upload(
-      screen.getByLabelText(/convert document to markdown/i),
+      screen.getByLabelText(/upload markdown or convertible document/i),
       new File(["demo"], "huge.pdf", { type: "application/pdf" })
     );
 
@@ -2415,7 +2646,7 @@ describe("WorkspaceShell interactions", () => {
 
       expect(await findPreviewHeading("Homepage file", { level: 1 })).toBeInTheDocument();
 
-      expect(getWorkspaceTabButton(/homepage file/i)).toHaveAttribute("aria-current", "page");
+      expect(getWorkspaceTabButton(/homepage\.md/i)).toHaveAttribute("aria-current", "page");
       expect(screen.queryByTestId("source-panel")).not.toBeInTheDocument();
       expect(window.localStorage.getItem(pendingWorkspaceImportKey)).toBeNull();
     } finally {
@@ -2454,12 +2685,12 @@ describe("WorkspaceShell interactions", () => {
       });
 
       await waitFor(() => {
-        expect(getWorkspaceTabButton(/system file/i)).toBeInTheDocument();
+        expect(getWorkspaceTabButton(/system\.md/i)).toBeInTheDocument();
       });
 
       expect(await findPreviewHeading("Follow-up file", { level: 1 })).toBeInTheDocument();
       await waitFor(() => {
-        expect(getWorkspaceTabButton(/follow-up file/i)).toHaveAttribute("aria-current", "page");
+        expect(getWorkspaceTabButton(/follow-up\.md/i)).toHaveAttribute("aria-current", "page");
         expect(screen.queryByTestId("source-panel")).not.toBeInTheDocument();
       });
     } finally {
@@ -2679,7 +2910,7 @@ describe("WorkspaceShell interactions", () => {
     expect(within(sourcePanel).getByText("world", { selector: ".md-token--strong-text" })).toBeInTheDocument();
   });
 
-  it("defaults back to rich editing when switching into editor or split modes", async () => {
+  it("preserves the chosen raw view when switching into editor or split modes", async () => {
     const user = userEvent.setup();
 
     render(<WorkspaceShell initialEditorPresentationMode="raw" markdown="# Rich default" mode="preview" sourceInput="" />);
@@ -2690,19 +2921,14 @@ describe("WorkspaceShell interactions", () => {
     await switchWorkspaceMode(user, "editor");
 
     expect(screen.getByTestId("workspace-grid")).toHaveAttribute("data-mode", "editor");
-    expect(screen.getByTestId("source-panel")).toHaveAttribute("data-editor-view", "rich");
-    expect(screen.getByTestId("editor-rich-surface")).toBeInTheDocument();
-    expect(screen.queryByLabelText(/markdown editor/i, { selector: "textarea" })).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: /raw/i }));
     expect(screen.getByTestId("source-panel")).toHaveAttribute("data-editor-view", "raw");
 
     await switchWorkspaceMode(user, "preview");
     await switchWorkspaceMode(user, "split");
 
     expect(screen.getByTestId("workspace-grid")).toHaveAttribute("data-mode", "split");
-    expect(screen.getByTestId("source-panel")).toHaveAttribute("data-editor-view", "rich");
-    expect(screen.getByTestId("editor-rich-surface")).toBeInTheDocument();
+    expect(screen.getByTestId("source-panel")).toHaveAttribute("data-editor-view", "raw");
+    expect(screen.getByLabelText(/markdown editor/i, { selector: "textarea" })).toBeInTheDocument();
   });
 
   it("renders styled markdown inside the rich editor while keeping punctuation visible", async () => {
@@ -2756,6 +2982,7 @@ describe("WorkspaceShell interactions", () => {
     const panel = screen.getByRole("complementary", { name: /contents/i });
     const alphaLink = within(panel).getByRole("button", { name: "Alpha" });
 
+    await user.click(within(panel).getByRole("button", { name: "Pin outline" }));
     await user.click(alphaLink);
 
     expect(screen.getByRole("complementary", { name: /contents/i })).toBeInTheDocument();

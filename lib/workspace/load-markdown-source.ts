@@ -1,130 +1,53 @@
+import { detectSourceType } from "@/lib/workspace/source-parser";
 import {
-  detectSourceType,
-  isAllowedRemoteUrl,
-  normalizeSourceInput
-} from "@/lib/workspace/source-parser";
+  normalizeRemoteDocumentContext,
+  type RemoteDocumentContext
+} from "@/lib/markdown/remote-document-context";
 
 export type LoadedMarkdownSource = {
   markdown: string;
   label: string;
   resolvedUrl?: string;
+  sourceContext?: RemoteDocumentContext;
 };
-
-type Fetcher = typeof fetch;
 
 export const maxImportedMarkdownCharacters = 2_000_000;
 
+type Fetcher = typeof fetch;
+
 const importApiPath = "/api/import";
 
-function isMarkdownLikeFile(filename: string) {
-  return /\.(md|markdown|mdx|txt)$/i.test(filename);
-}
+export class ImportClientError extends Error {
+  readonly code?: string;
+  readonly status: number;
 
-function assertRemoteUrlAllowed(value: string) {
-  if (!isAllowedRemoteUrl(value)) {
-    throw new Error("Only public HTTP(S) Markdown URLs can be imported.");
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.name = "ImportClientError";
+    this.code = code;
+    this.status = status;
   }
-}
-
-function assertMarkdownSize(markdown: string) {
-  if (markdown.length > maxImportedMarkdownCharacters) {
-    throw new Error("The requested Markdown file is too large to import.");
-  }
-}
-
-async function readMarkdownResponse(response: Response) {
-  const contentLength = response.headers?.get("content-length");
-
-  if (contentLength && Number.parseInt(contentLength, 10) > maxImportedMarkdownCharacters) {
-    throw new Error("The requested Markdown file is too large to import.");
-  }
-
-  const markdown = await response.text();
-
-  assertMarkdownSize(markdown);
-
-  return markdown;
 }
 
 async function readImportError(response: Response) {
   try {
-    const payload = (await response.json()) as { error?: string };
+    const payload = (await response.json()) as { code?: unknown; error?: unknown };
 
-    if (payload.error) {
-      return payload.error;
+    if (typeof payload.error === "string" && payload.error) {
+      return new ImportClientError(
+        payload.error,
+        response.status,
+        typeof payload.code === "string" ? payload.code : undefined
+      );
     }
   } catch {
     // Fall through to the generic error below.
   }
 
-  return "Failed to import the requested Markdown source.";
-}
-
-export async function loadMarkdownSource(
-  input: string,
-  fetcher: Fetcher = fetch
-): Promise<LoadedMarkdownSource> {
-  const normalized = normalizeSourceInput(input);
-  const type = detectSourceType(input);
-
-  if (type === "markdown") {
-    return {
-      markdown: input,
-      label: "Pasted Markdown"
-    };
-  }
-
-  if (type === "gist") {
-    const gistId = normalized.gistId;
-
-    if (!gistId) {
-      throw new Error("Could not parse the Gist URL.");
-    }
-
-    assertRemoteUrlAllowed(`https://api.github.com/gists/${gistId}`);
-
-    const response = await fetcher(`https://api.github.com/gists/${gistId}`);
-
-    if (!response.ok) {
-      throw new Error("Failed to fetch the requested Gist.");
-    }
-
-    const payload = (await response.json()) as {
-      files?: Record<string, { filename?: string; content?: string | null }>;
-    };
-    const entries = Object.values(payload.files ?? {});
-    const preferred =
-      entries.find((entry) => entry.filename && isMarkdownLikeFile(entry.filename)) ?? entries[0];
-
-    if (!preferred?.content) {
-      throw new Error("The Gist did not contain readable Markdown content.");
-    }
-
-    assertMarkdownSize(preferred.content);
-
-    return {
-      markdown: preferred.content,
-      label: "Gist import"
-    };
-  }
-
-  if (!normalized.resolvedUrl) {
-    throw new Error("Could not resolve the requested Markdown source.");
-  }
-
-  assertRemoteUrlAllowed(normalized.resolvedUrl);
-
-  const response = await fetcher(normalized.resolvedUrl);
-
-  if (!response.ok) {
-    throw new Error("Failed to fetch the requested Markdown source.");
-  }
-
-  return {
-    markdown: await readMarkdownResponse(response),
-    label: type === "github" ? "GitHub source" : "Remote source",
-    resolvedUrl: normalized.resolvedUrl
-  };
+  return new ImportClientError(
+    "Failed to import the requested Markdown source.",
+    response.status
+  );
 }
 
 export async function loadMarkdownSourceViaApi(
@@ -132,7 +55,10 @@ export async function loadMarkdownSourceViaApi(
   fetcher: Fetcher = fetch
 ): Promise<LoadedMarkdownSource> {
   if (detectSourceType(input) === "markdown") {
-    return loadMarkdownSource(input, fetcher);
+    return {
+      label: "Pasted Markdown",
+      markdown: input
+    };
   }
 
   const response = await fetcher(importApiPath, {
@@ -144,8 +70,37 @@ export async function loadMarkdownSourceViaApi(
   });
 
   if (!response.ok) {
-    throw new Error(await readImportError(response));
+    throw await readImportError(response);
   }
 
-  return (await response.json()) as LoadedMarkdownSource;
+  const payload = await response.json() as unknown;
+
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    throw new ImportClientError(
+      "Failed to import the requested Markdown source.",
+      response.status
+    );
+  }
+
+  const value = payload as Record<string, unknown>;
+
+  if (
+    typeof value.markdown !== "string" ||
+    typeof value.label !== "string" ||
+    (value.resolvedUrl !== undefined && typeof value.resolvedUrl !== "string")
+  ) {
+    throw new ImportClientError(
+      "Failed to import the requested Markdown source.",
+      response.status
+    );
+  }
+
+  const sourceContext = normalizeRemoteDocumentContext(value.sourceContext);
+
+  return {
+    markdown: value.markdown,
+    label: value.label,
+    ...(value.resolvedUrl ? { resolvedUrl: value.resolvedUrl } : {}),
+    ...(sourceContext ? { sourceContext } : {})
+  };
 }

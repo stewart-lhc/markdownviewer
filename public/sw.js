@@ -1,4 +1,4 @@
-const cacheName = "markdownviewer-pwa-v5";
+const cacheName = "markdownviewer-pwa-v6";
 const appShellUrls = [
   "/",
   "/workspace",
@@ -25,7 +25,7 @@ self.addEventListener("activate", (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((key) => key !== cacheName).map((key) => caches.delete(key)))
+        Promise.all(keys.filter((key) => key.startsWith("markdownviewer-pwa-") && key !== cacheName).map((key) => caches.delete(key)))
       )
       .then(() => self.clients.claim())
   );
@@ -45,12 +45,12 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (request.mode === "navigate") {
-    event.respondWith(networkFirst(request, "/workspace"));
+    event.respondWith(networkFirst(event, "/workspace"));
     return;
   }
 
   if (isCacheableStaticAsset(url.pathname)) {
-    event.respondWith(cacheFirst(request));
+    event.respondWith(cacheFirst(event));
   }
 });
 
@@ -61,35 +61,40 @@ function isCacheableStaticAsset(pathname) {
   );
 }
 
-async function networkFirst(request, fallbackUrl) {
-  const cache = await caches.open(cacheName);
+// Stream the response immediately. A slow or full disk must not block a
+// successful navigation or force the offline fallback.
+function cacheInBackground(event, response, cache) {
+  if (!response.ok || /\bno-store\b/i.test(response.headers.get("cache-control") || "")) {
+    return;
+  }
+  const copy = response.clone();
+  event.waitUntil(
+    Promise.resolve(cache || caches.open(cacheName))
+      .then((store) => store.put(event.request, copy))
+      .catch(() => undefined)
+  );
+}
 
+async function networkFirst(event, fallbackUrl) {
   try {
-    const response = await fetch(request);
-
-    if (response.ok) {
-      await cache.put(request, response.clone());
-    }
-
+    const response = await fetch(event.request);
+    cacheInBackground(event, response);
     return response;
   } catch {
-    return (await cache.match(request)) ?? (await cache.match(fallbackUrl)) ?? Response.error();
+    const cache = await caches.open(cacheName);
+    return (await cache.match(event.request)) ?? (await cache.match(fallbackUrl)) ?? Response.error();
   }
 }
 
-async function cacheFirst(request) {
-  const cache = await caches.open(cacheName);
-  const cached = await cache.match(request);
+async function cacheFirst(event) {
+  const cache = await caches.open(cacheName).catch(() => undefined);
+  const cached = await cache?.match(event.request).catch(() => undefined);
 
   if (cached) {
     return cached;
   }
 
-  const response = await fetch(request);
-
-  if (response.ok) {
-    await cache.put(request, response.clone());
-  }
-
+  const response = await fetch(event.request);
+  cacheInBackground(event, response, cache);
   return response;
 }
