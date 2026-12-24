@@ -174,7 +174,14 @@ export function HeroImportActionsView({
         <form
           action={workspacePath}
           className="hero-url-form"
-          onSubmit={() => trackSourceSelected("remote-url")}
+          onSubmit={(event) => {
+            const input = event.currentTarget.elements.namedItem("source") as HTMLInputElement | null;
+            if (!input?.value.trim()) {
+              event.preventDefault();
+              return;
+            }
+            trackSourceSelected("remote-url");
+          }}
         >
           <input name="entry" type="hidden" value={entryPoint} />
           <div className="hero-url-field">
@@ -183,7 +190,9 @@ export function HeroImportActionsView({
               aria-label={heroMessages.sourceUrlLabel}
               className="input hero-url-input"
               name="source"
+              pattern="https?://.+"
               placeholder={importUrlPlaceholder}
+              required
               type="url"
             />
           </div>

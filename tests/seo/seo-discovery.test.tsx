@@ -43,7 +43,7 @@ describe("seo discovery surfaces", () => {
     }
 
     expect(urls).toContain(`${siteUrl}/features/markdown-editor-online`);
-    expect(entries.find((entry) => entry.url === siteUrl)?.alternates?.languages?.["x-default"]).toBe(siteUrl);
+    expect(entries.find((entry) => entry.url === `${siteUrl}/`)?.alternates?.languages?.["x-default"]).toBe(`${siteUrl}/`);
     expect(entries.find((entry) => entry.url === `${siteUrl}/features`)?.images?.length).toBeGreaterThan(0);
     expect(entries.find((entry) => entry.url === `${siteUrl}/use-cases`)?.images?.length).toBeGreaterThan(0);
     expect(entries.every((entry) => entry.lastModified && new Date(entry.lastModified).toISOString().startsWith(productUpdates[0].date))).toBe(true);

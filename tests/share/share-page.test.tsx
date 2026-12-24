@@ -88,7 +88,7 @@ describe("share page", () => {
       expect(dataLayer).toContainEqual({
         event: "share_reader_opened",
         locale: "en",
-        source: "share_reader"
+        ui_source: "share_reader"
       });
     });
 
@@ -97,7 +97,7 @@ describe("share page", () => {
     expect(dataLayer).not.toContainEqual({
       event: "share_reader_edit_copy_clicked",
       locale: "en",
-      source: "share_reader"
+      ui_source: "share_reader"
     });
 
     fireEvent.keyDown(window, { key: ">", code: "Period", ctrlKey: true, shiftKey: true });
@@ -123,7 +123,7 @@ describe("share page", () => {
     expect(dataLayer).toContainEqual({
       event: "share_reader_edit_copy_clicked",
       locale: "en",
-      source: "share_reader"
+      ui_source: "share_reader"
     });
 
     await user.click(screen.getAllByRole("button", { name: /immersive reading/i })[0]);

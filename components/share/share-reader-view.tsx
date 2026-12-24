@@ -173,7 +173,7 @@ export function ShareReaderView({
   useEffect(() => {
     trackProductEvent("share_reader_opened", {
       locale,
-      source: "share_reader"
+      ui_source: "share_reader"
     });
   }, [locale]);
 
@@ -325,7 +325,7 @@ export function ShareReaderView({
   function trackShareReaderAction(eventName: string) {
     trackProductEvent(eventName, {
       locale,
-      source: "share_reader"
+      ui_source: "share_reader"
     });
   }
 

@@ -10,8 +10,8 @@ export const enMessages: Messages = {
   meta: {
     homeDescription:
       "Free, open-source online Markdown viewer and live MD editor. Preview README.md, GFM tables, Mermaid diagrams, and KaTeX math right in your browser.",
-    homeTitle: "Markdown Viewer Online — Free, Open-Source MD Viewer & Editor",
-    homeTitleShort: "Markdown Viewer Online — Free, Open-Source MD Viewer & Editor",
+    homeTitle: "Markdown Viewer Online — Live Preview & Free MD Editor",
+    homeTitleShort: "Markdown Viewer Online — Live Preview & Free MD Editor",
     keywords: [
       "markdown viewer",
       "markdown viewer online",

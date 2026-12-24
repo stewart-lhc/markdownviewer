@@ -118,7 +118,7 @@ describe("workspace page", () => {
     expect(screen.getByRole("button", { name: "恢复默认值" })).toBeVisible();
     expect(screen.getByRole("button", { name: "导出" })).toBeVisible();
     expect(screen.getByRole("button", { name: "下载 Markdown" })).toBeVisible();
-    expect(screen.getByRole("link", { name: /markdownviewer 首页/i })).toHaveAttribute("href", "/zh-CN/");
+    expect(screen.getByRole("link", { name: /markdownviewer 首页/i })).toHaveAttribute("href", "/zh-CN");
     expect(screen.getByRole("link", { name: "en" })).toHaveAttribute("href", "/workspace");
     await user.click(screen.getByRole("button", { name: "在新标签打开" }));
     const dialog = await screen.findByRole("dialog", { name: "新建标签" });

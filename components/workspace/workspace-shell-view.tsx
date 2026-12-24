@@ -1410,6 +1410,12 @@ export function WorkspaceShellView({
 
     const params = new URLSearchParams(window.location.search);
 
+    if (params.has("source") && !params.get("source")?.trim()) {
+      const cleanEmptySourceUrl = new URL(window.location.href);
+      cleanEmptySourceUrl.searchParams.delete("source");
+      window.history.replaceState(window.history.state, "", cleanEmptySourceUrl.href);
+    }
+
     if (params.get("import") !== "file") {
       return;
     }
@@ -2709,7 +2715,7 @@ export function WorkspaceShellView({
     trackProductEvent("pro_feature_clicked", {
       feature: intent,
       product_area: "share",
-      source: "share_success"
+      ui_source: "share_success"
     });
   }
 

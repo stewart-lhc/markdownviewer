@@ -23,4 +23,14 @@ describe("next config", () => {
     expect(headers["X-Frame-Options"]).toBe("DENY");
     expect(headers["X-Content-Type-Options"]).toBe("nosniff");
   });
+
+  it("permanently redirects /zh routes to /zh-CN without matching /zh-cn case-insensitively", async () => {
+    const redirects = await nextConfig.redirects?.();
+
+    expect(redirects).toEqual([
+      { source: "/zh", destination: "/zh-CN", permanent: true },
+      { source: "/zh/:path*", destination: "/zh-CN/:path*", permanent: true }
+    ]);
+    expect(redirects?.some((rule) => rule.source.toLowerCase().includes("zh-cn"))).toBe(false);
+  });
 });

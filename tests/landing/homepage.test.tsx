@@ -8,7 +8,7 @@ import { pendingWorkspaceImportKey } from "@/lib/workspace/pending-import";
 describe("homepage", () => {
   it("preserves the published English and Chinese page titles and descriptions", () => {
     expect(homeMetadata).toMatchObject({
-      title: { absolute: "Markdown Viewer Online — Free, Open-Source MD Viewer & Editor" },
+      title: { absolute: "Markdown Viewer Online — Live Preview & Free MD Editor" },
       description:
         "Free, open-source online Markdown viewer and live MD editor. Preview README.md, GFM tables, Mermaid diagrams, and KaTeX math right in your browser."
     });
@@ -55,6 +55,7 @@ describe("homepage", () => {
 
     expect(screen.getAllByRole("link", { name: /updates/i }).some((link) => link.getAttribute("href") === "/changelog")).toBe(true);
     expect(screen.getAllByRole("link", { name: /pricing/i }).some((link) => link.getAttribute("href") === "/pricing")).toBe(true);
+    expect(screen.getAllByRole("link", { name: "中" }).some((link) => link.getAttribute("href") === "/zh-CN")).toBe(true);
     expect(screen.getAllByRole("group", { name: /color mode/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: /system/i })[0]).toHaveAttribute("aria-pressed", "true");
     expect(screen.getAllByRole("button", { name: /light/i }).length).toBeGreaterThan(0);

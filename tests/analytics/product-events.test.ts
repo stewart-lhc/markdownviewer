@@ -76,4 +76,41 @@ describe("product analytics", () => {
       source_kind: "paste"
     });
   });
+
+  it("remaps reserved GA4 campaign parameters before sending to dataLayer and gtag", () => {
+    const dataLayer: unknown[] = [];
+    const gtag = vi.fn();
+
+    Object.defineProperty(window, "dataLayer", {
+      configurable: true,
+      value: dataLayer,
+      writable: true
+    });
+    Object.defineProperty(window, "gtag", {
+      configurable: true,
+      value: gtag,
+      writable: true
+    });
+
+    trackProductEvent("share_reader_opened", {
+      campaign: "launch",
+      content: "card",
+      medium: "ui",
+      source: "share_reader",
+      term: "docs"
+    });
+
+    const expected = {
+      ui_campaign: "launch",
+      ui_content: "card",
+      ui_medium: "ui",
+      ui_source: "share_reader",
+      ui_term: "docs"
+    };
+    expect(dataLayer).toContainEqual({
+      event: "share_reader_opened",
+      ...expected
+    });
+    expect(gtag).toHaveBeenCalledWith("event", "share_reader_opened", expected);
+  });
 });

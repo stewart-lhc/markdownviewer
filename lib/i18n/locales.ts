@@ -14,7 +14,13 @@ export function getLocalePrefix(locale: Locale) {
 
 export function localizePath(path: string, locale: Locale) {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  return `${getLocalePrefix(locale)}${normalizedPath}`;
+  const prefix = getLocalePrefix(locale);
+
+  if (normalizedPath === "/" && prefix) {
+    return prefix;
+  }
+
+  return `${prefix}${normalizedPath}`;
 }
 
 export function getAlternateLocale(locale: Locale): Locale {

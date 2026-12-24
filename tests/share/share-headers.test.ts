@@ -5,7 +5,7 @@ const shareRobotsDirective =
   "noindex, nofollow, noarchive, noimageindex, nosnippet";
 
 describe("share response headers", () => {
-  it("adds the complete X-Robots-Tag only to English and Chinese share readers", async () => {
+  it("adds X-Robots-Tag to share readers, static chunks, and web manifest", async () => {
     const rules = await nextConfig.headers?.();
     const xRobotsRules = (rules ?? [])
       .filter((rule) =>
@@ -22,7 +22,9 @@ describe("share response headers", () => {
 
     expect(xRobotsRules).toEqual([
       { source: "/share/:path*", value: shareRobotsDirective },
-      { source: "/zh-CN/share/:path*", value: shareRobotsDirective }
+      { source: "/zh-CN/share/:path*", value: shareRobotsDirective },
+      { source: "/_next/static/:path*", value: "noindex" },
+      { source: "/manifest.webmanifest", value: "noindex" }
     ]);
   });
 
@@ -31,7 +33,9 @@ describe("share response headers", () => {
     const nonShareRules = (rules ?? []).filter(
       (rule) =>
         rule.source !== "/share/:path*" &&
-        rule.source !== "/zh-CN/share/:path*"
+        rule.source !== "/zh-CN/share/:path*" &&
+        rule.source !== "/_next/static/:path*" &&
+        rule.source !== "/manifest.webmanifest"
     );
 
     expect(

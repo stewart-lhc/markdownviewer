@@ -76,7 +76,7 @@ describe("SEO hubs, pricing comparison, and AEO surfaces", () => {
     expect(zhPricing.container.querySelector(".pricing-comparison__table")).not.toBeNull();
     expect(within(zhPricing.getByRole("contentinfo")).getByRole("link", { name: /常见问题/i })).toHaveAttribute(
       "href",
-      "/zh-CN/#markdown-viewer-faq"
+      "/zh-CN#markdown-viewer-faq"
     );
     zhPricing.unmount();
 
@@ -118,8 +118,16 @@ describe("SEO hubs, pricing comparison, and AEO surfaces", () => {
     }
   });
 
-  it("negotiates text/markdown for / and /zh-CN with Vary: Accept in proxy.ts", () => {
-    expect(proxyConfig.matcher).toEqual(["/", "/zh-CN"]);
+  it("negotiates text/markdown for / and /zh-CN with Vary: Accept and redirects lowercase /zh-cn in proxy.ts", () => {
+    expect(proxyConfig.matcher).toEqual(["/", "/zh-CN", "/zh-cn", "/zh-cn/:path*"]);
+
+    const lowerZhRes = proxy(new NextRequest("https://markdownviewer.run/zh-cn"));
+    expect(lowerZhRes.status).toBe(308);
+    expect(lowerZhRes.headers.get("location")).toBe("https://markdownviewer.run/zh-CN");
+
+    const lowerZhSubRes = proxy(new NextRequest("https://markdownviewer.run/zh-cn/pricing?waitlist=confirmed"));
+    expect(lowerZhSubRes.status).toBe(308);
+    expect(lowerZhSubRes.headers.get("location")).toBe("https://markdownviewer.run/zh-CN/pricing?waitlist=confirmed");
 
     const enMarkdownRes = proxy(
       new NextRequest("https://markdownviewer.run/", {

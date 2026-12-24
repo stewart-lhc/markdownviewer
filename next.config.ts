@@ -42,6 +42,20 @@ const shareRobotsHeaders = [
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: privateLanDevOrigins,
+  async redirects() {
+    return [
+      {
+        source: "/zh",
+        destination: "/zh-CN",
+        permanent: true
+      },
+      {
+        source: "/zh/:path*",
+        destination: "/zh-CN/:path*",
+        permanent: true
+      }
+    ];
+  },
   async headers() {
     return [
       {
@@ -71,6 +85,14 @@ const nextConfig: NextConfig = {
       {
         source: "/zh-CN/share/:path*",
         headers: [...shareRobotsHeaders]
+      },
+      {
+        source: "/_next/static/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }]
+      },
+      {
+        source: "/manifest.webmanifest",
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }]
       },
       {
         source: "/:path*",

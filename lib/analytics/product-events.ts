@@ -30,18 +30,46 @@ function getEntryPoint() {
   return allowedEntryPoints.has(entryPoint) ? entryPoint : undefined;
 }
 
+const reservedGtagParams = new Map<string, string>([
+  ["source", "ui_source"],
+  ["medium", "ui_medium"],
+  ["campaign", "ui_campaign"],
+  ["term", "ui_term"],
+  ["content", "ui_content"]
+]);
+
+function sanitizeGtagPayload(payload: ProductEventProperties): ProductEventProperties {
+  const sanitized: ProductEventProperties = {};
+
+  for (const [key, value] of Object.entries(payload)) {
+    const mappedKey = reservedGtagParams.get(key);
+
+    if (mappedKey) {
+      if (sanitized[mappedKey] === undefined && payload[mappedKey] === undefined) {
+        sanitized[mappedKey] = value;
+      }
+      continue;
+    }
+
+    sanitized[key] = value;
+  }
+
+  return sanitized;
+}
+
 export function trackProductEvent(eventName: string, properties: ProductEventProperties = {}) {
   if (typeof window === "undefined") {
     return;
   }
 
   const analyticsWindow = window as ProductAnalyticsWindow;
-  const payload = Object.fromEntries(
+  const rawPayload = Object.fromEntries(
     Object.entries({
       entry_point: getEntryPoint(),
       ...properties
     }).filter(([, value]) => value !== undefined)
   );
+  const payload = sanitizeGtagPayload(rawPayload);
 
   analyticsWindow.dataLayer = analyticsWindow.dataLayer ?? [];
   analyticsWindow.dataLayer.push({

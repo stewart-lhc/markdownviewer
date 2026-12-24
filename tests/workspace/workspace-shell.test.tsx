@@ -2111,12 +2111,12 @@ describe("WorkspaceShell interactions", () => {
       event: "pro_feature_clicked",
       feature: "expiration",
       product_area: "share",
-      source: "share_success"
+      ui_source: "share_success"
     });
     expect(gtag).toHaveBeenCalledWith("event", "pro_feature_clicked", {
       feature: "expiration",
       product_area: "share",
-      source: "share_success"
+      ui_source: "share_success"
     });
   });
 

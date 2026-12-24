@@ -31,7 +31,7 @@ export function PricingWaitlistForm({ buttonLabel, interest, locale }: PricingWa
     event.preventDefault();
     setFormState("submitting");
     setMessage("");
-    trackProductEvent("waitlist_submit_started", { interest, intent, source });
+    trackProductEvent("waitlist_submit_started", { interest, intent, ui_source: source });
 
     try {
       const response = await fetch("/api/waitlist", {
@@ -72,7 +72,7 @@ export function PricingWaitlistForm({ buttonLabel, interest, locale }: PricingWa
             ? "Confirmation email sent. Click the link in the email to verify your address."
             : "Your request was saved. Check your inbox for a confirmation email later."
       );
-      trackProductEvent("waitlist_submit_success", { email_sent: Boolean(payload?.emailSent), interest, intent, source });
+      trackProductEvent("waitlist_submit_success", { email_sent: Boolean(payload?.emailSent), interest, intent, ui_source: source });
     } catch (error) {
       setFormState("error");
       setMessage(
@@ -82,7 +82,7 @@ export function PricingWaitlistForm({ buttonLabel, interest, locale }: PricingWa
             ? "加入候补名单失败，请稍后重试。"
             : "Failed to join the waitlist."
       );
-      trackProductEvent("waitlist_submit_failed", { interest, intent, source });
+      trackProductEvent("waitlist_submit_failed", { interest, intent, ui_source: source });
     }
   }
 

@@ -19,11 +19,12 @@ function toAbsoluteImages(paths: readonly string[]): string[] {
 export default function sitemap(): MetadataRoute.Sitemap {
   const latestProductDate = productUpdates[0]?.date ?? "2026-06-11";
   const lastModified = new Date(`${latestProductDate}T00:00:00.000Z`);
+  const homeUrl = `${siteUrl}/`;
   const homeAlternates = {
     languages: {
-      en: siteUrl,
+      en: homeUrl,
       "zh-CN": `${siteUrl}/zh-CN`,
-      "x-default": siteUrl
+      "x-default": homeUrl
     }
   };
   const workspaceAlternates = {
@@ -50,7 +51,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [
     {
-      url: siteUrl,
+      url: homeUrl,
       lastModified,
       changeFrequency: "weekly",
       priority: 1,
