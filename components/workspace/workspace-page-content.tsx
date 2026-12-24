@@ -1,11 +1,15 @@
+import "@/components/brand/reader.css";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { WorkspaceShellEn } from "@/components/workspace/workspace-shell-en";
 import { WorkspaceShellZhCn } from "@/components/workspace/workspace-shell-zh-cn";
 import { type Locale } from "@/lib/i18n/locales";
 import { getMessages } from "@/lib/i18n/messages";
 import { extractHeadings } from "@/lib/markdown/extract-headings";
 import { buildPageMetadata, buildSoftwareJsonLd } from "@/lib/seo/metadata";
+import { enforceImportRateLimit } from "@/lib/server/import-rate-limit";
 import { resolveInitialWorkspaceDocument } from "@/lib/workspace/resolve-initial-document";
+import { detectSourceType } from "@/lib/workspace/source-parser";
 
 type WorkspaceSearchParams = Record<string, string | string[] | undefined>;
 
@@ -90,10 +94,32 @@ function takeFirst(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
+export function isRemoteWorkspaceSource(value: string | undefined) {
+  return Boolean(
+    value && (
+      value.toLowerCase().startsWith("web+markdownviewer:") ||
+      detectSourceType(value) !== "markdown"
+    )
+  );
+}
+
 export async function WorkspacePageContent({ locale, searchParams }: WorkspacePageContentProps) {
   const resolvedParams = await searchParams;
+  const remoteSource = takeFirst(resolvedParams.source);
+  const requestHeaders = isRemoteWorkspaceSource(remoteSource)
+    ? await headers()
+    : null;
   const t = getMessages(locale);
-  const initialDocument = await resolveInitialWorkspaceDocument(resolvedParams, undefined, locale);
+  const initialDocument = await resolveInitialWorkspaceDocument(
+    resolvedParams,
+    undefined,
+    locale,
+    requestHeaders
+      ? async () => {
+          await enforceImportRateLimit(requestHeaders);
+        }
+      : undefined
+  );
   const needsAccessibleHeading = !extractHeadings(initialDocument.markdown).some((heading) => heading.depth === 1);
   const hasExplicitDocument = Boolean(
     takeFirst(resolvedParams.share) ||

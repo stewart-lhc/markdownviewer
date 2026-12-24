@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { metadata as featuresHubMetadata } from "@/app/features/page";
 import { metadata as rootMetadata } from "@/app/layout";
 import HomePage, { metadata as homeMetadata } from "@/app/page";
@@ -44,6 +44,8 @@ describe("seo discovery surfaces", () => {
 
     expect(urls).toContain(`${siteUrl}/features/markdown-editor-online`);
     expect(entries.find((entry) => entry.url === siteUrl)?.alternates?.languages?.["x-default"]).toBe(siteUrl);
+    expect(entries.find((entry) => entry.url === `${siteUrl}/features`)?.images?.length).toBeGreaterThan(0);
+    expect(entries.find((entry) => entry.url === `${siteUrl}/use-cases`)?.images?.length).toBeGreaterThan(0);
     expect(entries.every((entry) => entry.lastModified && new Date(entry.lastModified).toISOString().startsWith(productUpdates[0].date))).toBe(true);
   });
 
@@ -160,15 +162,17 @@ describe("seo discovery surfaces", () => {
   });
 
   it("links every long-tail landing page from both English and Chinese homepages", () => {
-    const en = render(<HomePage />);
-    for (const page of seoLandingPages) {
-      expect(screen.getAllByRole("link", { name: page.h1 })[0]).toHaveAttribute("href", page.path);
-    }
-    en.unmount();
-
-    render(<ChineseHomePage />);
-    for (const page of seoLandingPages) {
-      expect(screen.getAllByRole("link", { name: page.h1 })[0]).toHaveAttribute("href", page.path);
+    for (const home of [<HomePage key="en" />, <ChineseHomePage key="zh" />]) {
+      const view = render(home);
+      for (const page of seoLandingPages) {
+        const section = page.path.split("/")[1];
+        const link = view.container.querySelector(`#${section} h3 a[href="${page.path}"]`);
+        expect(link).toBeVisible();
+        expect(link).toHaveAccessibleName(/\S/);
+        expect(link?.closest("details")).toBeNull();
+        expect(link).not.toHaveAttribute("rel", "nofollow");
+      }
+      view.unmount();
     }
   });
 });

@@ -1,10 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as importRoute from "@/app/api/import/route";
+import { POST } from "@/app/api/import/route";
 import { importError } from "@/lib/server/import-errors";
 import {
   createImportPostHandler,
   maxImportRequestBodyBytes
 } from "@/lib/server/import-route-handler";
+
+const allowedRateLimit = {
+  allowed: true,
+  limit: 20,
+  remaining: 19,
+  resetSeconds: 42,
+  retryAfterSeconds: 42
+};
 
 function request(body: string, headers: HeadersInit = {}) {
   return new Request("https://markdownviewer.run/api/import", {
@@ -37,6 +46,7 @@ describe("import api route", () => {
       }
     });
     const post = createImportPostHandler({
+      consumeRateLimit: vi.fn().mockResolvedValue(allowedRateLimit),
       loadSource
     });
     const response = await post(
@@ -53,6 +63,7 @@ describe("import api route", () => {
         documentUrl: "https://example.com/readme.md"
       }
     });
+    expect(response.headers.get("ratelimit-remaining")).toBe("19");
     expect(loadSource).toHaveBeenCalledWith("https://example.com/readme.md");
   });
 
@@ -65,6 +76,7 @@ describe("import api route", () => {
       )
     );
     const post = createImportPostHandler({
+      consumeRateLimit: vi.fn().mockResolvedValue(allowedRateLimit),
       loadSource
     });
     const response = await post(
@@ -83,6 +95,7 @@ describe("import api route", () => {
   it("stops reading an oversized request body before calling the loader", async () => {
     const loadSource = vi.fn();
     const post = createImportPostHandler({
+      consumeRateLimit: vi.fn().mockResolvedValue(allowedRateLimit),
       loadSource
     });
     const response = await post(
@@ -100,6 +113,7 @@ describe("import api route", () => {
   it("requires JSON and keeps the server import endpoint URL-only", async () => {
     const loadSource = vi.fn();
     const post = createImportPostHandler({
+      consumeRateLimit: vi.fn().mockResolvedValue(allowedRateLimit),
       loadSource
     });
     const unsupported = await post(
@@ -124,6 +138,7 @@ describe("import api route", () => {
     async (body) => {
       const loadSource = vi.fn();
       const post = createImportPostHandler({
+        consumeRateLimit: vi.fn().mockResolvedValue(allowedRateLimit),
         loadSource
       });
       const response = await post(request(body));
@@ -137,6 +152,7 @@ describe("import api route", () => {
   it("rejects an oversized source field even when the JSON envelope is below its cap", async () => {
     const loadSource = vi.fn();
     const post = createImportPostHandler({
+      consumeRateLimit: vi.fn().mockResolvedValue(allowedRateLimit),
       loadSource
     });
     const response = await post(
@@ -153,6 +169,7 @@ describe("import api route", () => {
       new Error("upstream exposed https://example.com/private-roadmap.md?token=secret")
     );
     const post = createImportPostHandler({
+      consumeRateLimit: vi.fn().mockResolvedValue(allowedRateLimit),
       loadSource
     });
     const response = await post(
@@ -167,5 +184,76 @@ describe("import api route", () => {
     });
     expect(JSON.stringify(payload)).not.toContain("private-roadmap");
     expect(JSON.stringify(payload)).not.toContain("secret");
+  });
+
+  it("returns 429 and standard rate-limit headers before reading or fetching", async () => {
+    const loadSource = vi.fn();
+    const post = createImportPostHandler({
+      consumeRateLimit: vi.fn().mockResolvedValue({
+        allowed: false,
+        limit: 20,
+        remaining: 0,
+        resetSeconds: 17,
+        retryAfterSeconds: 17
+      }),
+      loadSource
+    });
+    const response = await post(
+      request(JSON.stringify({ source: "https://example.com/readme.md" }))
+    );
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("ratelimit-limit")).toBe("20");
+    expect(response.headers.get("ratelimit-remaining")).toBe("0");
+    expect(response.headers.get("ratelimit-reset")).toBe("17");
+    expect(response.headers.get("retry-after")).toBe("17");
+    expect(await response.json()).toEqual({
+      code: "IMPORT_RATE_LIMITED",
+      error: "Too many remote imports. Try again shortly."
+    });
+    expect(loadSource).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when the persistent rate limiter is unavailable", async () => {
+    const loadSource = vi.fn();
+    const post = createImportPostHandler({
+      consumeRateLimit: vi.fn().mockRejectedValue(
+        importError(
+          "IMPORT_RATE_LIMIT_UNAVAILABLE",
+          "Remote import is temporarily unavailable.",
+          503
+        )
+      ),
+      loadSource
+    });
+    const response = await post(
+      request(JSON.stringify({ source: "https://example.com/readme.md" }))
+    );
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({
+      code: "IMPORT_RATE_LIMIT_UNAVAILABLE",
+      error: "Remote import is temporarily unavailable."
+    });
+    expect(loadSource).not.toHaveBeenCalled();
+  });
+
+  it("wires the production route to fail closed when persistent storage is missing", async () => {
+    vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("DATABASE_URL", "");
+    vi.stubEnv("POSTGRES_URL", "");
+    vi.stubEnv("IMPORT_RATE_LIMIT_SECRET", "");
+    const response = await POST(
+      request(
+        JSON.stringify({ source: "https://example.com/readme.md" }),
+        { "x-vercel-forwarded-for": "203.0.113.18" }
+      )
+    );
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({
+      code: "IMPORT_RATE_LIMIT_UNAVAILABLE",
+      error: "Remote import is temporarily unavailable."
+    });
   });
 });

@@ -17,6 +17,15 @@ const githubSourceContext = {
   path: "README.md"
 } as const;
 
+const allowedShareRateLimit = {
+  allowed: true,
+  limit: 5,
+  policy: "5;w=600, 20;w=86400",
+  remaining: 4,
+  resetSeconds: 120,
+  retryAfterSeconds: 120
+};
+
 function shareRequest(body: BodyInit | null, headers: HeadersInit = {}) {
   const init: RequestInit & { duplex: "half" } = {
     method: "POST",
@@ -42,10 +51,12 @@ function createTestShareHandler() {
       title: title ?? "Derived title"
     })
   );
+  const consumeRateLimit = vi.fn().mockResolvedValue(allowedShareRateLimit);
 
   return {
+    consumeRateLimit,
     createDocument,
-    post: createSharePostHandler({ createDocument })
+    post: createSharePostHandler({ consumeRateLimit, createDocument })
   };
 }
 
@@ -191,6 +202,7 @@ describe("share route", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("ratelimit-policy")).toBe("5;w=600, 20;w=86400");
     expect(await response.json()).toEqual({
       id: "test-share-id",
       title: "Derived title"
@@ -342,11 +354,47 @@ describe("share route", () => {
     }
   });
 
+  it("fails closed before storage when rate limiting rejects or is unavailable", async () => {
+    const createDocument = vi.fn();
+    const rejected = createSharePostHandler({
+      consumeRateLimit: vi.fn().mockResolvedValue({
+        allowed: false,
+        limit: 5,
+        policy: "5;w=600, 20;w=86400",
+        remaining: 0,
+        resetSeconds: 77,
+        retryAfterSeconds: 77
+      }),
+      createDocument
+    });
+    const rejectedResponse = await rejected(
+      shareRequest(JSON.stringify({ markdown: "# Rejected" }))
+    );
+    const unavailable = createSharePostHandler({
+      consumeRateLimit: vi.fn().mockRejectedValue(new Error("database secret leaked")),
+      createDocument
+    });
+    const unavailableResponse = await unavailable(
+      shareRequest(JSON.stringify({ markdown: "# Unavailable" }))
+    );
+
+    expect(rejectedResponse.status).toBe(429);
+    expect(rejectedResponse.headers.get("retry-after")).toBe("77");
+    expect(await rejectedResponse.json()).toMatchObject({ code: "SHARE_RATE_LIMITED" });
+    expect(unavailableResponse.status).toBe(503);
+    expect(await unavailableResponse.json()).toEqual({
+      code: "SHARE_RATE_LIMIT_UNAVAILABLE",
+      error: "Share creation is temporarily unavailable."
+    });
+    expect(createDocument).not.toHaveBeenCalled();
+  });
+
   it("normalizes storage failures without leaking their message", async () => {
     const createDocument = vi.fn().mockRejectedValue(
       new Error("blob failed with token super-secret")
     );
     const post = createSharePostHandler({
+      consumeRateLimit: vi.fn().mockResolvedValue(allowedShareRateLimit),
       createDocument
     });
     const response = await post(

@@ -5,12 +5,13 @@ Free online Markdown viewer, live editor, document converter, and shareable read
 - Canonical URL: https://markdownviewer.run/
 - Chinese version: https://markdownviewer.run/zh-CN
 - Source code: https://github.com/stewart-lhc/markdownviewer
+- Latest product update: 26.1224 (2026-12-24)
 
 ## Primary Entry Points
 
-- [Workspace](https://markdownviewer.run/workspace) — Live split/preview/editor Markdown workspace with multi-tab persistence, 13 themes, and HTML/PDF export.
-- [Features Hub](https://markdownviewer.run/features) — Overview of GFM, Mermaid diagrams, KaTeX math, 13 reader themes, and export tools.
-- [Use Cases Hub](https://markdownviewer.run/use-cases) — Focused workflows for README review, AI output, local `.md` files, and document conversion.
+- [Workspace](https://markdownviewer.run/workspace) — Full split/preview/editor Markdown workspace with two-way source/preview sync, closed-tab recovery, multi-tab persistence, 13 themes, and HTML/PDF export.
+- [Features Hub](https://markdownviewer.run/features) — Interactive walkthrough with real 2x Retina workspace screenshots, theme swatches, Paper vs. Night slider, GFM, Mermaid, KaTeX math, and export tools.
+- [Use Cases Hub](https://markdownviewer.run/use-cases) — Real-screenshot workflows for README review, AI output, local `.md` files, and document conversion.
 - [Pricing](https://markdownviewer.run/pricing) — Free core workspace details and early-access waitlists for Share Pro and Converter API.
 - [Changelog](https://markdownviewer.run/changelog) — Release history by deploy date.
 

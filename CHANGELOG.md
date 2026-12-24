@@ -2,6 +2,26 @@
 
 All notable changes to this project are documented in this file.
 
+## 26.1224 - 2026-12-24
+
+### 首页与视觉升级
+
+- 首页 `/` 与 `/zh-CN` 的 Hero 区域直接嵌入完整 `/workspace` 体验（移除左侧栏）：支持富文本/源码双模编辑、格式工具栏、可拖拽分屏、13 套阅读主题、排版控制、沉浸式阅读、悬浮目录、真实 Mermaid SVG 与 KaTeX 公式、导出 `.md`/HTML/PDF、分享链接和示例切换。
+- Hero 内置工作区与整站主题及已保存的 `/workspace` 会话完全隔离；预览区标题自动降级为 `h2–h6`，全页严格保持单个 `<h1>`。
+- 升级为蓝墨编辑视觉体系，搭配 Newsreader、IBM Plex Mono 与按需加载的中文标题子集字体（英文首页不加载中文字体，中文首页首屏仅加载 `song-titles.woff2`），并同步更新浅色/深色 HTML 导出配色。
+
+### 功能页、场景页与真实截图演示
+
+- 重新截取 24 张 2x Retina（`1440×855`）真实产品 WebP 截图（替换 8 张 `feature-screenshots` 并新增 16 张 `showcase` 截图）。
+- 重做 `/features`、`/use-cases` 及全部 8 个专题详情页，新增多步骤交互轮播导览、4 主题色板切换、Paper vs. Night 可拖拽对比滑块、点击放大灯箱预览与 12 栏 Bento 功能网格。
+
+### SEO、AEO、PWA 与工程治理
+
+- 更新 `SoftwareApplication`、`ItemList` 结构化数据，为 `sitemap.xml` 首页及专题页补齐 `<image:image>` 图片条目并将 `lastModified` 更新至 `2026-12-24`。
+- 刷新 `llms.txt`、`llms-full.txt`、`AGENTS.md`、`index.md` 和 `index.zh-CN.md`，同步隐私政策子处理者说明。
+- 更新 PWA manifest 桌面截图尺寸至 `1440×855`，并将 Service Worker 缓存版本升级至 `markdownviewer-pwa-v8`。
+- 新增 `/api/import` 与 `/api/share` 限流保护、`share:admin` 管理脚本以及支持路径脱敏的隐私统计配置。
+
 ## 26.1221 - 2026-12-21
 
 ### 工作区

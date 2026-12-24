@@ -94,6 +94,8 @@ import {
   clampPreviewFontSize,
   clampPreviewLineHeight,
   clampPreviewMargin,
+  readerDefaultsKey,
+  readPreviewSettings,
   defaultPreviewFont,
   defaultPreviewFontSize,
   defaultPreviewLineHeight,
@@ -121,6 +123,7 @@ import {
   getWorkspaceThemeColorScheme,
   isWorkspaceTheme,
   resolvePreferredWorkspaceTheme,
+  getReaderColorScheme,
   workspaceThemeStorageKeys,
   type WorkspaceTheme
 } from "@/lib/workspace/themes";
@@ -143,7 +146,6 @@ import {
   getActiveWorkspaceTabsSnapshot,
   getAnalyticsSourceKind,
   getShareWorkspaceHref,
-  getSystemWorkspaceColorScheme,
   getWorkspaceTabSourceLabel,
   getWorkspaceTabTitle,
   initialWorkspaceTabId,
@@ -309,11 +311,12 @@ type WorkspacePreviewPaneProps = {
   previewReaderStyle: CSSProperties;
   previewRef: RefObject<HTMLDivElement | null>;
   guideRef: RefObject<HTMLDivElement | null>;
+  shiftHeadings?: boolean;
   sourceContext?: RemoteDocumentContext;
 };
 
 const WorkspacePreviewPane = memo(function WorkspacePreviewPane({
-  locale, guideRef, onLinkClick, onTaskSource, onPreviewScroll, previewHeader, previewMarkdown, previewReaderStyle, previewRef, sourceContext
+  locale, guideRef, onLinkClick, onTaskSource, onPreviewScroll, previewHeader, previewMarkdown, previewReaderStyle, previewRef, shiftHeadings = false, sourceContext
 }: WorkspacePreviewPaneProps) {
   return (
     <section
@@ -336,6 +339,7 @@ const WorkspacePreviewPane = memo(function WorkspacePreviewPane({
           locale={locale}
           markdown={previewMarkdown}
           onLinkClick={onLinkClick}
+          shiftHeadings={shiftHeadings}
           sourceContext={sourceContext}
         />
       </div>
@@ -353,6 +357,14 @@ function readPreference(key: string) {
   try { return window.localStorage.getItem(key); } catch { return null; }
 }
 
+export type WorkspaceEmbeddedDocument = {
+  key: number;
+  markdown: string;
+  sourceInput: string;
+  displayName?: string;
+  statusMessage?: string;
+};
+
 export type WorkspaceShellViewProps = {
   sourceInput: string;
   markdown: string;
@@ -369,6 +381,11 @@ export type WorkspaceShellViewProps = {
   ) => Promise<CreateShareResult>;
   loadSource?: (input: string) => Promise<LoadedMarkdownSource>;
   tabRestoreStrategy?: WorkspaceTabRestoreStrategy;
+  embedded?: boolean;
+  embeddedHeaderSlot?: ReactNode;
+  embeddedExpandSlot?: ReactNode;
+  externalDocument?: WorkspaceEmbeddedDocument;
+  onEmbeddedContentChange?: (snapshot: { markdown: string; title: string; sourceInput: string }) => void;
 };
 
 export function WorkspaceShellView({
@@ -382,7 +399,12 @@ export function WorkspaceShellView({
   locale = defaultLocale,
   createShare = createShareViaApi,
   loadSource = loadMarkdownSourceViaApi,
-  tabRestoreStrategy = "restore"
+  tabRestoreStrategy = "restore",
+  embedded = false,
+  embeddedHeaderSlot,
+  embeddedExpandSlot,
+  externalDocument,
+  onEmbeddedContentChange
 }: WorkspaceShellViewProps) {
   const zh = locale === "zh-CN";
   const [recentlyClosed, setRecentlyClosed] = useState<WorkspaceTab[]>([]);
@@ -423,7 +445,11 @@ export function WorkspaceShellView({
   const [splitResizing, setSplitResizing] = useState(false);
   const [tabsWidth, setTabsWidth] = useState(defaultTabsWidth);
   const [tabsResizing, setTabsResizing] = useState(false);
-  const [tabsCollapsed, setTabsCollapsed] = useState(false);
+  const [tabsCollapsed, setTabsCollapsed] = useState(embedded);
+  const autoCollapsedSplitRef = useRef(false);
+  const lastExternalDocKeyRef = useRef<number | undefined>(externalDocument?.key);
+  const onEmbeddedContentChangeRef = useRef(onEmbeddedContentChange);
+  onEmbeddedContentChangeRef.current = onEmbeddedContentChange;
   const [mobileHeaderVisible, setMobileHeaderVisible] = useState(true);
   const [immersiveReaderOpen, setImmersiveReaderOpen] = useState(false);
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
@@ -466,6 +492,7 @@ export function WorkspaceShellView({
   currentModeRef.current = currentMode;
 
   const handleWorkspaceModeChange = useCallback((nextMode: WorkspaceMode) => {
+    autoCollapsedSplitRef.current = false;
     setMobileHeaderVisible(true);
     setCurrentMode(nextMode === "split" && readCompactViewport() ? "preview" : nextMode);
   }, []);
@@ -708,7 +735,7 @@ export function WorkspaceShellView({
   }, []);
 
   const flushStoredWorkspaceTabs = useCallback(() => {
-    if (!tabsStorageReadyRef.current) {
+    if (embedded || !tabsStorageReadyRef.current) {
       return;
     }
 
@@ -745,7 +772,7 @@ export function WorkspaceShellView({
   }, []);
 
   const scheduleStoredWorkspaceTabsWrite = useCallback(() => {
-    if (!tabsStorageReadyRef.current) {
+    if (embedded || !tabsStorageReadyRef.current) {
       return;
     }
 
@@ -881,7 +908,7 @@ export function WorkspaceShellView({
   }
 
   function persistWorkspaceDraft(nextMarkdown: string) {
-    if (lastStoredDraftRef.current === nextMarkdown) {
+    if (embedded || lastStoredDraftRef.current === nextMarkdown) {
       return;
     }
 
@@ -902,12 +929,32 @@ export function WorkspaceShellView({
     const query = window.matchMedia("(max-width: 720px)");
 
     function syncCompactWorkspace() {
+      if (window.innerWidth > 0 && window.innerWidth < 100) {
+        return;
+      }
+
       const nextCompact = query.matches;
+      const isNarrow = nextCompact || window.matchMedia?.("(max-width: 900px)").matches;
 
       setCompactWorkspace(nextCompact);
 
+      if (embedded) {
+        setTabsCollapsed(true);
+        if (isNarrow) {
+          setCurrentMode((current) => {
+            if (current !== "split") return current;
+            autoCollapsedSplitRef.current = true;
+            return "preview";
+          });
+        } else if (autoCollapsedSplitRef.current) {
+          autoCollapsedSplitRef.current = false;
+          setCurrentMode((current) => (current === "preview" ? "split" : current));
+        }
+        return;
+      }
+
       if (nextCompact || window.matchMedia?.("(max-width: 1100px)").matches) setTabsCollapsed(true);
-      if (nextCompact || window.matchMedia?.("(max-width: 900px)").matches) {
+      if (isNarrow) {
         setCurrentMode((current) => (current === "split" ? "preview" : current));
       }
     }
@@ -1005,6 +1052,10 @@ export function WorkspaceShellView({
   }, [currentMarkdown, showShareCopyState]);
 
   useEffect(() => {
+    if (embedded) {
+      return;
+    }
+
     setRecentlyClosed(readClosedTabs());
     const storedTabs = readStoredWorkspaceTabs();
 
@@ -1051,13 +1102,13 @@ export function WorkspaceShellView({
   }, []);
 
   useEffect(() => {
-    if (!tabsStorageReady) {
+    if (embedded || !tabsStorageReady) {
       return;
     }
 
     setStorageState(current => current === "error" ? current : "pending");
     scheduleStoredWorkspaceTabsWrite();
-  }, [activeTabId, currentSource, scheduleStoredWorkspaceTabsWrite, tabs, tabsStorageReady]);
+  }, [activeTabId, currentSource, embedded, scheduleStoredWorkspaceTabsWrite, tabs, tabsStorageReady]);
 
   useLayoutEffect(() => {
     // Wait for the new tab's layout. The previous preview can be shorter and
@@ -1082,6 +1133,10 @@ export function WorkspaceShellView({
   }, [activeTabId, currentMode, previewMarkdown, setProgrammaticScrollTop]);
 
   useEffect(() => {
+    if (embedded) {
+      return;
+    }
+
     const saveDraft = () => {
       window.clearTimeout(tabsSaveTimerRef.current);
       tabsSaveTimerRef.current = undefined;
@@ -1098,10 +1153,10 @@ export function WorkspaceShellView({
       saveDraft();
       window.removeEventListener("pagehide", saveDraft);
     };
-  }, [cancelIdleWorkspaceTabsWrite, flushStoredWorkspaceTabs]);
+  }, [cancelIdleWorkspaceTabsWrite, embedded, flushStoredWorkspaceTabs]);
 
   useEffect(() => {
-    if (lastStoredDraftRef.current === currentMarkdown) {
+    if (embedded || lastStoredDraftRef.current === currentMarkdown) {
       return;
     }
 
@@ -1148,6 +1203,33 @@ export function WorkspaceShellView({
   }, [sourceContext]);
 
   useEffect(() => {
+    if (embedded) {
+      const syncSiteTheme = () => {
+        setTheme(getReaderColorScheme() === "dark" ? "night" : "paper");
+      };
+      syncSiteTheme();
+      const observer = typeof MutationObserver !== "undefined"
+        ? new MutationObserver(syncSiteTheme)
+        : null;
+      observer?.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-theme", "data-site-theme-mode"]
+      });
+      const darkMedia = typeof window.matchMedia === "function"
+        ? window.matchMedia("(prefers-color-scheme: dark)")
+        : null;
+      darkMedia?.addEventListener?.("change", syncSiteTheme);
+      const settings = readPreviewSettings(readPreference);
+      if (isWorkspacePreviewFont(settings.font)) setPreviewFont(settings.font);
+      setPreviewFontSize(settings.size);
+      setPreviewLineHeight(settings.height);
+      setPreviewMargin(settings.margin);
+      return () => {
+        observer?.disconnect();
+        darkMedia?.removeEventListener?.("change", syncSiteTheme);
+      };
+    }
+
     const storedLightTheme = readPreference(workspaceThemeStorageKeys.light);
     const storedDarkTheme = readPreference(workspaceThemeStorageKeys.dark);
     const legacyTheme =
@@ -1157,13 +1239,6 @@ export function WorkspaceShellView({
     const storedSplitPercent = Number.parseFloat(readPreference(workspaceSplitStorageKey) ?? "");
     const storedTabsWidth = Number.parseFloat(readPreference(workspaceTabsWidthStorageKey) ?? "");
     const storedTabsCollapsed = readPreference(workspaceTabsCollapsedStorageKey);
-    const storedPreviewFont = readPreference(workspacePreviewFontStorageKey);
-    const storedPreviewFontSize = Number.parseFloat(readPreference(workspacePreviewFontSizeStorageKey) ?? "");
-    const storedPreviewLineHeight = Number.parseFloat(
-      readPreference(workspacePreviewLineHeightStorageKey) ?? ""
-    );
-    const storedPreviewMargin = Number.parseFloat(readPreference(workspacePreviewMarginStorageKey) ?? "");
-
     const validLegacyTheme = isWorkspaceTheme(legacyTheme) ? legacyTheme : null;
     const legacyColorScheme = validLegacyTheme ? getWorkspaceThemeColorScheme(validLegacyTheme) : null;
 
@@ -1178,7 +1253,7 @@ export function WorkspaceShellView({
         legacyTheme: validLegacyTheme,
         storedDarkTheme,
         storedLightTheme,
-        systemColorScheme: getSystemWorkspaceColorScheme()
+        systemColorScheme: getReaderColorScheme()
       })
     );
     setThemeStorageReady(true);
@@ -1216,24 +1291,18 @@ export function WorkspaceShellView({
       setTabsCollapsed(storedTabsCollapsed === "true");
     }
 
-    if (isWorkspacePreviewFont(storedPreviewFont)) {
-      setPreviewFont(storedPreviewFont);
-    }
-
-    if (Number.isFinite(storedPreviewFontSize)) {
-      setPreviewFontSize(clampPreviewFontSize(storedPreviewFontSize));
-    }
-
-    if (Number.isFinite(storedPreviewLineHeight)) {
-      setPreviewLineHeight(clampPreviewLineHeight(storedPreviewLineHeight));
-    }
-
-    if (Number.isFinite(storedPreviewMargin)) {
-      setPreviewMargin(clampPreviewMargin(storedPreviewMargin));
-    }
+    const settings = readPreviewSettings(readPreference);
+    if (isWorkspacePreviewFont(settings.font)) setPreviewFont(settings.font);
+    setPreviewFontSize(settings.size);
+    setPreviewLineHeight(settings.height);
+    setPreviewMargin(settings.margin);
   }, []);
 
   useEffect(() => {
+    if (embedded) {
+      return;
+    }
+
     if (!compactWorkspace) {
       setMobileHeaderVisible(true);
       return;
@@ -1242,49 +1311,55 @@ export function WorkspaceShellView({
     setTabsCollapsed(true);
     setMobileHeaderVisible(true);
     setCurrentMode((current) => (current === "split" ? "preview" : current));
-  }, [compactWorkspace]);
+  }, [compactWorkspace, embedded]);
 
   useEffect(() => {
+    if (embedded) return;
     storePreference(workspaceSplitStorageKey, String(Math.round(splitEditorPercent)));
-  }, [splitEditorPercent]);
+  }, [embedded, splitEditorPercent]);
 
   useEffect(() => {
+    if (embedded) return;
     if (skipNextTabsWidthPersistRef.current) {
       skipNextTabsWidthPersistRef.current = false;
       return;
     }
 
     storePreference(workspaceTabsWidthStorageKey, String(Math.round(tabsWidth)));
-  }, [tabsWidth]);
+  }, [embedded, tabsWidth]);
 
   useEffect(() => {
+    if (embedded) return;
     if (skipNextModePersistRef.current) {
       skipNextModePersistRef.current = false;
       return;
     }
 
     storePreference(workspaceModeStorageKey, currentMode);
-  }, [currentMode]);
+  }, [currentMode, embedded]);
 
   useEffect(() => {
+    if (embedded) return;
     storePreference(workspaceTabsCollapsedStorageKey, String(tabsCollapsed));
-  }, [tabsCollapsed]);
+  }, [embedded, tabsCollapsed]);
 
   useEffect(() => {
+    if (embedded || !themeStorageReady) return;
     storePreference(workspacePreviewFontStorageKey, previewFont);
-  }, [previewFont]);
+    storePreference(readerDefaultsKey, "1");
+  }, [embedded, themeStorageReady, previewFont]);
 
   useEffect(() => {
-    storePreference(workspacePreviewFontSizeStorageKey, String(previewFontSize));
-  }, [previewFontSize]);
+    if (!embedded && themeStorageReady) storePreference(workspacePreviewFontSizeStorageKey, String(previewFontSize));
+  }, [embedded, themeStorageReady, previewFontSize]);
 
   useEffect(() => {
-    storePreference(workspacePreviewLineHeightStorageKey, String(previewLineHeight));
-  }, [previewLineHeight]);
+    if (!embedded && themeStorageReady) storePreference(workspacePreviewLineHeightStorageKey, String(previewLineHeight));
+  }, [embedded, themeStorageReady, previewLineHeight]);
 
   useEffect(() => {
-    storePreference(workspacePreviewMarginStorageKey, String(previewMargin));
-  }, [previewMargin]);
+    if (!embedded && themeStorageReady) storePreference(workspacePreviewMarginStorageKey, String(previewMargin));
+  }, [embedded, themeStorageReady, previewMargin]);
 
   useEffect(() => {
     window.clearTimeout(statusAutoDismissTimeoutRef.current);
@@ -1303,7 +1378,7 @@ export function WorkspaceShellView({
   }, [documentConversionPending, newTabDialogOpen, statusMessage]);
 
   useEffect(() => {
-    if (!themeStorageReady) {
+    if (embedded || !themeStorageReady) {
       return;
     }
 
@@ -1314,7 +1389,7 @@ export function WorkspaceShellView({
     );
     storePreference(workspaceThemeStorageKeys.template, theme);
     storePreference(workspaceThemeStorageKeys.theme, theme);
-  }, [theme, themeStorageReady]);
+  }, [embedded, theme, themeStorageReady]);
 
   useEffect(() => {
     if (restoredStoredTabsRef.current) {
@@ -1329,6 +1404,10 @@ export function WorkspaceShellView({
   }, [initialStatusMessage]);
 
   useEffect(() => {
+    if (embedded) {
+      return;
+    }
+
     const params = new URLSearchParams(window.location.search);
 
     if (params.get("import") !== "file") {
@@ -1358,10 +1437,18 @@ export function WorkspaceShellView({
   }, []);
 
   useEffect(() => {
+    if (embedded) {
+      return;
+    }
+
     void restoreFolderSession();
-  }, []);
+  }, [embedded]);
 
   useEffect(() => {
+    if (embedded) {
+      return;
+    }
+
     const launchQueue = (window as PwaLaunchWindow).launchQueue;
 
     if (!launchQueue || typeof launchQueue.setConsumer !== "function") {
@@ -1467,6 +1554,14 @@ export function WorkspaceShellView({
     function handleWorkspaceShortcut(event: KeyboardEvent) {
       if (event.isComposing || event.defaultPrevented) {
         return;
+      }
+
+      if (embedded) {
+        const hasOverlay = shortcutHelpOpen || newTabDialogOpen || Boolean(shareUrl) || immersiveReaderOpen;
+        const targetInside = event.target instanceof Node && Boolean(pageRef.current?.contains(event.target));
+        if (!hasOverlay && !targetInside) {
+          return;
+        }
       }
 
       const shortcut = workspaceShortcutDefinitions.find((definition) =>
@@ -1581,6 +1676,9 @@ export function WorkspaceShellView({
       }
 
       if (shortcut.id === "folder-search") {
+        if (embedded) {
+          return;
+        }
         event.preventDefault();
         if (folderRootHandle) {
           setShowFolder(true);
@@ -1593,6 +1691,9 @@ export function WorkspaceShellView({
       }
 
       if (shortcut.id === "toggle-sidebar") {
+        if (embedded) {
+          return;
+        }
         event.preventDefault();
         setMobileHeaderVisible(true);
         setTabsCollapsed((current) => !current);
@@ -1664,6 +1765,7 @@ export function WorkspaceShellView({
     };
   }, [
     currentMode,
+    embedded,
     folderRootHandle,
     hasHeadings,
     immersiveReaderOpen,
@@ -1689,7 +1791,9 @@ export function WorkspaceShellView({
 
       if (target && typeof target.scrollIntoView === "function") {
         target.scrollIntoView({ block: "start" });
-        window.history.replaceState(null, "", `#${pendingHash}`);
+        if (!embedded) {
+          window.history.replaceState(null, "", `#${pendingHash}`);
+        }
       }
     });
   }, [previewMarkdown]);
@@ -2414,7 +2518,7 @@ export function WorkspaceShellView({
     }
 
     const closing = currentTabsSnapshot[tabIndex];
-    if (closing.markdown || closing.sourceInput) {
+    if (!embedded && (closing.markdown || closing.sourceInput)) {
       const nextClosed = archiveTab(closing, recentlyClosed);
       if (!storeClosedTabs(nextClosed)) {
         setStorageState("error");
@@ -2914,7 +3018,9 @@ export function WorkspaceShellView({
     pendingPaneScrollRef.current = null;
     caretTracker.current?.clear();
     jumpToHeading(preview, target, editorRef.current, setProgrammaticScrollTop);
-    window.history.replaceState(window.history.state, "", "#" + encodeURIComponent(id));
+    if (!embedded) {
+      window.history.replaceState(window.history.state, "", "#" + encodeURIComponent(id));
+    }
   }
 
   function restoreReadingPosition(reader: HTMLElement) {
@@ -3121,7 +3227,7 @@ export function WorkspaceShellView({
       <BrandLink
         ariaLabel={messages.header.home}
         className="workspace-home"
-        compact
+        label="Markdownviewer"
         href={localizePath("/", locale)}
         title="Markdownviewer"
       />
@@ -3262,12 +3368,26 @@ export function WorkspaceShellView({
             />
             </TypographyPanel>
           </div>
+          {embedded ? (
+            <button
+              aria-label={messages.shortcuts.button}
+              className="toolbar-button workspace-embedded-shortcuts-btn"
+              onClick={handleOpenShortcutHelp}
+              title={getWorkspaceShortcutTitle(messages.shortcuts.button, "shortcut-help")}
+              type="button"
+            >
+              <Keyboard aria-hidden="true" size={16} strokeWidth={2} />
+            </button>
+          ) : null}
         </div>
       </div>
     );
   }, [
     compactWorkspace,
     currentMode,
+    embedded,
+    getWorkspaceShortcutTitle,
+    handleOpenShortcutHelp,
     zh,
     handleOpenImmersiveReader,
     handlePreviewFontSizeChange,
@@ -3306,19 +3426,56 @@ export function WorkspaceShellView({
     setTocOpen(false);
   }, []);
 
+  useEffect(() => {
+    if (!embedded || !externalDocument || externalDocument.key === lastExternalDocKeyRef.current) {
+      return;
+    }
+
+    lastExternalDocKeyRef.current = externalDocument.key;
+    const nextTab: WorkspaceTab = {
+      ...createWorkspaceTab(externalDocument.markdown, externalDocument.sourceInput),
+      displayName: externalDocument.displayName
+    };
+    tabsRef.current = [nextTab];
+    activeTabIdRef.current = nextTab.id;
+    latestMarkdownRef.current = nextTab.markdown;
+    latestSourceRef.current = nextTab.sourceInput;
+    setTabs([nextTab]);
+    setActiveTabId(nextTab.id);
+    setCurrentMarkdown(nextTab.markdown);
+    setCurrentSource(nextTab.sourceInput);
+    setStatusMessage(externalDocument.statusMessage);
+    queuePreviewScrollRestore(0);
+    setTocOpen(false);
+  }, [embedded, externalDocument, queuePreviewScrollRestore, setCurrentMarkdown]);
+
   const currentTitle = activeTab?.displayName || documentTitle;
   const folderFile = isActiveFolderDocument && activeTab?.sourceKind === "folder-file";
   const saveDescription = folderFile ? messages.toolbar.saveToDisk : zh ? "下载 Markdown 副本" : "Download a Markdown copy";
-  const storageError = storageState === "error" || (folderFile && (saveState === "failed" || saveState === "conflict"));
-  const storageDescription = storageState === "error"
-    ? (zh ? "暂存失败，请下载" : "Draft not saved · download now")
-    : folderFile
-      ? saveState === "saving" ? (zh ? "正在写入…" : "Saving…")
-        : storageError ? (zh ? "写入失败" : "Save failed")
-        : activeFolderDirty ? (zh ? "尚未写回原文件" : "Unsaved changes")
-        : (zh ? "已保存到文件夹" : "Saved to folder")
-      : storageState === "pending" ? (zh ? "暂存中…" : "Saving draft…")
-      : (zh ? "已暂存到此浏览器" : "Saved in this browser");
+  const storageError = !embedded && (storageState === "error" || (folderFile && (saveState === "failed" || saveState === "conflict")));
+  const storageDescription = embedded
+    ? (zh ? "本地实时预览 · 与工作区独立" : "Live local preview · separate from Workspace")
+    : storageState === "error"
+      ? (zh ? "暂存失败，请下载" : "Draft not saved · download now")
+      : folderFile
+        ? saveState === "saving" ? (zh ? "正在写入…" : "Saving…")
+          : storageError ? (zh ? "写入失败" : "Save failed")
+          : activeFolderDirty ? (zh ? "尚未写回原文件" : "Unsaved changes")
+          : (zh ? "已保存到文件夹" : "Saved to folder")
+        : storageState === "pending" ? (zh ? "暂存中…" : "Saving draft…")
+        : (zh ? "已暂存到此浏览器" : "Saved in this browser");
+
+  useEffect(() => {
+    if (!embedded) {
+      return;
+    }
+    onEmbeddedContentChangeRef.current?.({
+      markdown: currentMarkdown,
+      title: currentTitle,
+      sourceInput: currentSource
+    });
+  }, [currentMarkdown, currentSource, currentTitle, embedded]);
+
   function renameDocument() {
     const name = window.prompt(zh ? "重命名标签（不修改原文件名）" : "Rename tab (original file unchanged)", currentTitle);
     if (name !== null) updateActiveTabMetadata({ displayName: name.trim().slice(0, 140) || undefined });
@@ -3326,12 +3483,14 @@ export function WorkspaceShellView({
 
   return (
     <div
-      className="workspace-page page-shell"
+      className={`workspace-page page-shell${embedded ? " workspace-page--embedded" : ""}`}
       data-compact-workspace={compactWorkspace}
+      data-embedded={embedded ? "true" : undefined}
       data-file-drag-active={fileDragActive}
       data-mobile-header-visible={mobileHeaderVisible}
       data-tabs-resizing={tabsResizing}
       data-tabs-collapsed={tabsCollapsed}
+      data-theme={embedded ? theme : undefined}
       onDragEnter={handleWorkspaceDragEnter}
       onDragLeave={handleWorkspaceDragLeave}
       onDragOver={handleWorkspaceDragOver}
@@ -3341,7 +3500,7 @@ export function WorkspaceShellView({
       ref={pageRef}
       style={workspacePageStyle}
     >
-      {compactWorkspace && !tabsCollapsed ? (
+      {!embedded && compactWorkspace && !tabsCollapsed ? (
         <button
           aria-label={messages.tabs.collapse}
           className="workspace-tabs-backdrop"
@@ -3349,7 +3508,7 @@ export function WorkspaceShellView({
           type="button"
         />
       ) : null}
-      {folderRootHandle && showFolder ? (
+        {embedded ? null : folderRootHandle && showFolder ? (
         !tabsCollapsed ? (
           <FolderRail
             activePath={activeFolderPath}
@@ -3387,7 +3546,7 @@ export function WorkspaceShellView({
           tabsCollapsed={tabsCollapsed}
         />
       ) : null}
-      {!tabsCollapsed ? (
+      {!embedded && !tabsCollapsed ? (
         <div
           aria-label={messages.tabs.resizeLabel}
           aria-orientation="vertical"
@@ -3412,10 +3571,12 @@ export function WorkspaceShellView({
         id="workspace-active-tab-panel"
       >
         <header className="document-bar">
-          {tabsCollapsed && tabsToggleButton}
+          {!embedded && tabsCollapsed && tabsToggleButton}
+          {embedded && embeddedHeaderSlot}
           {(tabsCollapsed || compactWorkspace) && <button type="button" className="document-open" onClick={handleNewTabStable}
             title={newTabButtonTitle}>{messages.toolbar.open}</button>}
           <div className="document-info">
+            {!embedded && tabsCollapsed && workspaceHomeLink}
             <button type="button" aria-label={zh ? "重命名标签" : "Rename tab"} onClick={renameDocument} title={(zh ? "重命名 · " : "Rename · ") + currentTitle}>
               <strong>{shortTitle(currentTitle)}</strong><Pencil size={12} aria-hidden />
             </button>
@@ -3426,6 +3587,7 @@ export function WorkspaceShellView({
             messages={messages.toolbar} titleFor={getWorkspaceShortcutTitle} onModeChange={handleWorkspaceModeChange}
             onSaveToDisk={handleSaveToDiskStable} onExportHtml={handleExportHtmlStable} onExportPdf={handleExportPdfStable}
             onShare={handleShareStable} />
+          {embedded && embeddedExpandSlot}
         </header>
         {currentMode === "editor" && exportTarget && (
           <div ref={exportRef} className="document-export-copy workspace-reader-body" style={previewReaderStyle} aria-hidden>
@@ -3510,11 +3672,13 @@ export function WorkspaceShellView({
           type="file"
           accept={workspaceFileInputAccept}
         />
-        <MemoRecentActivityPanel
-          className="workspace-recent-panel"
-          messages={messages.recent}
-          testId="workspace-recent-panel"
-        />
+        {!embedded && (
+          <MemoRecentActivityPanel
+            className="workspace-recent-panel"
+            messages={messages.recent}
+            testId="workspace-recent-panel"
+          />
+        )}
         <div
           className="workspace-grid"
           data-mode={currentMode}
@@ -3568,6 +3732,7 @@ export function WorkspaceShellView({
               previewReaderStyle={previewReaderStyle}
               guideRef={guideRef}
               previewRef={previewRef}
+              shiftHeadings={embedded}
               sourceContext={activeTab?.sourceContext}
             />
           ) : null}

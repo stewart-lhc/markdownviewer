@@ -1,14 +1,14 @@
 # markdownviewer.run
 
-> Free online Markdown viewer and editing workspace for README files, GitHub Flavored Markdown, Mermaid diagrams, KaTeX math, AI output, local files and folders, raw URLs, share links, and document conversion.
+> Free online Markdown viewer and editing workspace for README files, GitHub Flavored Markdown, Mermaid diagrams, KaTeX math, AI output, local files and folders, raw URLs, share links, and document conversion. Latest product update: 26.1224 (2026-12-24).
 
 ## Primary pages
 
-- [Home](https://markdownviewer.run/): Product overview, capability matrix, FAQ, and quick-start actions.
-- [Chinese Home](https://markdownviewer.run/zh-CN): Simplified Chinese product overview and quick-start actions.
-- [Workspace](https://markdownviewer.run/workspace): Interactive Markdown preview, editing, import, export, and sharing workspace.
-- [Features Hub](https://markdownviewer.run/features): Directory of Markdown rendering, diagram, math, theme, and export capabilities.
-- [Use Cases Hub](https://markdownviewer.run/use-cases): Directory of README, AI output, local file, and document conversion workflows.
+- [Home](https://markdownviewer.run/): Full embedded Workspace directly in the hero (no left sidebar, isolated themes/session), capability matrix, FAQ, and quick-start actions.
+- [Chinese Home](https://markdownviewer.run/zh-CN): Simplified Chinese homepage with embedded live Workspace and quick-start actions.
+- [Workspace](https://markdownviewer.run/workspace): Interactive Markdown preview, editing, two-way split sync, closed-tab recovery, folder sync, export, and sharing workspace.
+- [Features Hub](https://markdownviewer.run/features): Interactive walkthrough with real 2x workspace screenshots, 4-theme swatch preview, Paper vs. Night comparison slider, and capability Bento grid.
+- [Use Cases Hub](https://markdownviewer.run/use-cases): Interactive real-screenshot workflows for README, AI output, local files, and document conversion.
 - [Pricing](https://markdownviewer.run/pricing): Current free plan, plan comparison, and early-access waitlists.
 - [Changelog](https://markdownviewer.run/changelog): Product release history by deployment date.
 

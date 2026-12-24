@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HomeDraftProvider, HomeWorkspaceAction } from "@/components/landing/home-draft";
 import { HomeWorkbench } from "@/components/landing/home-workbench";
@@ -22,10 +22,49 @@ function renderWorkbench(locale: "en" | "zh-CN" = "en") {
   );
 }
 
-describe("home workbench", () => {
+describe("home workbench (embedded full Workspace)", () => {
   afterEach(() => {
+    delete document.documentElement.dataset.theme;
+    window.localStorage.clear();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it("mounts the full Workspace without the left sidebar and isolates themes from the document", () => {
+    const { container } = renderWorkbench();
+
+    expect(container.querySelector(".workspace-page--embedded")).toBeInTheDocument();
+    expect(container.querySelector(".workspace-tabs-rail")).toBeNull();
+    expect(container.querySelector(".workspace-sidebar-resizer")).toBeNull();
+    expect(screen.getByTestId("source-panel")).toBeInTheDocument();
+    expect(screen.getByTestId("preview-panel")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^rich$/i })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /^raw$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /typography/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /immersive reading/i })).toBeInTheDocument();
+
+    // Selecting a theme inside the embedded Workspace must NOT mutate html[data-theme]
+    fireEvent.click(screen.getByRole("button", { name: /template:/i }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /sepia/i }));
+    expect(container.querySelector(".workspace-page--embedded")).toHaveAttribute("data-theme", "sepia");
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+  });
+
+  it("navigates the sample menu, restores focus and dismisses outside without changing the document", () => {
+    renderWorkbench();
+    const trigger = screen.getByRole("button", { name: "Choose a sample" });
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    const selected = screen.getByRole("menuitemradio", { checked: true });
+    expect(selected).toHaveFocus();
+    fireEvent.keyDown(selected, { key: "End" });
+    expect(screen.getByRole("menuitemradio", { name: "Mermaid & Math" })).toHaveFocus();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(trigger);
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(trigger).toHaveTextContent("Alpine.md");
   });
 
   it("sends both workspace actions the same draft without replacing the saved session", () => {
@@ -34,15 +73,20 @@ describe("home workbench", () => {
     const old = JSON.stringify({ version: 1, activeTabId: "1", tabs: [{ id: "1", markdown: "# Prior" }] });
     localStorage.setItem(workspaceTabsStorageKey, old);
     renderWorkbench();
+
+    fireEvent.click(screen.getByRole("button", { name: /^raw$/i }));
     const markdown = "# Today's notes\n\nA new draft.";
-    fireEvent.change(screen.getByLabelText(/markdown source editor/i), { target: { value: markdown } });
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: markdown } });
+
     const actions = screen.getAllByRole("button", { name: "Edit in Workspace" });
     expect(actions).toHaveLength(2);
     for (const action of actions) {
       localStorage.removeItem(pendingWorkspaceImportKey);
       fireEvent.click(action);
-      expect(JSON.parse(localStorage.getItem(pendingWorkspaceImportKey) ?? "{}"))
-        .toMatchObject({ markdown, sourceInput: "" });
+      expect(JSON.parse(localStorage.getItem(pendingWorkspaceImportKey) ?? "{}")).toMatchObject({
+        markdown,
+        sourceInput: ""
+      });
       expect(localStorage.getItem(workspaceTabsStorageKey)).toBe(old);
     }
     expect(assign).toHaveBeenCalledTimes(2);
@@ -54,7 +98,8 @@ describe("home workbench", () => {
     const assign = vi.fn();
     vi.stubGlobal("location", { assign });
     renderWorkbench();
-    const editor = screen.getByLabelText(/markdown source editor/i);
+    fireEvent.click(screen.getByRole("button", { name: /^raw$/i }));
+    const editor = screen.getByRole("textbox");
     fireEvent.change(editor, { target: { value: "Leave my draft alone" } });
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("Quota", "QuotaExceededError");
@@ -65,46 +110,109 @@ describe("home workbench", () => {
     expect(editor).toHaveValue("Leave my draft alone");
   });
 
-  it("starts on preview on small screens and preserves a Chinese draft across sample changes", () => {
-    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true })));
+  it("starts on preview on small screens and preserves a Chinese draft across sample changes", async () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: query.includes("720") || query.includes("900"),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn()
+      }))
+    );
     renderWorkbench("zh-CN");
     expect(screen.getByRole("button", { name: "预览" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.queryByRole("textbox", { name: "Markdown 源码编辑器" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "编辑" }));
-    const editor = screen.getByLabelText("Markdown 源码编辑器");
-    fireEvent.change(editor, { target: { value: "一行" } });
-    expect(screen.getByText("我的草稿 · 2 字符 · 1 行")).toBeVisible();
+    expect(screen.queryByTestId("source-panel")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "编辑器" }));
+    fireEvent.click(screen.getByRole("button", { name: /^(raw|源码|纯文本)$/i }));
+    const editor = screen.getByRole("textbox");
     fireEvent.change(editor, { target: { value: "一行\n两行🌟" } });
-    expect(screen.getByText("我的草稿 · 5 字符 · 2 行")).toBeVisible();
-    fireEvent.change(screen.getByLabelText("选择示例"), { target: { value: "gfm" } });
-    expect((editor as HTMLTextAreaElement).value).toContain("发布检查清单");
+    fireEvent.click(screen.getByRole("button", { name: "选择示例" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "GFM 与代码" }));
+    await waitFor(() =>
+      expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toContain("发布检查清单")
+    );
     fireEvent.click(screen.getByRole("button", { name: "恢复上一份草稿" }));
-    expect(editor).toHaveValue("一行\n两行🌟");
+    await waitFor(() =>
+      expect(screen.getByRole("textbox")).toHaveValue("一行\n两行🌟")
+    );
   });
 
-  it("opens an editor for manual paste when access is denied and keeps existing text", async () => {
-    const readText = vi.fn().mockRejectedValue(new DOMException("Denied", "NotAllowedError"));
-    vi.stubGlobal("navigator", { ...navigator, clipboard: { readText } });
-    renderWorkbench();
-    const paste = screen.getByRole("button", { name: "Paste" });
-    fireEvent.click(paste);
-    expect(await screen.findByText(/paste directly into the editor/i)).toBeVisible();
-    const editor = screen.getByLabelText(/markdown source editor/i);
-    expect(editor).toHaveValue("");
-    fireEvent.change(editor, { target: { value: "Keep this" } });
-    fireEvent.click(paste);
-    expect(await screen.findByText(/paste directly into the editor/i)).toBeVisible();
-    expect(editor).toHaveValue("Keep this");
+  it("restores split mode when widening after auto-collapse, but respects manual mode choices", () => {
+    let matches = false;
+    const listeners = new Set<() => void>();
+    const originalWidth = window.innerWidth;
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1440 });
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        get matches() {
+          return (query.includes("720") || query.includes("900")) && matches;
+        },
+        addEventListener: (_event: string, cb: () => void) => {
+          listeners.add(cb);
+        },
+        removeEventListener: (_event: string, cb: () => void) => {
+          listeners.delete(cb);
+        }
+      }))
+    );
+
+    const notify = () => {
+      act(() => {
+        listeners.forEach((cb) => cb());
+      });
+    };
+
+    try {
+      const { container } = renderWorkbench();
+      const grid = container.querySelector('[data-testid="workspace-grid"]')!;
+      expect(grid).toHaveAttribute("data-mode", "split");
+
+      // Transient tiny width (e.g., browser capture) is ignored
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 1 });
+      matches = true;
+      notify();
+      expect(grid).toHaveAttribute("data-mode", "split");
+
+      // Real narrow viewport auto-collapses split -> preview, widening restores split
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+      notify();
+      expect(grid).toHaveAttribute("data-mode", "preview");
+
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 1440 });
+      matches = false;
+      notify();
+      expect(grid).toHaveAttribute("data-mode", "split");
+
+      // Manual selection while narrow persists when widening back
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+      matches = true;
+      notify();
+      expect(grid).toHaveAttribute("data-mode", "preview");
+
+      fireEvent.click(screen.getByRole("button", { name: /^editor$/i }));
+      expect(grid).toHaveAttribute("data-mode", "editor");
+
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 1440 });
+      matches = false;
+      notify();
+      expect(grid).toHaveAttribute("data-mode", "editor");
+    } finally {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: originalWidth });
+    }
   });
 
   it("shows server usage before converting and uploads only after explicit approval", async () => {
-    const show = vi.fn(function (this: HTMLDialogElement) { this.open = true; });
+    const show = vi.fn(function (this: HTMLDialogElement) {
+      this.open = true;
+    });
     const showModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, "showModal");
     Object.defineProperty(HTMLDialogElement.prototype, "showModal", { value: show, configurable: true });
     try {
       const fetcher = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ markdown: "# Converted PDF" }) });
       vi.stubGlobal("fetch", fetcher);
       const { container } = renderWorkbench();
+      fireEvent.click(screen.getByRole("button", { name: /^raw$/i }));
       const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
       const file = new File(["test"], "notes.pdf", { type: "application/pdf" });
       fireEvent.change(input, { target: { files: [file] } });
@@ -115,7 +223,7 @@ describe("home workbench", () => {
       fireEvent.click(screen.getByRole("button", { name: "Upload and convert" }));
       expect(fetcher).toHaveBeenCalledTimes(1);
       expect(fetcher).toHaveBeenCalledWith("/api/convert", expect.objectContaining({ method: "POST" }));
-      await waitFor(() => expect(screen.getByLabelText(/markdown source editor/i)).toHaveValue("# Converted PDF"));
+      await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue("# Converted PDF"));
     } finally {
       if (showModal) Object.defineProperty(HTMLDialogElement.prototype, "showModal", showModal);
       else Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");

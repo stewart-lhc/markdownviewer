@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync("D:/GitHub/markdownviewer/app/globals.css", "utf8").replace(/\r\n?/g, "\n");
+const css = readFileSync("app/globals.css", "utf8").replace(/\r\n?/g, "\n");
 
 function getRule(selector: string) {
   const pattern = new RegExp(`\\${selector} \\{[\\s\\S]*?\\n\\}`, "m");
@@ -37,18 +37,17 @@ describe("landing hero layout styles", () => {
     expect(darkThemeRule).toContain("--landing-primary-ink: #121316;");
   });
 
-  it("styles the redesigned interactive homepage workbench and AEO sections", () => {
-    const heroStageRule = getRule(".hero-stage");
-    const workbenchRule = getRule(".home-workbench");
-    const workbenchSplitRule = getRule(".workbench-split");
-    const aeoDefRule = getRule(".aeo-definition");
-
-    expect(heroStageRule).toContain("display: grid;");
-    expect(workbenchRule).toContain("border-radius: 22px;");
-    expect(workbenchSplitRule).toContain("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);");
-    expect(aeoDefRule).toContain("border-left: 3px solid var(--accent);");
-    expect(css).toContain(".home-workbench--dragging {");
-    expect(css).toContain(".workbench-textarea {");
+  it("scopes the embedded full workspace, mobile layout and motion to the homepage", () => {
+    const home = readFileSync("components/landing/home.css", "utf8");
+    const homeWorkspace = readFileSync("components/landing/home-workspace.css", "utf8");
+    expect(homeWorkspace).toContain(".workspace-page.page-shell.workspace-page--embedded");
+    expect(homeWorkspace).toContain(".workspace-page.workspace-page--embedded .document-bar");
+    expect(homeWorkspace).toContain(".workspace-page.workspace-page--embedded .workspace-toc");
+    expect(homeWorkspace).toContain("@media (max-width: 720px)");
+    expect(home).toContain("@media (max-width: 720px)");
+    expect(home).toContain("@media (prefers-reduced-motion: no-preference)");
+    expect(home).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(home).not.toContain("animation: infinite");
   });
 
   it("lets the landing preview window fill the hero card while keeping the scroll inside the card", () => {
@@ -107,8 +106,6 @@ describe("landing hero layout styles", () => {
     const featureGridRule = getRule(".feature-grid");
     const updateGridRule = getRule(".update-grid");
     const intentGridRule = getRule(".intent-grid");
-    const jobsGridRule = getRule(".intent-grid--jobs");
-    const directoryGridRule = getRule(".intent-grid--directory");
 
     expect(sectionHeadRule).toContain("display: grid;");
     expect(featureGridRule).toContain("grid-template-columns: repeat(6, minmax(0, 1fr));");
@@ -122,8 +119,6 @@ describe("landing hero layout styles", () => {
     expect(css).toContain(".update-card--lead {");
     expect(intentGridRule).toContain("grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));");
     expect(intentGridRule).not.toContain("overflow-x: auto;");
-    expect(jobsGridRule).toContain("grid-template-columns: repeat(3, minmax(0, 1fr));");
-    expect(directoryGridRule).toContain("grid-template-columns: repeat(4, minmax(0, 1fr));");
     expect(css).toContain(".faq-accordion-list {");
     expect(css).toContain(".faq-accordion {");
     expect(css).toContain(".faq-accordion__summary {");
@@ -142,23 +137,11 @@ describe("landing hero layout styles", () => {
     expect(css).toContain("display: none;");
   });
 
-  it("adds a formal landing footer with workflow links and friendly links", () => {
-    expect(css).toContain(".site-footer {");
-    expect(css).toContain(".site-footer__nav {");
-    expect(css).toContain(".site-footer__workflows {");
-    expect(css).toContain(".site-footer__friends-card {");
-    expect(css).not.toContain(".site-footer__legal {");
-    expect(css).toContain(".site-footer__friends {");
-    expect(css).toContain(".site-footer__friends .site-footer__launch-badges {");
-    expect(css).toContain("grid-template-columns: repeat(auto-fit, minmax(220px, 280px));");
-    expect(css).toContain("grid-template-columns: repeat(2, minmax(0, 1fr));");
-    expect(css).toContain("@media (max-width: 520px)");
-    expect(css).toContain("grid-template-columns: 1fr;");
-    expect(css).toContain(".site-footer__bottom {");
-    expect(css).toContain(".site-footer__launch-badges {");
-    expect(css).toContain(".site-footer__launch-badge {");
-    expect(css).toContain(".site-footer__uneed-badge {");
-    expect(css).not.toContain(".workflow-link-bar {");
+  it("uses the same compact footer and responsive navigation on landing pages", () => {
+    const brand = readFileSync("components/brand/brand.css", "utf8");
+    expect(brand).toContain(".site-links details nav");
+    expect(brand).toContain(".site-links nav { display: grid; grid-template-columns: repeat(2, 1fr);");
+    expect(css).not.toContain(".site-footer__launch-badge");
   });
 
   it("keeps site info headings and actions within the mobile viewport", () => {

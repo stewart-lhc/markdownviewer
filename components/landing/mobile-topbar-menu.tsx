@@ -85,6 +85,12 @@ export function MobileTopbarMenu({
       </button>
       <div className="topbar-breadcrumbs__panel" id="topbar-breadcrumbs-panel">
         <div className="topbar-breadcrumbs__links" onClickCapture={() => setOpen(false)}>
+          {currentPath === "/" && (
+            <>
+              <a className="ghost-link" href="#use-cases">{locale === "zh-CN" ? "使用场景" : "Use cases"}</a>
+              <a className="ghost-link" href="#features">{locale === "zh-CN" ? "功能" : "Features"}</a>
+            </>
+          )}
           <a
             aria-current={isCurrentPath(currentPath, "/pricing") ? "page" : undefined}
             className="ghost-link"

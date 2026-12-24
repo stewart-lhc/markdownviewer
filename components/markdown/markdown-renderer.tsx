@@ -28,6 +28,7 @@ type MarkdownRendererProps = {
   markdown: string;
   onLinkClick?: (href: string) => boolean | void;
   onTaskSource?: (line: number) => void;
+  shiftHeadings?: boolean;
   sourceContext?: RemoteDocumentContext;
   variant?: "default" | "compact";
 };
@@ -310,6 +311,7 @@ function loadMathPlugins(): Promise<MathPluginPair> {
 const cjkPattern = /[\u3400-\u9fff\uf900-\ufaff]/;
 const mathPattern = /(^|[^\\])(?:\$\$?[\s\S]+?\$\$?|\\\(|\\\[)/;
 const sampleImageDimensions = new Map<string, ImageDimensions>([
+  ["/alps.webp", { height: 675, width: 1200 }],
   ["/sample-markdown-preview.svg", { height: 360, width: 960 }],
   ["/sample-linked-thumbnail.svg", { height: 180, width: 480 }]
 ]);
@@ -600,6 +602,7 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({
   markdown,
   onLinkClick,
   onTaskSource,
+  shiftHeadings = false,
   sourceContext,
   variant = "default"
 }: MarkdownRendererProps) {
@@ -717,6 +720,28 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({
 
   const components = useMemo<ComponentProps<typeof ReactMarkdown>["components"]>(
     () => ({
+      ...(shiftHeadings
+        ? {
+            h1({ children, node: _node, ...props }) {
+              return <h2 {...props} data-heading-depth="1">{children}</h2>;
+            },
+            h2({ children, node: _node, ...props }) {
+              return <h3 {...props} data-heading-depth="2">{children}</h3>;
+            },
+            h3({ children, node: _node, ...props }) {
+              return <h4 {...props} data-heading-depth="3">{children}</h4>;
+            },
+            h4({ children, node: _node, ...props }) {
+              return <h5 {...props} data-heading-depth="4">{children}</h5>;
+            },
+            h5({ children, node: _node, ...props }) {
+              return <h6 {...props} data-heading-depth="5">{children}</h6>;
+            },
+            h6({ children, node: _node, ...props }) {
+              return <h6 {...props} data-heading-depth="6">{children}</h6>;
+            }
+          }
+        : {}),
       pre({ children, node }) {
         const [firstChild] = Children.toArray(children);
         const sourcePosition = readSourcePosition(node as HastNodeWithProperties | undefined);
@@ -830,7 +855,7 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({
         );
       }
     }),
-    [variant, onTaskSource, locale]
+    [shiftHeadings, variant, onTaskSource, locale]
   );
 
   return (

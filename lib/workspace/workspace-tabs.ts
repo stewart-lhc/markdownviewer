@@ -9,7 +9,6 @@ import {
 import { decodeFileName } from "@/lib/workspace/convert-document";
 import { getFolderPathName, normalizeFolderPath } from "@/lib/workspace/folder-paths";
 import { detectSourceType } from "@/lib/workspace/source-parser";
-import type { WorkspaceColorScheme } from "@/lib/workspace/themes";
 import { workspaceTabsStorageKey } from "@/lib/workspace/workspace-session";
 
 export type WorkspaceMode = "preview" | "split" | "editor";
@@ -687,14 +686,4 @@ export function areHeadingsEqual(first: ExtractedHeading[], second: ExtractedHea
 
     return other && heading.depth === other.depth && heading.id === other.id && heading.text === other.text;
   });
-}
-
-export function getSystemWorkspaceColorScheme(): WorkspaceColorScheme {
-  if (typeof window.matchMedia !== "function") {
-    return "light";
-  }
-
-  const darkPreference = window.matchMedia("(prefers-color-scheme: dark)");
-
-  return darkPreference.media === "(prefers-color-scheme: dark)" && darkPreference.matches ? "dark" : "light";
 }

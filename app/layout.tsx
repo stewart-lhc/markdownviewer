@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "@/app/globals.css";
+import "@/components/brand/brand.css";
 import { GoogleAnalytics } from "@/components/analytics/google-analytics";
 import { PwaRuntime } from "@/components/pwa/pwa-runtime";
 import { siteUrl } from "@/lib/seo/metadata";
@@ -169,6 +170,16 @@ export default function RootLayout({ children }: RootLayoutProps) {
         <script dangerouslySetInnerHTML={{ __html: pwaServiceWorkerRegistrationScript }} />
         <script dangerouslySetInnerHTML={{ __html: siteThemeInitScript }} />
         <GoogleAnalytics measurementId={gaMeasurementId} />
+        <script
+          defer
+          data-site="s_6tp3kcqc"
+          data-scroll-depth
+          data-outbound-links
+          data-url-privacy="standard"
+          data-mask-paths="/share/:id,/zh-CN/share/:id"
+          referrerPolicy="no-referrer"
+          src="https://a7s.ai/js/a7s-privacy.js"
+        />
       </head>
       <body>
         <a className="skip-link" href="#main-content">

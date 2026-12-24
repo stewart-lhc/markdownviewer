@@ -181,7 +181,7 @@ export const siteInfoPages = [
           {
             title: "Sub-processors and data processing terms (DPA)",
             body:
-              "Vercel hosts the application and Vercel Blob stores shared documents. Cloudflare provides DNS, delivery, and security services. Google Analytics may process basic usage events, Neon Postgres stores waitlist records, and Resend delivers confirmation emails. These providers receive only the data needed to perform those functions; their data processing agreements and privacy terms govern that processing."
+              "Vercel hosts the application and Vercel Blob stores shared documents. Cloudflare provides DNS, delivery, and security services. Privacy-focused analytics (a7s.ai, with /share/:id path masking) and Google Analytics may process basic usage events, Neon Postgres stores waitlist records, and Resend delivers confirmation emails. These providers receive only the data needed to perform those functions; their data processing agreements and privacy terms govern that processing."
           }
         ]
       },
@@ -217,7 +217,7 @@ export const siteInfoPages = [
           {
             title: "子处理者与数据处理",
             body:
-              "Vercel 托管应用，Vercel Blob 保存分享文档；Cloudflare 提供 DNS、内容分发与安全服务；Google Analytics 可能处理基础使用事件；Neon Postgres 保存 waitlist 记录；Resend 发送确认邮件。这些服务商只会接收完成对应功能所需的数据，并受各自隐私条款约束。"
+              "Vercel 托管应用，Vercel Blob 保存分享文档；Cloudflare 提供 DNS、内容分发与安全服务；隐私优先统计服务 a7s.ai（对 /share/:id 路径脱敏）与 Google Analytics 可能处理基础使用事件；Neon Postgres 保存 waitlist 记录；Resend 发送确认邮件。这些服务商只会接收完成对应功能所需的数据，并受各自隐私条款约束。"
           }
         ]
       }

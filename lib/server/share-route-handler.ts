@@ -3,9 +3,15 @@ import { createSharedDocument, maxSharedMarkdownCharacters } from "@/lib/share/s
 import {
   isShareError,
   shareError,
+  shareRateLimitUnavailableError,
   shareStorageUnavailableError,
   type ShareError
 } from "@/lib/server/share-errors";
+import {
+  consumeShareRateLimit,
+  shareRateLimitHeaders,
+  type ShareRateLimitResult
+} from "@/lib/server/share-rate-limit";
 
 type ShareRequestBody = {
   markdown?: unknown;
@@ -14,20 +20,36 @@ type ShareRequestBody = {
 };
 
 export type ShareHandlerDependencies = {
+  consumeRateLimit?: typeof consumeShareRateLimit;
   createDocument?: typeof createSharedDocument;
 };
 
 export const maxShareRequestBodyBytes = 4 * 1024 * 1024;
 
-function jsonResponse(body: unknown, status: number) {
+function responseHeaders(rateLimit?: ShareRateLimitResult) {
+  return {
+    "Cache-Control": "no-store",
+    ...(rateLimit ? shareRateLimitHeaders(rateLimit) : {})
+  };
+}
+
+function jsonResponse(
+  body: unknown,
+  status: number,
+  rateLimit?: ShareRateLimitResult
+) {
   return Response.json(body, {
     status,
-    headers: { "Cache-Control": "no-store" }
+    headers: responseHeaders(rateLimit)
   });
 }
 
-function jsonError(error: ShareError) {
-  return jsonResponse({ code: error.code, error: error.message }, error.status);
+function jsonError(error: ShareError, rateLimit?: ShareRateLimitResult) {
+  return jsonResponse(
+    { code: error.code, error: error.message },
+    error.status,
+    rateLimit
+  );
 }
 
 function invalidJsonError() {
@@ -165,26 +187,48 @@ async function readShareBody(request: Request) {
 export function createSharePostHandler(
   dependencies: ShareHandlerDependencies = {}
 ) {
+  const consumeRateLimit = dependencies.consumeRateLimit ?? consumeShareRateLimit;
   const createDocument = dependencies.createDocument ?? createSharedDocument;
 
   return async function sharePost(request: Request) {
+    let rateLimit: ShareRateLimitResult;
+
+    try {
+      rateLimit = await consumeRateLimit(request.headers);
+    } catch {
+      return jsonError(shareRateLimitUnavailableError());
+    }
+
+    if (!rateLimit.allowed) {
+      return jsonError(
+        shareError(
+          "SHARE_RATE_LIMITED",
+          "Too many shares created. Try again later.",
+          429
+        ),
+        rateLimit
+      );
+    }
+
     let body: Awaited<ReturnType<typeof readShareBody>>;
 
     try {
       body = await readShareBody(request);
     } catch (error) {
       return jsonError(
-        isShareError(error) ? error : invalidJsonError()
+        isShareError(error) ? error : invalidJsonError(),
+        rateLimit
       );
     }
 
     try {
       const document = await createDocument(body.markdown, body.title, body.sourceContext);
 
-      return jsonResponse({ id: document.id, title: document.title }, 200);
+      return jsonResponse({ id: document.id, title: document.title }, 200, rateLimit);
     } catch (error) {
       return jsonError(
-        isShareError(error) ? error : shareStorageUnavailableError()
+        isShareError(error) ? error : shareStorageUnavailableError(),
+        rateLimit
       );
     }
   };

@@ -68,7 +68,7 @@ describe("share page", () => {
     await user.click(screen.getAllByRole("button", { name: /increase preview font size/i })[0]);
 
     expect(screen.getByTestId("preview-scroll-region")).toHaveStyle({
-      "--workspace-preview-font-size": "16px"
+      "--workspace-preview-font-size": "19px"
     });
 
     await user.click(screen.getByRole("button", { name: /keyboard shortcuts/i }));
@@ -103,7 +103,7 @@ describe("share page", () => {
     fireEvent.keyDown(window, { key: ">", code: "Period", ctrlKey: true, shiftKey: true });
 
     expect(screen.getByTestId("preview-scroll-region")).toHaveStyle({
-      "--workspace-preview-font-size": "17px"
+      "--workspace-preview-font-size": "20px"
     });
     expect(screen.getAllByRole("link", { name: /open in workspace/i })[0]).toHaveAttribute(
       "href",

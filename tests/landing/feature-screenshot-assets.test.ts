@@ -64,7 +64,7 @@ describe("feature screenshot assets", () => {
 
     for (const asset of assets) {
       expect(statSync(asset).size).toBeGreaterThan(12_000);
-      expect(readWebpDimensions(asset)).toEqual({ width: 960, height: 540 });
+      expect(readWebpDimensions(asset)).toEqual({ width: 1440, height: 855 });
     }
   });
 });

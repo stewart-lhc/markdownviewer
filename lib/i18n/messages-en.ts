@@ -423,6 +423,7 @@ export const enMessages: Messages = {
       decreaseMargin: "Decrease preview margin",
       font: "Preview font",
       fontOptions: {
+        reader: "Newsreader",
         athelas: "Athelas",
         baskerville: "Baskerville",
         charter: "Charter",
@@ -450,7 +451,7 @@ export const enMessages: Messages = {
       templateButton: (theme) => `Template: ${theme}`,
       templatePalette: "Template palette",
       themes: {
-        paper: { label: "Paper", description: "Warm editorial daylight" },
+        paper: { label: "Paper", description: "White paper, deep blue ink" },
         primer: { label: "Primer", description: "Clean README documentation" },
         manuscript: { label: "Manuscript", description: "Academic serif typesetting" },
         sepia: { label: "Sepia", description: "Soft amber e-reader calm" },

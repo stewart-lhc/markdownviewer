@@ -108,7 +108,7 @@ function renderInlines(nodes: LightInlineNode[], keyPrefix: string): ReactNode[]
             className="light-preview-inline-image"
             decoding="async"
             key={key}
-            loading="lazy"
+            loading={node.src === "/alps.webp" ? "eager" : "lazy"}
             src={node.src}
           />
         );

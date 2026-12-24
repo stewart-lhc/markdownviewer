@@ -42,7 +42,7 @@ describe("PWA manifest", () => {
       expect.arrayContaining([
         expect.objectContaining({
           src: "/feature-screenshots/live-preview.webp",
-          sizes: "960x540",
+          sizes: "1440x855",
           type: "image/webp",
           form_factor: "wide"
         }),

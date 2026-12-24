@@ -5,11 +5,11 @@ export const workspacePreviewFontSizeStorageKey = "markdownviewer.workspace.prev
 export const workspacePreviewLineHeightStorageKey = "markdownviewer.workspace.preview.lineHeight.v1";
 export const workspacePreviewMarginStorageKey = "markdownviewer.workspace.preview.margin.v3";
 
-export const defaultPreviewFont: WorkspacePreviewFont = "system";
-export const defaultPreviewFontSize = 15;
+export const defaultPreviewFont: WorkspacePreviewFont = "reader";
+export const defaultPreviewFontSize = 18;
 export const minPreviewFontSize = 13;
 export const maxPreviewFontSize = 21;
-export const defaultPreviewLineHeight = 188;
+export const defaultPreviewLineHeight = 175;
 export const minPreviewLineHeight = 135;
 export const maxPreviewLineHeight = 225;
 
@@ -42,4 +42,23 @@ export function clampPreviewLineHeight(value: number) {
 
 export function getPreviewMarginCss(level: number) {
   return previewMarginLevels[clampPreviewMargin(level)] ?? previewMarginLevels[defaultPreviewMargin];
+}
+
+// The old viewer persisted all four defaults even when the reader never
+// touched the controls. Only upgrade that exact combination, once.
+export const readerDefaultsKey = "markdownviewer.workspace.preview.defaults.v2";
+
+export function readPreviewSettings(read: (key: string) => string | null) {
+  const font = read(workspacePreviewFontStorageKey);
+  const size = Number.parseFloat(read(workspacePreviewFontSizeStorageKey) ?? "");
+  const height = Number.parseFloat(read(workspacePreviewLineHeightStorageKey) ?? "");
+  const margin = Number.parseFloat(read(workspacePreviewMarginStorageKey) ?? "");
+  const legacy = !read(readerDefaultsKey) && font === "system" && size === 15 && height === 188 && margin === 7;
+
+  return {
+    font: legacy ? defaultPreviewFont : font,
+    size: legacy || !Number.isFinite(size) ? defaultPreviewFontSize : clampPreviewFontSize(size),
+    height: legacy || !Number.isFinite(height) ? defaultPreviewLineHeight : clampPreviewLineHeight(height),
+    margin: Number.isFinite(margin) ? clampPreviewMargin(margin) : defaultPreviewMargin
+  };
 }

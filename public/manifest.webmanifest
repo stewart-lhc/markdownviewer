@@ -13,8 +13,8 @@
   "launch_handler": {
     "client_mode": ["focus-existing", "navigate-existing"]
   },
-  "background_color": "#f6f1e9",
-  "theme_color": "#181714",
+  "background_color": "#f6f8fc",
+  "theme_color": "#172038",
   "categories": ["productivity", "utilities", "developer"],
   "prefer_related_applications": false,
   "related_applications": [],
@@ -41,7 +41,7 @@
   "screenshots": [
     {
       "src": "/feature-screenshots/live-preview.webp",
-      "sizes": "960x540",
+      "sizes": "1440x855",
       "type": "image/webp",
       "form_factor": "wide",
       "label": "Desktop Markdown live preview workspace"

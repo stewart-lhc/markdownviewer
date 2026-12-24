@@ -113,7 +113,7 @@
 }
 .document-history strong { padding: 6px; }
 .workspace-page .document-history button { white-space: normal; text-align: left; overflow-wrap: anywhere; }
-.workspace-page .document-typography > .document-popover { left: 0; right: auto; min-width: 260px; padding: 12px; }
+.workspace-page .document-typography > .document-popover { left: 0; right: auto; min-width: min(294px, calc(100vw - 32px)); padding: 12px; }
 .workspace-page .document-typography .workspace-preview-type-controls { display: grid !important; gap: 6px; width: 100%; }
 .workspace-page .document-typography .workspace-preview-type-controls > div:not(.workspace-preview-font-menu) {
   display: grid !important;
@@ -124,7 +124,7 @@
   gap: 2px;
 }
 .workspace-page .document-typography output { display: inline-block; font: 550 13px/1.4 var(--mono); text-align: center; }
-.workspace-page .document-typography .workspace-preview-font-button { width: 100%; justify-content: flex-start; }
+.workspace-page .document-typography .workspace-preview-font-menu { width: 100%; }
 .workspace-page .document-typography .workspace-preview-font-list { max-height: min(190px,40vh); width: 100%; left: 0; }
 .workspace-page .document-typography .document-reset { color: var(--doc-focus); margin-top: 6px; }
 .workspace-page .workspace-preview-header-controls { display: flex !important; align-items: center; gap: 4px; }

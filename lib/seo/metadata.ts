@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { localizePath, type Locale } from "@/lib/i18n/locales";
 import type { Messages } from "@/lib/i18n/messages";
+import { productUpdates } from "@/lib/product-updates";
 
 export const siteUrl = "https://markdownviewer.run";
 export const githubRepositoryUrl = "https://github.com/stewart-lhc/markdownviewer";
@@ -95,6 +96,9 @@ export function buildSoftwareJsonLd(locale: Locale, messages: Messages) {
     browserRequirements: "Requires JavaScript. Works in modern Chromium, Firefox, and Safari browsers.",
     url: buildCanonicalUrl("/", locale),
     inLanguage: locale,
+    softwareVersion: productUpdates[0]?.version,
+    dateModified: productUpdates[0]?.date,
+    screenshot: `${siteUrl}/feature-screenshots/live-preview.webp`,
     isAccessibleForFree: true,
     license: `${githubRepositoryUrl}/blob/main/LICENSE`,
     description: messages.schema.softwareDescription,
@@ -157,6 +161,30 @@ export function buildBreadcrumbJsonLd(items: ReadonlyArray<{ name: string; path:
       item: item.path.startsWith("http")
         ? item.path
         : `${siteUrl}${item.path.startsWith("/") ? item.path : `/${item.path}`}`
+    }))
+  };
+}
+
+export function buildItemListJsonLd(
+  name: string,
+  items: ReadonlyArray<{ name: string; path: string; description?: string; image?: string }>
+) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name,
+    numberOfItems: items.length,
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      url: item.path.startsWith("http")
+        ? item.path
+        : `${siteUrl}${item.path.startsWith("/") ? item.path : `/${item.path}`}`,
+      ...(item.description ? { description: item.description } : {}),
+      ...(item.image
+        ? { image: item.image.startsWith("http") ? item.image : `${siteUrl}${item.image}` }
+        : {})
     }))
   };
 }

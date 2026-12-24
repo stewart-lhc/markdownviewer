@@ -3,7 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import WorkspacePage from "@/app/workspace/page";
 import ChineseWorkspacePage from "@/app/zh-CN/workspace/page";
-import { buildWorkspaceMetadata } from "@/components/workspace/workspace-page-content";
+import {
+  buildWorkspaceMetadata,
+  isRemoteWorkspaceSource
+} from "@/components/workspace/workspace-page-content";
 
 const initialDocumentFixture = vi.hoisted(() => ({
   value: undefined as
@@ -30,12 +33,29 @@ vi.mock("@/lib/workspace/resolve-initial-document", async (importOriginal) => {
   };
 });
 
+vi.mock("next/headers", () => ({
+  headers: vi.fn(async () => new Headers())
+}));
+
+vi.mock("@/lib/server/import-rate-limit", () => ({
+  enforceImportRateLimit: vi.fn(async () => undefined)
+}));
+
 afterEach(() => {
   initialDocumentFixture.value = undefined;
   vi.unstubAllGlobals();
 });
 
 describe("workspace page", () => {
+  it("recognizes direct and protocol-handler remote sources before applying the SSR guard", () => {
+    expect(isRemoteWorkspaceSource("https://example.com/README.md")).toBe(true);
+    expect(
+      isRemoteWorkspaceSource(
+        "web+markdownviewer:https%3A%2F%2Fexample.com%2FREADME.md"
+      )
+    ).toBe(true);
+    expect(isRemoteWorkspaceSource("# Local Markdown")).toBe(false);
+  });
   it("opens into the split core canvas with minimal controls", async () => {
     const user = userEvent.setup();
     const page = await WorkspacePage({

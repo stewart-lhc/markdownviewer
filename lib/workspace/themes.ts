@@ -62,30 +62,30 @@ export const workspaceThemeOptions: Array<{
   {
     id: "paper",
     label: "Paper",
-    description: "Warm editorial daylight",
+    description: "White paper, deep blue ink",
     export: {
-      accent: "#d25b31",
-      background: "linear-gradient(180deg, #f6f1e8 0%, #ebe1d0 100%)",
-      bodyFont: "\"Segoe UI\", \"Helvetica Neue\", Arial, sans-serif",
-      bodySize: "17px",
-      border: "rgba(28, 31, 35, 0.12)",
-      codeBackground: "#111317",
-      codeChrome: "#1c2028",
+      accent: "#2258d5",
+      background: "#f3f6fb",
+      bodyFont: "\"Newsreader\", \"Noto Serif SC\", Georgia, serif",
+      bodySize: "18px",
+      border: "rgba(23, 35, 59, 0.11)",
+      codeBackground: "#111827",
+      codeChrome: "#1c2434",
       codeText: "#e9edf5",
-      heading: "#18181c",
-      headingFont: "\"Iowan Old Style\", \"Palatino Linotype\", \"Book Antiqua\", serif",
-      lineHeight: "1.72",
-      link: "#1a5fb4",
+      heading: "#141d31",
+      headingFont: "\"Newsreader\", \"Noto Serif SC\", Georgia, serif",
+      lineHeight: "1.75",
+      link: "#2258d5",
       maxWidth: "880px",
-      muted: "#5b5b62",
-      quoteBackground: "rgba(210, 91, 49, 0.08)",
-      quoteBorder: "rgba(210, 91, 49, 0.42)",
+      muted: "#5a677e",
+      quoteBackground: "rgba(34, 88, 213, 0.06)",
+      quoteBorder: "rgba(34, 88, 213, 0.45)",
       radius: "20px",
-      shadow: "0 24px 80px rgba(49, 31, 19, 0.12)",
-      surface: "rgba(255, 255, 255, 0.94)",
-      tableHeader: "rgba(245, 238, 228, 0.92)",
-      tableStripe: "rgba(250, 247, 242, 0.88)",
-      text: "#2c2f35"
+      shadow: "0 18px 48px rgba(19, 36, 86, 0.08)",
+      surface: "#ffffff",
+      tableHeader: "rgba(34, 88, 213, 0.06)",
+      tableStripe: "rgba(23, 35, 59, 0.025)",
+      text: "#263249"
     }
   },
   {
@@ -298,28 +298,28 @@ export const workspaceThemeOptions: Array<{
     label: "Night",
     description: "Balanced dark reading",
     export: {
-      accent: "#f08c57",
-      background: "linear-gradient(180deg, #101113 0%, #17191c 100%)",
-      bodyFont: "\"Segoe UI\", \"Helvetica Neue\", Arial, sans-serif",
-      bodySize: "17px",
-      border: "rgba(255, 255, 255, 0.1)",
+      accent: "#90bcff",
+      background: "#10141d",
+      bodyFont: "\"Newsreader\", \"Noto Serif SC\", Georgia, serif",
+      bodySize: "18px",
+      border: "rgba(255, 255, 255, 0.13)",
       codeBackground: "#0d1117",
       codeChrome: "#161b22",
       codeText: "#e6edf3",
-      heading: "#f7f1e7",
-      headingFont: "\"Iowan Old Style\", \"Palatino Linotype\", \"Book Antiqua\", serif",
-      lineHeight: "1.72",
-      link: "#83b8ff",
+      heading: "#f3f5fc",
+      headingFont: "\"Newsreader\", \"Noto Serif SC\", Georgia, serif",
+      lineHeight: "1.75",
+      link: "#90bcff",
       maxWidth: "880px",
-      muted: "#b1b2bb",
-      quoteBackground: "rgba(240, 140, 87, 0.09)",
-      quoteBorder: "rgba(240, 140, 87, 0.38)",
+      muted: "#b0bad0",
+      quoteBackground: "rgba(144, 188, 255, 0.08)",
+      quoteBorder: "rgba(144, 188, 255, 0.45)",
       radius: "20px",
-      shadow: "0 28px 90px rgba(0, 0, 0, 0.34)",
-      surface: "rgba(15, 17, 20, 0.96)",
-      tableHeader: "rgba(255, 255, 255, 0.06)",
-      tableStripe: "rgba(255, 255, 255, 0.035)",
-      text: "#d6dde7"
+      shadow: "0 28px 90px rgba(0, 0, 0, 0.36)",
+      surface: "#121822",
+      tableHeader: "rgba(144, 188, 255, 0.08)",
+      tableStripe: "rgba(255, 255, 255, 0.03)",
+      text: "#e3e8f3"
     }
   },
   {
@@ -485,4 +485,17 @@ export function resolvePreferredWorkspaceTheme({
   }
 
   return systemColorScheme === "dark" ? defaultDarkWorkspaceTheme : defaultLightWorkspaceTheme;
+}
+
+export function getReaderColorScheme(): WorkspaceColorScheme {
+  const mode = document.documentElement.dataset.siteThemeMode;
+  if (mode === "dark" || mode === "light") return mode;
+
+  if (typeof window.matchMedia !== "function") {
+    return "light";
+  }
+
+  const darkPreference = window.matchMedia("(prefers-color-scheme: dark)");
+
+  return darkPreference.media === "(prefers-color-scheme: dark)" && darkPreference.matches ? "dark" : "light";
 }

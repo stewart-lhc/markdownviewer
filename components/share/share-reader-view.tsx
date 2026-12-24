@@ -12,7 +12,8 @@ import {
   type WorkspacePreviewFont
 } from "@/components/workspace/workspace-preview-typography-controls";
 import { WorkspaceThemeSelector } from "@/components/workspace/workspace-theme-selector";
-import type { Locale } from "@/lib/i18n/locales";
+import { BrandLink } from "@/components/brand/brand-link";
+import { localizePath, type Locale } from "@/lib/i18n/locales";
 import type { Messages, WorkspaceMessages } from "@/lib/i18n/messages";
 import { trackProductEvent } from "@/lib/analytics/product-events";
 import { extractHeadings } from "@/lib/markdown/extract-headings";
@@ -21,6 +22,8 @@ import {
   clampPreviewFontSize,
   clampPreviewLineHeight,
   clampPreviewMargin,
+  readerDefaultsKey,
+  readPreviewSettings,
   defaultPreviewFont,
   defaultPreviewFontSize,
   defaultPreviewLineHeight,
@@ -37,7 +40,14 @@ import {
   workspacePreviewFontStorageKey,
   workspacePreviewMarginStorageKey
 } from "@/lib/workspace/preview-settings";
-import { defaultWorkspaceTheme, isWorkspaceTheme, type WorkspaceTheme } from "@/lib/workspace/themes";
+import {
+  defaultWorkspaceTheme,
+  getReaderColorScheme,
+  getWorkspaceThemeColorScheme,
+  resolvePreferredWorkspaceTheme,
+  workspaceThemeStorageKeys,
+  type WorkspaceTheme
+} from "@/lib/workspace/themes";
 import {
   getShortcutById,
   getShortcutPlatform,
@@ -72,16 +82,6 @@ export type ShareReaderViewProps = {
   workspaceMessages: WorkspaceMessages;
 };
 
-const workspaceThemeStorageKey = "markdownviewer.workspace.theme";
-const workspaceTemplateStorageKey = "markdownviewer.workspace.template";
-
-function readStoredNumber(key: string, fallback: number) {
-  const value = window.localStorage.getItem(key);
-  const parsed = value ? Number(value) : Number.NaN;
-
-  return Number.isFinite(parsed) ? parsed : fallback;
-}
-
 export function ShareReaderView({
   documentTitle,
   editCopyHref,
@@ -98,6 +98,7 @@ export function ShareReaderView({
   const openWorkspaceLinkRef = useRef<HTMLAnchorElement | null>(null);
   const previewRef = useRef<HTMLDivElement | null>(null);
   const useTemplateLinkRef = useRef<HTMLAnchorElement | null>(null);
+  const [settingsReady, setSettingsReady] = useState(false);
   const [theme, setTheme] = useState<WorkspaceTheme>(defaultWorkspaceTheme);
   const [previewFont, setPreviewFont] = useState<WorkspacePreviewFont>(defaultPreviewFont);
   const [previewFontSize, setPreviewFontSize] = useState(defaultPreviewFontSize);
@@ -136,47 +137,38 @@ export function ShareReaderView({
   };
 
   useEffect(() => {
-    const storedTheme =
-      window.localStorage.getItem(workspaceThemeStorageKey) ?? window.localStorage.getItem(workspaceTemplateStorageKey);
+    const read = (key: string) => window.localStorage.getItem(key);
+    setTheme(resolvePreferredWorkspaceTheme({
+      legacyTheme: read(workspaceThemeStorageKeys.theme) ?? read(workspaceThemeStorageKeys.template),
+      storedDarkTheme: read(workspaceThemeStorageKeys.dark),
+      storedLightTheme: read(workspaceThemeStorageKeys.light),
+      systemColorScheme: getReaderColorScheme()
+    }));
 
-    if (isWorkspaceTheme(storedTheme)) {
-      setTheme(storedTheme);
-    }
-
-    const storedFont = window.localStorage.getItem(workspacePreviewFontStorageKey);
-
-    if (isWorkspacePreviewFont(storedFont)) {
-      setPreviewFont(storedFont);
-    }
-
-    setPreviewFontSize(clampPreviewFontSize(readStoredNumber(workspacePreviewFontSizeStorageKey, defaultPreviewFontSize)));
-    setPreviewLineHeight(
-      clampPreviewLineHeight(readStoredNumber(workspacePreviewLineHeightStorageKey, defaultPreviewLineHeight))
-    );
-    setPreviewMargin(clampPreviewMargin(readStoredNumber(workspacePreviewMarginStorageKey, defaultPreviewMargin)));
+    const settings = readPreviewSettings(read);
+    if (isWorkspacePreviewFont(settings.font)) setPreviewFont(settings.font);
+    setPreviewFontSize(settings.size);
+    setPreviewLineHeight(settings.height);
+    setPreviewMargin(settings.margin);
+    setSettingsReady(true);
   }, []);
 
   useEffect(() => {
+    if (!settingsReady) return;
     document.documentElement.dataset.theme = theme;
-    window.localStorage.setItem(workspaceTemplateStorageKey, theme);
-    window.localStorage.setItem(workspaceThemeStorageKey, theme);
-  }, [theme]);
+    window.localStorage.setItem(workspaceThemeStorageKeys[getWorkspaceThemeColorScheme(theme)], theme);
+    window.localStorage.setItem(workspaceThemeStorageKeys.template, theme);
+    window.localStorage.setItem(workspaceThemeStorageKeys.theme, theme);
+  }, [settingsReady, theme]);
 
   useEffect(() => {
+    if (!settingsReady) return;
     window.localStorage.setItem(workspacePreviewFontStorageKey, previewFont);
-  }, [previewFont]);
-
-  useEffect(() => {
     window.localStorage.setItem(workspacePreviewFontSizeStorageKey, String(previewFontSize));
-  }, [previewFontSize]);
-
-  useEffect(() => {
     window.localStorage.setItem(workspacePreviewLineHeightStorageKey, String(previewLineHeight));
-  }, [previewLineHeight]);
-
-  useEffect(() => {
     window.localStorage.setItem(workspacePreviewMarginStorageKey, String(previewMargin));
-  }, [previewMargin]);
+    window.localStorage.setItem(readerDefaultsKey, "1");
+  }, [settingsReady, previewFont, previewFontSize, previewLineHeight, previewMargin]);
 
   useEffect(() => {
     trackProductEvent("share_reader_opened", {
@@ -306,7 +298,7 @@ export function ShareReaderView({
     window.history.replaceState(null, "", `#${id}`);
   }
 
-  function renderTypographyControls(showMarginControl = true) {
+  function renderTypographyControls() {
     return (
       <WorkspacePreviewTypographyControls
         compact
@@ -326,7 +318,6 @@ export function ShareReaderView({
         onLineHeightChange={(nextLineHeight) => setPreviewLineHeight(clampPreviewLineHeight(nextLineHeight))}
         onMarginChange={(nextMargin) => setPreviewMargin(clampPreviewMargin(nextMargin))}
         shortcutTitles={previewTypographyShortcutTitles}
-        showMarginControl={showMarginControl}
       />
     );
   }
@@ -352,6 +343,24 @@ export function ShareReaderView({
 
   return (
     <>
+      <div className="share-header">
+        <BrandLink
+          ariaLabel={locale === "zh-CN" ? "Markdownviewer 首页" : "Markdownviewer home"}
+          className="share-home"
+          label="Markdownviewer"
+          href={localizePath("/", locale)}
+          title="Markdownviewer"
+        />
+        <a
+          className="ghost-link"
+          href={openWorkspaceHref}
+          onClick={() => trackShareReaderAction("share_reader_open_workspace_clicked")}
+          ref={openWorkspaceLinkRef}
+          title={getShareReaderShortcutTitle(shareMessages.openInWorkspace, "share-open-workspace")}
+        >
+          {shareMessages.openInWorkspace}
+        </a>
+      </div>
       <section className="workspace-card workspace-pane workspace-pane--preview workspace-preview-shell share-reader-shell" data-testid="preview-panel">
         <div className="workspace-pane-header workspace-pane-header--preview share-reader-toolbar">
           <div className="workspace-preview-header-controls">
@@ -387,21 +396,8 @@ export function ShareReaderView({
           <MarkdownRenderer markdown={markdown} sourceContext={sourceContext} />
         </div>
         <div className="workspace-preview-bottom-bar share-reader-bottom-bar">
-          <div className="workspace-preview-bottom-controls">
-            <WorkspaceThemeSelector compact messages={messages.preview} onThemeChange={setTheme} theme={theme} />
-            {renderTypographyControls(false)}
-          </div>
           <div aria-label={shareMessages.readerCtaLabel} className="share-reader-cta">
             <span className="share-reader-cta__label">{shareMessages.readerCtaLabel}</span>
-            <a
-              className="share-reader-cta__link"
-              href={openWorkspaceHref}
-              onClick={() => trackShareReaderAction("share_reader_open_workspace_clicked")}
-              ref={openWorkspaceLinkRef}
-              title={getShareReaderShortcutTitle(shareMessages.openInWorkspace, "share-open-workspace")}
-            >
-              {shareMessages.openInWorkspace}
-            </a>
             <a
               className="share-reader-cta__link share-reader-cta__link--primary"
               href={editCopyHref}

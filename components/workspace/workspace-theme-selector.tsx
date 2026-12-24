@@ -22,6 +22,7 @@ export function WorkspaceThemeSelector({ compact = false, messages, onThemeChang
   function selectTheme(nextTheme: WorkspaceTheme) {
     setThemeMenuOpen(false);
     onThemeChange(nextTheme);
+    themeMenuRef.current?.querySelector("button")?.focus({ preventScroll: true });
   }
 
   return (
@@ -68,6 +69,7 @@ export function WorkspaceThemeSelector({ compact = false, messages, onThemeChang
                 key={option.id}
                 onClick={() => selectTheme(option.id)}
                 role="menuitemradio"
+                tabIndex={-1}
                 type="button"
               >
                 <span aria-hidden="true" className="theme-option__swatch" data-theme-id={option.id} />

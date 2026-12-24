@@ -15,6 +15,32 @@ export type ProductUpdate = {
 
 export const productUpdates: ProductUpdate[] = [
   {
+    version: "26.1224",
+    date: "2026-12-24",
+    en: {
+      title: "Full embedded Workspace on the homepage and real-screenshot showcases",
+      summary:
+        "The homepage hero now embeds the full Markdownviewer Workspace without the left sidebar rail, and the Features, Use Cases, and all eight guide pages showcase freshly captured 2x Retina workspace screenshots with interactive walkthroughs.",
+      highlights: [
+        "Try Rich/Raw editing, formatting tools, split pane, 13 isolated reading themes, typography, Immersive Reader, outline TOC, real Mermaid SVGs, KaTeX math, export, and share links right inside the / and /zh-CN hero.",
+        "Refreshed the brand system around a blue-ink editorial palette with Newsreader, IBM Plex Mono, and a lazy-subset Chinese title font, synced across light and dark HTML exports.",
+        "Redesigned /features, /use-cases, and all eight detail pages with 24 real 1440×855 product screenshots, auto-advancing walkthroughs, a 4-theme swatch switcher, a Paper vs. Night comparison slider, and click-to-zoom lightbox.",
+        "Added import/share rate limiting, privacy-masked analytics path handling, a share:admin CLI, updated sitemap image entries, and refreshed llms.txt / llms-full.txt / AGENTS.md discovery docs."
+      ]
+    },
+    "zh-CN": {
+      title: "首页首屏嵌入完整工作区，场景与功能页全面升级为真实截图动态演示",
+      summary:
+        "首页 Hero 区域现已直接嵌入去掉左侧栏的完整 Markdownviewer 工作区；功能页、场景页及全部 8 个专题内页均已替换为 2x Retina 真实产品截图与交互式动态演示。",
+      highlights: [
+        "在英文与中文首页首屏即可体验富文本/源码双模编辑、格式工具栏、可拖拽分屏、13 套独立隔离主题、排版控制、沉浸式阅读、悬浮目录、真实 Mermaid SVG 与 KaTeX 公式、导出与分享。",
+        "全面升级为蓝墨编辑视觉体系，搭配 Newsreader、IBM Plex Mono 与按需加载的中文字体子集，并同步浅色与深色 HTML 导出样式。",
+        "重做 /features、/use-cases 及全部 8 个详情内页，内置 24 张 1440×855 真实产品截图、多步骤自动轮播导览、4 主题色板切换、Paper/Night 可拖拽对比滑块与原生灯箱放大预览。",
+        "补齐导入/分享接口限流、隐私脱敏统计配置与 share:admin 管理脚本，并同步更新站点地图图片条目及 llms.txt / llms-full.txt / AGENTS.md。"
+      ]
+    }
+  },
+  {
     version: "26.1221",
     date: "2026-12-21",
     en: {

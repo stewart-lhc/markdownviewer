@@ -1,22 +1,29 @@
 "use client";
 
-import NextLink from "next/link";
+import "@/app/workspace.css";
+import "@/components/brand/reader.css";
+import "./home-workspace.css";
 import {
-  ArrowRight,
+  BookOpen,
+  Check,
+  ChevronDown,
+  CodeXml,
   Clipboard,
-  Columns2,
-  Eye,
-  FileUp,
+  FileText,
+  FolderOpen,
   Link as LinkIcon,
-  Pencil,
-  UploadCloud,
+  Maximize2,
+  Network,
   X
 } from "lucide-react";
-import { useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { ResumeWorkspace } from "@/components/landing/continue-panel";
 import { continueDraftLabel, homeDraftFormId, SetDraftActive } from "@/components/landing/home-draft";
 import type { HeroImportActionsHeroMessages } from "@/components/landing/hero-import-actions-view";
-import { LightMarkdownPreview } from "@/components/landing/light-markdown-preview";
+import { usePopupMenu } from "@/components/workspace/use-popup-menu";
+import { WorkspaceShellEn } from "@/components/workspace/workspace-shell-en";
+import { WorkspaceShellZhCn } from "@/components/workspace/workspace-shell-zh-cn";
+import type { WorkspaceEmbeddedDocument } from "@/components/workspace/workspace-shell-view";
 import {
   getContentSizeBucket,
   getFileSizeBucket,
@@ -33,8 +40,7 @@ import {
 } from "@/lib/workspace/convert-document";
 import { pendingWorkspaceImportKey } from "@/lib/workspace/pending-import";
 
-type WorkbenchMode = "split" | "editor" | "preview";
-type PresetId = "readme" | "gfm" | "mermaid";
+type PresetId = "journal" | "readme" | "gfm" | "mermaid";
 
 type WorkbenchPreset = {
   id: PresetId;
@@ -44,6 +50,22 @@ type WorkbenchPreset = {
 
 const presetsByLocale: Record<Locale, readonly WorkbenchPreset[]> = {
   en: [
+    {
+      id: "journal",
+      label: "Alpine.md",
+      markdown: [
+        "# Alpine Journal",
+        "",
+        "![Sunrise in the Alps](/alps.webp)",
+        "",
+        "At **6:15 am**, the first light reached the Matterhorn.",
+        "",
+        "## Day one · Zermatt",
+        "",
+        "- [x] Take the early train to Gornergrat",
+        "- [ ] Walk down to Lake Riffelsee"
+      ].join("\n")
+    },
     {
       id: "readme",
       label: "README.md",
@@ -144,6 +166,22 @@ const presetsByLocale: Record<Locale, readonly WorkbenchPreset[]> = {
   ],
   "zh-CN": [
     {
+      id: "journal",
+      label: "雪山手记.md",
+      markdown: [
+        "# 雪山手记",
+        "",
+        "![雪山日出](/alps.webp)",
+        "",
+        "**清晨 6:15**，第一缕阳光照亮了马特洪峰。",
+        "",
+        "## 第一天 · 采尔马特",
+        "",
+        "- [x] 乘早班火车去戈尔内格拉特",
+        "- [ ] 沿山路走到里弗尔湖"
+      ].join("\n")
+    },
+    {
       id: "readme",
       label: "README.md",
       markdown: [
@@ -243,62 +281,86 @@ const presetsByLocale: Record<Locale, readonly WorkbenchPreset[]> = {
   ]
 };
 
+const sampleIcons = { journal: BookOpen, readme: FileText, gfm: CodeXml, mermaid: Network };
+
+function SampleMenu({
+  locale,
+  active,
+  label,
+  onChoose
+}: {
+  locale: Locale;
+  active: PresetId | "custom";
+  label: string;
+  onChoose: (preset: WorkbenchPreset) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const title = locale === "zh-CN" ? "选择示例" : "Choose a sample";
+  usePopupMenu(root, open, setOpen);
+
+  return (
+    <div className="workbench-presets" ref={root}>
+      <button
+        ref={trigger}
+        className="sample-trigger"
+        type="button"
+        aria-label={title}
+        aria-describedby="active-sample-name"
+        aria-haspopup="menu"
+        aria-controls={open ? "home-sample-menu" : undefined}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            setOpen(true);
+          }
+        }}
+      >
+        <FileText aria-hidden size={16} />
+        <span id="active-sample-name">{label}</span>
+        <ChevronDown aria-hidden size={14} />
+      </button>
+      {open && (
+        <div className="sample-menu" role="menu" aria-label={title} id="home-sample-menu">
+          <div aria-hidden="true">{locale === "zh-CN" ? "示例文档" : "Samples"}</div>
+          {presetsByLocale[locale].map((preset) => {
+            const Icon = sampleIcons[preset.id];
+            const selected = preset.id === active;
+            return (
+              <button
+                key={preset.id}
+                role="menuitemradio"
+                type="button"
+                tabIndex={-1}
+                aria-checked={selected}
+                onClick={() => {
+                  setOpen(false);
+                  if (!selected) onChoose(preset);
+                  trigger.current?.focus({ preventScroll: true });
+                }}
+              >
+                <Icon aria-hidden size={17} />
+                {preset.label}
+                {selected && <Check aria-hidden size={16} strokeWidth={2.4} />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export type HomeWorkbenchProps = {
   heroMessages: HeroImportActionsHeroMessages;
   importUrlPlaceholder: string;
   locale: Locale;
   statusMessages: Pick<WorkspaceMessages["status"], "pasted" | "emptyClipboard" | "pastePermission">;
-  toolbarMessages: Pick<WorkspaceMessages["toolbar"], "paste" | "file" | "open">;
+  toolbarMessages: Pick<WorkspaceMessages["toolbar"], "paste" | "open">;
 };
-
-function countWordsAndLines(text: string) {
-  const len = text.length;
-  if (len === 0) {
-    return { words: 0, lines: 0, characters: 0, containsCjk: false };
-  }
-
-  let lines = 1;
-  let words = 0;
-  let characters = 0;
-  let containsCjk = false;
-  let inWord = false;
-
-  for (let i = 0; i < len; i += 1) {
-    const code = text.charCodeAt(i);
-    if (code >= 0x3400 && code <= 0x9fff) containsCjk = true;
-    if (code === 13) {
-      lines += 1;
-      if (i + 1 < len && text.charCodeAt(i + 1) === 10) {
-        i += 1;
-      }
-      inWord = false;
-      continue;
-    }
-    if (code === 10) {
-      lines += 1;
-      inWord = false;
-      continue;
-    }
-    if (code < 0xdc00 || code > 0xdfff) characters += 1;
-    const isWhitespace =
-      code === 32 ||
-      code === 9 ||
-      code === 11 ||
-      code === 12 ||
-      code === 160 ||
-      (code >= 0x2000 && code <= 0x200b) ||
-      code === 0x3000 ||
-      code === 0xfeff;
-    if (isWhitespace) {
-      inWord = false;
-    } else if (!inWord) {
-      inWord = true;
-      words += 1;
-    }
-  }
-
-  return { words, lines, characters, containsCjk };
-}
 
 export function HomeWorkbench({
   heroMessages,
@@ -310,45 +372,34 @@ export function HomeWorkbench({
   const isChinese = locale === "zh-CN";
   const presets = presetsByLocale[locale];
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const setDraftActive = useContext(SetDraftActive);
   const conversionRef = useRef<HTMLDialogElement>(null);
+  const urlToggleRef = useRef<HTMLButtonElement | null>(null);
   const urlRef = useRef<HTMLInputElement>(null);
   const importSequence = useRef(0);
-  const [activePreset, setActivePreset] = useState<PresetId | "custom">("readme");
-  const [markdown, setMarkdown] = useState<string>(presets[0].markdown);
-  const [mode, setMode] = useState<WorkbenchMode>("split");
-  const [isDragging, setIsDragging] = useState(false);
-  const [status, setStatus] = useState<string>();
+  const docKeyRef = useRef(0);
+  const latestSnapshotRef = useRef<{ markdown: string; title: string; sourceInput: string }>({
+    markdown: presets[0].markdown,
+    title: presets[0].label,
+    sourceInput: ""
+  });
+  const activePresetMarkdownRef = useRef(presets[0].markdown);
+  const [activePreset, setActivePreset] = useState<PresetId | "custom">(presets[0].id);
   const [sourceLabel, setSourceLabel] = useState<string>(presets[0].label);
-  const [fileName, setFileName] = useState<string>();
-  const [previousDraft, setPreviousDraft] = useState<{ text: string; label: string; fileName?: string }>();
+  const [previousDraft, setPreviousDraft] = useState<{ text: string; label: string; sourceInput: string }>();
+  const [externalDocument, setExternalDocument] = useState<WorkspaceEmbeddedDocument>();
   const [conversion, setConversion] = useState<File>();
+  const [status, setStatus] = useState<string>();
   const [urlVisible, setUrlVisible] = useState(false);
+
   const isDraft = activePreset === "custom";
   const draftLabel = isChinese ? "我的草稿" : "My draft";
-
   const workspacePath = localizePath("/workspace", locale);
   const dismissLabel = isChinese ? "关闭提示" : "Dismiss status message";
-  const previewMarkdown = useDeferredValue(markdown);
-  const stats = useMemo(() => countWordsAndLines(previewMarkdown), [previewMarkdown]);
-  const countLabel = isChinese
-    ? `${stats.characters} 字符 · ${stats.lines} 行`
-    : `${stats.containsCjk ? `${stats.characters} chars` : `${stats.words} words`} · ${stats.lines} lines`;
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     setDraftActive(isDraft);
   }, [isDraft, setDraftActive]);
-
-  useLayoutEffect(() => {
-    const query = window.matchMedia?.("(max-width: 720px)");
-    function adapt() {
-      if (query?.matches) setMode((current) => current === "split" ? "preview" : current);
-    }
-    adapt();
-    query?.addEventListener?.("change", adapt);
-    return () => query?.removeEventListener?.("change", adapt);
-  }, []);
 
   useEffect(() => {
     if (conversion) conversionRef.current?.showModal();
@@ -357,15 +408,6 @@ export function HomeWorkbench({
   useEffect(() => {
     if (urlVisible) urlRef.current?.focus();
   }, [urlVisible]);
-
-  // The browser owns typing and IME composition. Only imports, presets and
-  // returning from preview mode need a programmatic textarea write.
-  useLayoutEffect(() => {
-    const textarea = textareaRef.current;
-    if (textarea && textarea.value !== markdown) {
-      textarea.value = markdown;
-    }
-  }, [markdown, mode]);
 
   useEffect(() => {
     trackProductEvent("landing_view", {
@@ -384,16 +426,37 @@ export function HomeWorkbench({
   }
 
   function rememberDraft() {
-    if (isDraft && markdown) setPreviousDraft({ text: markdown, label: sourceLabel, fileName });
+    const snap = latestSnapshotRef.current;
+    if (activePreset === "custom" && snap.markdown) {
+      setPreviousDraft({ text: snap.markdown, label: sourceLabel, sourceInput: snap.sourceInput });
+    }
   }
 
-  function applyLoadedMarkdown(nextMarkdown: string, nextLabel: string, nextStatus?: string, nextFile?: string) {
-    rememberDraft();
-    setFileName(nextFile);
-    setMarkdown(nextMarkdown);
-    setActivePreset("custom");
+  function pushDocument(
+    nextMarkdown: string,
+    nextLabel: string,
+    nextPreset: PresetId | "custom",
+    nextSourceInput = "",
+    nextStatus?: string
+  ) {
+    if (nextPreset !== "custom") {
+      activePresetMarkdownRef.current = nextMarkdown;
+    }
+    docKeyRef.current += 1;
+    latestSnapshotRef.current = {
+      markdown: nextMarkdown,
+      title: nextLabel,
+      sourceInput: nextSourceInput
+    };
+    setActivePreset(nextPreset);
     setSourceLabel(nextLabel);
-    setStatus(nextStatus);
+    setExternalDocument({
+      key: docKeyRef.current,
+      markdown: nextMarkdown,
+      sourceInput: nextSourceInput,
+      displayName: nextLabel,
+      statusMessage: nextStatus
+    });
   }
 
   function chooseFile(file: File) {
@@ -403,10 +466,17 @@ export function HomeWorkbench({
         return;
       }
       setConversion(file);
-    } else if (/\.(md|markdown|mdown|mkd|mdx|txt)$/i.test(file.name) || /^text\/(plain|x-markdown|markdown)$/.test(file.type)) {
+    } else if (
+      /\.(md|markdown|mdown|mkd|mdx|txt)$/i.test(file.name) ||
+      /^text\/(plain|x-markdown|markdown)$/.test(file.type)
+    ) {
       void openFile(file);
     } else {
-      setStatus(isChinese ? "请选择 Markdown、纯文本或支持转换的文档。" : "Choose a Markdown, plain text or supported document file.");
+      setStatus(
+        isChinese
+          ? "请选择 Markdown、纯文本或支持转换的文档。"
+          : "Choose a Markdown, plain text or supported document file."
+      );
     }
   }
 
@@ -423,7 +493,9 @@ export function HomeWorkbench({
           ? heroMessages.loadedFile(file.name)
           : heroMessages.loadedFile.replace("{fileName}", file.name);
 
-      applyLoadedMarkdown(nextMarkdown, file.name, statusMessage, convert ? undefined : file.name);
+      rememberDraft();
+      setStatus(undefined);
+      pushDocument(nextMarkdown, file.name, "custom", convert ? "" : `file:${file.name}`, statusMessage);
       trackProductEvent("import_success", {
         content_size_bucket: getContentSizeBucket(nextMarkdown.length),
         file_size_bucket: getFileSizeBucket(file.size),
@@ -434,20 +506,15 @@ export function HomeWorkbench({
       });
     } catch {
       if (sequence === importSequence.current) {
-        setStatus(convert
-          ? (isChinese ? "转换失败，请检查文件内容和格式后重试。" : "Conversion failed. Check the file and try again.")
-          : heroMessages.readFileError);
+        setStatus(
+          convert
+            ? isChinese
+              ? "转换失败，请检查文件内容和格式后重试。"
+              : "Conversion failed. Check the file and try again."
+            : heroMessages.readFileError
+        );
       }
     }
-  }
-
-  function offerManualPaste(reason: string) {
-    const hint = isChinese ? "请在编辑器中手动粘贴。" : "Paste directly into the editor.";
-    const message = reason + " " + hint;
-    if (isDraft) setStatus(message);
-    else applyLoadedMarkdown("", draftLabel, message);
-    setMode("editor");
-    requestAnimationFrame(() => textareaRef.current?.focus());
   }
 
   async function handlePaste() {
@@ -457,7 +524,7 @@ export function HomeWorkbench({
 
     try {
       if (!navigator.clipboard?.readText) {
-        offerManualPaste(statusMessages.pastePermission);
+        setStatus(`${statusMessages.pastePermission} ${isChinese ? "请在编辑器中手动粘贴。" : "Paste directly into the editor."}`);
         return;
       }
 
@@ -465,11 +532,8 @@ export function HomeWorkbench({
       if (sequence !== importSequence.current) return;
 
       if (nextMarkdown.trim().length > 0) {
-        applyLoadedMarkdown(
-          nextMarkdown,
-          isChinese ? "剪贴板" : "Clipboard",
-          statusMessages.pasted
-        );
+        rememberDraft();
+        pushDocument(nextMarkdown, isChinese ? "剪贴板" : "Clipboard", "custom", "", statusMessages.pasted);
         trackProductEvent("import_success", {
           content_size_bucket: getContentSizeBucket(nextMarkdown.length),
           locale,
@@ -479,24 +543,33 @@ export function HomeWorkbench({
         return;
       }
 
-      offerManualPaste(statusMessages.emptyClipboard);
+      setStatus(`${statusMessages.emptyClipboard} ${isChinese ? "请在编辑器中手动粘贴。" : "Paste directly into the editor."}`);
     } catch {
-      if (sequence === importSequence.current) offerManualPaste(statusMessages.pastePermission);
+      if (sequence === importSequence.current) {
+        setStatus(`${statusMessages.pastePermission} ${isChinese ? "请在编辑器中手动粘贴。" : "Paste directly into the editor."}`);
+      }
     }
   }
 
   function openInFullWorkspace() {
+    const snap = latestSnapshotRef.current;
     try {
       window.localStorage.setItem(
         pendingWorkspaceImportKey,
         JSON.stringify({
-          markdown,
-          sourceInput: fileName ? `file:${fileName}` : "",
-          statusMessage: isChinese ? `已从首页载入 ${sourceLabel}。` : `Loaded ${sourceLabel} from homepage.`
+          markdown: snap.markdown,
+          sourceInput: snap.sourceInput,
+          statusMessage: isChinese
+            ? `已从首页载入 ${snap.title || sourceLabel}。`
+            : `Loaded ${snap.title || sourceLabel} from homepage.`
         })
       );
     } catch {
-      setStatus(isChinese ? "浏览器无法暂存这份草稿。请先复制正文，或释放浏览器存储空间再试。" : "Could not save this draft locally. Copy your text or free up browser storage before continuing.");
+      setStatus(
+        isChinese
+          ? "浏览器无法暂存这份草稿。请先复制正文，或释放浏览器存储空间再试。"
+          : "Could not save this draft locally. Copy your text or free up browser storage before continuing."
+      );
       return;
     }
 
@@ -506,227 +579,142 @@ export function HomeWorkbench({
   function selectPreset(preset: WorkbenchPreset) {
     ++importSequence.current;
     rememberDraft();
-    setFileName(undefined);
-    setActivePreset(preset.id);
-    setMarkdown(preset.markdown);
-    setSourceLabel(preset.label);
     setStatus(undefined);
+    pushDocument(preset.markdown, preset.label, preset.id, "");
   }
 
   function restoreDraft() {
     if (!previousDraft) return;
     ++importSequence.current;
+    const restored = previousDraft;
     setPreviousDraft(undefined);
-    applyLoadedMarkdown(previousDraft.text, previousDraft.label, undefined, previousDraft.fileName);
+    setStatus(undefined);
+    pushDocument(restored.text, restored.label, "custom", restored.sourceInput);
   }
 
-  const modeLabels: Array<{ id: WorkbenchMode; label: string; icon: typeof Columns2 }> = [
-    { id: "split", label: isChinese ? "分栏" : "Split", icon: Columns2 },
-    { id: "editor", label: isChinese ? "编辑" : "Editor", icon: Pencil },
-    { id: "preview", label: isChinese ? "预览" : "Preview", icon: Eye }
-  ];
+  const handleEmbeddedContentChange = useCallback(
+    (snapshot: { markdown: string; title: string; sourceInput: string }) => {
+      latestSnapshotRef.current = snapshot;
+      if (activePreset !== "custom" && snapshot.markdown !== activePresetMarkdownRef.current) {
+        setActivePreset("custom");
+        setSourceLabel(draftLabel);
+      }
+    },
+    [activePreset, draftLabel]
+  );
+
+  const expandLabel = isDraft
+    ? continueDraftLabel(locale)
+    : isChinese
+      ? "在工作区打开"
+      : "Open in Workspace";
+
+  const sampleMenuNode = (
+    <SampleMenu
+      locale={locale}
+      active={activePreset}
+      label={sourceLabel}
+      onChoose={selectPreset}
+    />
+  );
+
+  const expandSlotNode = (
+    <form
+      className="embedded-workspace-expand"
+      id={homeDraftFormId}
+      onSubmit={(event) => {
+        event.preventDefault();
+        openInFullWorkspace();
+      }}
+    >
+      <button aria-label={expandLabel} className="workbench-expand" title={expandLabel} type="submit">
+        <Maximize2 aria-hidden="true" size={16} />
+      </button>
+    </form>
+  );
+
+  const Shell = isChinese ? WorkspaceShellZhCn : WorkspaceShellEn;
 
   return (
     <section
       aria-label={isChinese ? "在线 Markdown 实时编辑与预览工作台" : "Interactive Markdown viewer and editor"}
-      className={`home-workbench${isDragging ? " home-workbench--dragging" : ""}`}
-      data-mode={mode}
-      onDragOver={(event) => {
-        event.preventDefault();
-        if (!isDragging) {
-          setIsDragging(true);
-        }
-      }}
-      onDragLeave={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-          setIsDragging(false);
-        }
-      }}
-      onDrop={(event) => {
-        event.preventDefault();
-        setIsDragging(false);
-        const file = event.dataTransfer.files?.[0];
-
-        if (file) {
-          trackSourceSelected("file-drop");
-          chooseFile(file);
-        }
-      }}
+      className="home-workbench"
     >
-      <div className="workbench-toolbar">
-        <ResumeWorkspace locale={locale} />
-        <div className="workbench-toolbar__row workbench-toolbar__row--top">
-          <div className="workbench-presets" role="group" aria-label={isChinese ? "示例预设" : "Starter samples"}>
-            <span className="workbench-presets-label">{isChinese ? "示例" : "Samples"}</span>
-            {presets.map((preset) => (
-              <button
-                aria-pressed={activePreset === preset.id}
-                className="workbench-tab"
-                key={preset.id}
-                onClick={() => selectPreset(preset)}
-                type="button"
-              >
-                {preset.label}
-              </button>
-            ))}
-          </div>
-          <select
-            className="workbench-mobile-presets"
-            aria-label={isChinese ? "选择示例" : "Choose a sample"}
-            value=""
-            onChange={(event) => {
-              const preset = presets.find((item) => item.id === event.currentTarget.value);
-              if (preset) selectPreset(preset);
+      <div className="home-import">
+        <div className="home-import__actions">
+          <button
+            className="home-open-file"
+            onClick={() => {
+              trackSourceSelected("file-import");
+              fileInputRef.current?.click();
             }}
+            type="button"
           >
-            <option value="" disabled>{isChinese ? "示例" : "Samples"}</option>
-            {presets.map((preset) => <option key={preset.id} value={preset.id}>{preset.label}</option>)}
-          </select>
-
-          <div className="workbench-toolbar__group">
-            <div
-              className="workbench-mode-switch"
-              role="group"
-              aria-label={isChinese ? "工作台视图模式" : "Workbench view mode"}
-            >
-              {modeLabels.map(({ id, label, icon: Icon }) => (
-                <button
-                  aria-pressed={mode === id}
-                  className="workbench-mode-btn"
-                  key={id}
-                  data-mode={id}
-                  onClick={() => {
-                    setMode(id);
-                    if (id === "editor") requestAnimationFrame(() => textareaRef.current?.focus());
-                  }}
-                  type="button"
-                >
-                  <Icon aria-hidden="true" size={14} strokeWidth={2} />
-                  <span>{label}</span>
-                </button>
-              ))}
-            </div>
-
-            <form
-              id={homeDraftFormId}
-              onSubmit={(event) => {
-                event.preventDefault();
-                openInFullWorkspace();
-              }}
-            >
-              <button className="button-primary workbench-primary-cta" type="submit">
-                <span>{isDraft
-                  ? continueDraftLabel(locale)
-                  : (isChinese ? "在工作区打开" : "Open in Workspace")}</span>
-                <ArrowRight aria-hidden="true" size={15} strokeWidth={2.2} />
-              </button>
-            </form>
-          </div>
-        </div>
-
-        <div className="workbench-toolbar__row workbench-toolbar__row--import">
-          <div className="workbench-actions">
-            <button
-              className="button-secondary workbench-btn"
-              onClick={() => void handlePaste()}
-              type="button"
-            >
-              <Clipboard aria-hidden="true" size={15} strokeWidth={2} />
-              <span>{toolbarMessages.paste}</span>
-            </button>
-            <button
-              className="button-secondary workbench-btn"
-              onClick={() => {
-                trackSourceSelected("file-import");
-                fileInputRef.current?.click();
-              }}
-              type="button"
-            >
-              <FileUp aria-hidden="true" size={15} strokeWidth={2} />
-              <span>{toolbarMessages.file}</span>
-            </button>
-            <button
-              aria-expanded={urlVisible}
-              aria-controls="workbench-open-url"
-              className="button-secondary workbench-btn workbench-url-toggle"
-              onClick={() => setUrlVisible(!urlVisible)}
-              type="button"
-            >
-              <LinkIcon aria-hidden="true" size={15} />
-              {isChinese ? "链接" : "URL"}
-            </button>
-            <NextLink
-              className="button-secondary workbench-btn workbench-sample-link"
-              href={`${workspacePath}?sample=starter&entry=home`}
-              rel="nofollow"
-              onClick={() => {
-                trackSourceSelected("sample");
-                trackProductEvent("import_success", {
-                  locale,
-                  source_kind: "sample",
-                  surface: "home"
-                });
-              }}
-            >
-              {heroMessages.openSample}
-            </NextLink>
-          </div>
-
-          <form
-            action={workspacePath}
-            className="workbench-url-form"
-            id="workbench-open-url"
-            data-open={urlVisible}
-            onSubmit={() => trackSourceSelected("remote-url")}
-          >
-            <input name="entry" type="hidden" value="home" />
-            <div className="hero-url-field">
-              <LinkIcon aria-hidden="true" size={15} strokeWidth={2} />
-              <input
-                aria-label={heroMessages.sourceUrlLabel}
-                className="input hero-url-input"
-                aria-describedby="home-data-note"
-                ref={urlRef}
-                name="source"
-                placeholder={importUrlPlaceholder}
-                pattern="https?://.+"
-                required
-                type="url"
-              />
-            </div>
-            <button className="button-secondary workbench-btn" type="submit">
-              <span>{toolbarMessages.open}</span>
-            </button>
-          </form>
-        </div>
-        <div className="workbench-data-note" id="home-data-note">
-          {isChinese
-            ? "Markdown 在本机预览。服务器负责读取公开链接、转换文档和创建公开分享。"
-            : "Markdown previews are local. Public URLs, file conversions and public shares use the server."}
-        </div>
-        {previousDraft && (
-          <button className="workbench-restore" onClick={restoreDraft} type="button">
-            {isChinese ? "恢复上一份草稿" : "Restore previous draft"}
+            <FolderOpen aria-hidden="true" size={19} />
+            {isChinese ? "打开文件" : "Open file"}
           </button>
-        )}
+          <button onClick={() => void handlePaste()} type="button">
+            <Clipboard aria-hidden="true" size={17} />
+            {toolbarMessages.paste}
+          </button>
+          <button
+            aria-controls="workbench-open-url"
+            aria-expanded={urlVisible}
+            onClick={() => setUrlVisible(!urlVisible)}
+            ref={urlToggleRef}
+            type="button"
+          >
+            <LinkIcon aria-hidden="true" size={17} />
+            {isChinese ? "链接" : "From URL"}
+          </button>
+        </div>
+
+        <form
+          action={workspacePath}
+          className="workbench-url-form"
+          hidden={!urlVisible}
+          id="workbench-open-url"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              setUrlVisible(false);
+              urlToggleRef.current?.focus();
+            }
+          }}
+          onSubmit={() => trackSourceSelected("remote-url")}
+        >
+          <input name="entry" type="hidden" value="home" />
+          <input
+            aria-label={heroMessages.sourceUrlLabel}
+            aria-describedby="home-data-note"
+            ref={urlRef}
+            name="source"
+            placeholder={importUrlPlaceholder}
+            pattern="https?://.+"
+            required
+            type="url"
+          />
+          <button type="submit">{toolbarMessages.open}</button>
+          <small id="home-data-note">
+            {isChinese ? "服务器将读取此公开链接。" : "The server will fetch this public URL."}
+          </small>
+        </form>
       </div>
 
       <input
         accept={workspaceFileInputAccept}
         aria-label={heroMessages.uploadLabel}
-        className="sr-only"
+        hidden
         onChange={(event) => {
           const file = event.currentTarget.files?.[0];
-
           if (file) {
             chooseFile(file);
           }
-
           event.currentTarget.value = "";
         }}
         ref={fileInputRef}
         type="file"
       />
+
       {conversion && (
         <dialog
           aria-labelledby="home-conversion-title"
@@ -745,10 +733,14 @@ export function HomeWorkbench({
             <button className="button-secondary" onClick={() => setConversion(undefined)} type="button">
               {isChinese ? "取消" : "Cancel"}
             </button>
-            <button className="button-primary" onClick={() => {
-              void openFile(conversion);
-              setConversion(undefined);
-            }} type="button">
+            <button
+              className="button-primary"
+              onClick={() => {
+                void openFile(conversion);
+                setConversion(undefined);
+              }}
+              type="button"
+            >
               {isChinese ? "上传并转换" : "Upload and convert"}
             </button>
           </div>
@@ -769,71 +761,42 @@ export function HomeWorkbench({
         </div>
       ) : null}
 
-      <div className="workbench-split" data-mode={mode}>
-        {mode !== "preview" ? (
-          <div className="workbench-pane workbench-pane--editor">
-            <div className="workbench-pane__head">
-              <span className="workbench-pane__label">{isChinese ? "Markdown 源码" : "Markdown Source"}</span>
-              <span className="workbench-pane__meta">
-                {sourceLabel} ·{" "}
-                {countLabel}
-              </span>
-            </div>
-            <textarea
-              aria-label={isChinese ? "Markdown 源码编辑器" : "Markdown source editor"}
-              className="workbench-textarea"
-              onChange={(event) => {
-                ++importSequence.current;
-                setStatus(undefined);
-                setMarkdown(event.currentTarget.value);
-                if (activePreset !== "custom") setActivePreset("custom");
-                if (!fileName && sourceLabel !== draftLabel) setSourceLabel(draftLabel);
-              }}
-              placeholder={
-                isChinese
-                  ? "# 在此输入或粘贴 Markdown，也可以直接拖入 .md 文件..."
-                  : "# Type or paste Markdown here, or drop a .md file..."
-              }
-              defaultValue={presets[0].markdown}
-              ref={textareaRef}
-              spellCheck={false}
-            />
-          </div>
-        ) : null}
-
-        {mode !== "editor" ? (
-          <div className="workbench-pane workbench-pane--preview" aria-label={isChinese ? "实时预览" : "Live preview"}>
-            <div className="workbench-pane__head">
-              <span className="workbench-pane__label">{isChinese ? "实时渲染预览" : "Live Preview"}</span>
-              <span className="workbench-pane__meta">
-                {mode === "preview" ? `${sourceLabel} · ${countLabel}` : (isChinese ? "GFM · 代码 · Mermaid · 公式" : "GFM · Code · Mermaid · Math")}
-              </span>
-            </div>
-            <div className="preview-window-scroll workbench-preview-scroll">
-              <LightMarkdownPreview
-                markdown={previewMarkdown}
-                mermaidHint={isChinese ? "工作区支持完整 SVG 图表" : "Full SVG in Workspace"}
-              />
-            </div>
-          </div>
-        ) : null}
+      <div className="workbench-stage home-workspace-frame">
+        <Shell
+          embedded
+          embeddedExpandSlot={expandSlotNode}
+          embeddedHeaderSlot={sampleMenuNode}
+          externalDocument={externalDocument}
+          initialEditorPresentationMode="rich"
+          markdown={presets[0].markdown}
+          onEmbeddedContentChange={handleEmbeddedContentChange}
+          sourceInput=""
+        />
       </div>
 
       <div className="workbench-footer-bar">
-        <span className="workbench-footer-bar__hint">
-          <UploadCloud aria-hidden="true" size={14} strokeWidth={2} />
-          <span>
-            {isChinese
-              ? "拖入 .md 或 .txt 可直接预览。DOCX、PDF 等格式会在确认后上传转换。"
-              : "Drop .md or .txt for a local preview. DOCX, PDF and other formats need your approval to upload."}
-          </span>
-        </span>
-        <span className="workbench-footer-bar__upgrade">
+        <span>
           {isChinese
-            ? "在工作区使用 13 套阅读主题、文件夹和导出功能。"
-            : "Open the workspace for 13 reader themes, local folders and export."}
+            ? "完整的编辑器、13 套阅读主题、沉浸阅读、目录、导出与分享 — 无需离开首页"
+            : "Full editor, 13 themes, immersive reader, outline, export & share — right here"}
         </span>
+        {previousDraft && (
+          <button className="workbench-restore" onClick={restoreDraft} type="button">
+            {isChinese ? "恢复上一份草稿" : "Restore previous draft"}
+          </button>
+        )}
+        <a
+          href={`${workspacePath}?sample=starter&entry=home`}
+          rel="nofollow"
+          onClick={() => {
+            trackSourceSelected("sample");
+            trackProductEvent("import_success", { locale, source_kind: "sample", surface: "home" });
+          }}
+        >
+          {heroMessages.openSample}
+        </a>
       </div>
+      <ResumeWorkspace locale={locale} />
     </section>
   );
 }

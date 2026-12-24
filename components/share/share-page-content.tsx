@@ -1,7 +1,7 @@
+import "@/components/brand/reader.css";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { BrandLink } from "@/components/brand/brand-link";
 import { ShareReaderEn } from "@/components/share/share-reader-en";
 import { ShareReaderZhCn } from "@/components/share/share-reader-zh-cn";
 import { localizePath, type Locale } from "@/lib/i18n/locales";
@@ -52,7 +52,6 @@ export async function buildShareMetadata({ locale, params }: SharePageContentPro
 export async function SharePageContent({ locale, params }: SharePageContentProps) {
   const id = shareRouteId((await params).id);
   const document = await readShareForRequest(id);
-  const t = getMessages(locale);
   const encodedShareId = encodeURIComponent(id);
   const workspacePath = localizePath("/workspace", locale);
   const openWorkspaceHref = `${workspacePath}?share=${encodedShareId}&shareAction=open`;
@@ -66,18 +65,6 @@ export async function SharePageContent({ locale, params }: SharePageContentProps
   return (
     <main className="share-shell" id="main-content" lang={locale}>
       <div className="page-shell">
-        <div className="share-header">
-          <BrandLink
-            ariaLabel={locale === "zh-CN" ? "Markdownviewer 首页" : "Markdownviewer home"}
-            className="workspace-home share-home"
-            compact
-            href={localizePath("/", locale)}
-            title="Markdownviewer"
-          />
-          <a className="ghost-link" href={openWorkspaceHref}>
-            {t.share.openInWorkspace}
-          </a>
-        </div>
         {locale === "zh-CN" ? (
           <ShareReaderZhCn
             documentTitle={document.title}

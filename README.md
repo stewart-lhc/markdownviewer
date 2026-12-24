@@ -11,7 +11,7 @@
 
 [Live Markdown Viewer](https://markdownviewer.run/) - [Open the Workspace](https://markdownviewer.run/workspace) - [Changelog](https://markdownviewer.run/changelog) - [Star the Project](https://github.com/stewart-lhc/markdownviewer)
 
-Product update **26.1221** · Package **v0.2.0** · [Release notes](CHANGELOG.md) · [中文更新日志](https://markdownviewer.run/zh-CN/changelog)
+Product update **26.1224** · Package **v0.2.0** · [Release notes](CHANGELOG.md) · [中文更新日志](https://markdownviewer.run/zh-CN/changelog)
 
 </div>
 
@@ -55,6 +55,8 @@ Open the [workspace](https://markdownviewer.run/workspace) and choose **Split**.
 
 ### Feature Highlights
 
+- **Full embedded homepage workspace** - try Rich/Raw editing, split view, 13 isolated reading themes, typography controls, Immersive Reader, outline TOC, Mermaid SVGs, KaTeX math, export, and sharing directly inside the `/` and `/zh-CN` hero without a left sidebar.
+- **Interactive real-screenshot showcases** - explore `/features`, `/use-cases`, and all eight guide pages through 24 real `1440×855` workspace screenshots, step-by-step walkthroughs, theme swatches, a Paper vs. Night comparison slider, and lightbox zoom.
 - **Live Markdown preview** - edit or paste Markdown and see the rendered document update immediately.
 - **Task-first landing flow** - start from preview, conversion, or sharing, then bring in a file, folder, paste, GitHub/Gist source, or raw URL without learning a separate tool.
 - **README-first workflow** - built for README.md, changelogs, API docs, product notes, specs, and long-form technical writing.
@@ -87,6 +89,7 @@ Open the [workspace](https://markdownviewer.run/workspace) and choose **Split**.
 
 | Version | Date | Product update |
 | --- | --- | --- |
+| **26.1224** | 2026-12-24 | Embedded the full sidebar-free Workspace in the EN/ZH homepage hero, refreshed the blue-ink editorial brand system, redesigned `/features`, `/use-cases`, and all 8 guide pages with 24 real 2x Retina screenshots and interactive showcases, and updated SEO/AEO/sitemap image metadata. |
 | **26.1221** | 2026-12-21 | Added two-way split-view navigation for text, diagrams and math, recovery for closed tabs, and clearer save and export controls. |
 | **26.1216** | 2026-12-16 | Added an editable homepage preview, sample documents, file drops and direct handoff to Workspace. |
 | **26.716** | 2026-07-16 | Completed a production-led full-site SEO audit: restored one H1 per canonical page, consolidated parameterized workspace states, completed social metadata, fixed accessibility and link defects, added security headers, and refreshed machine-readable crawler resources. |
@@ -152,8 +155,11 @@ Suggested anchor text:
 
 - Website: [https://markdownviewer.run/](https://markdownviewer.run/)
 - Workspace: [https://markdownviewer.run/workspace](https://markdownviewer.run/workspace)
+- Features Hub: [https://markdownviewer.run/features](https://markdownviewer.run/features)
+- Use Cases Hub: [https://markdownviewer.run/use-cases](https://markdownviewer.run/use-cases)
 - README viewer: [https://markdownviewer.run/use-cases/readme-viewer](https://markdownviewer.run/use-cases/readme-viewer)
 - GitHub Flavored Markdown viewer: [https://markdownviewer.run/features/github-flavored-markdown-viewer](https://markdownviewer.run/features/github-flavored-markdown-viewer)
+- Markdown editor online: [https://markdownviewer.run/features/markdown-editor-online](https://markdownviewer.run/features/markdown-editor-online)
 - Mermaid Markdown viewer: [https://markdownviewer.run/features/mermaid-markdown-viewer](https://markdownviewer.run/features/mermaid-markdown-viewer)
 - Markdown math preview: [https://markdownviewer.run/features/markdown-math-preview](https://markdownviewer.run/features/markdown-math-preview)
 - AI Markdown viewer: [https://markdownviewer.run/use-cases/ai-markdown-viewer](https://markdownviewer.run/use-cases/ai-markdown-viewer)
@@ -263,7 +269,7 @@ MIT License. See [LICENSE](LICENSE).
 
 ## 中文说明
 
-当前产品版本为 **26.1221**，安装包版本为 **v0.2.0**。查看[更新日志](https://markdownviewer.run/zh-CN/changelog)。
+当前产品版本为 **26.1224**，安装包版本为 **v0.2.0**。查看[更新日志](https://markdownviewer.run/zh-CN/changelog)。
 
 ### 产品简介
 
@@ -303,6 +309,8 @@ MIT License. See [LICENSE](LICENSE).
 
 ### 功能亮点
 
+- **首页首屏嵌入完整工作区** - 在 `/` 与 `/zh-CN` Hero 内去掉左侧栏，直接提供富文本/源码双模编辑、分屏、13 套隔离主题、排版、沉浸式阅读、悬浮目录、Mermaid/KaTeX、导出与分享。
+- **真实截图交互式演示** - `/features`、`/use-cases` 及 8 个专题内页搭载 24 张 `1440×855` 真实截图，支持自动轮播导览、主题色板切换、Paper/Night 对比滑块与灯箱放大。
 - **实时 Markdown 预览** - 编辑或粘贴 Markdown 后立即看到渲染结果。
 - **README 优先工作流** - 面向 README.md、更新日志、API 文档、产品笔记、规格说明和长篇技术写作。
 - **GitHub Flavored Markdown 支持** - 支持表格、任务列表、链接、代码围栏和常见 README 模式。
@@ -331,6 +339,7 @@ MIT License. See [LICENSE](LICENSE).
 
 | 版本 | 日期 | 产品更新 |
 | --- | --- | --- |
+| **26.1224** | 2026-12-24 | 首页首屏嵌入完整工作区（无左侧栏），升级蓝墨编辑视觉体系，重做 `/features`、`/use-cases` 与 8 个详情页（24 张真实 2x 截图与交互演示），并同步更新 SEO/AEO/站点地图图片条目。 |
 | **26.1221** | 2026-12-21 | 分屏支持正文、图表和公式双向定位。新增最近关闭文档恢复，区分浏览器暂存、保存到磁盘与下载副本。 |
 | **26.1216** | 2026-12-16 | 首页支持直接编辑预览、切换示例、拖入 Markdown 文件，并将内容带入工作区。 |
 | **26.716** | 2026-07-16 | 修复重复标题、页面规范链接和无障碍问题，补齐分享图片与安全响应头。 |
@@ -396,8 +405,11 @@ MIT License. See [LICENSE](LICENSE).
 
 - 网站：[https://markdownviewer.run/](https://markdownviewer.run/)
 - 工作区：[https://markdownviewer.run/workspace](https://markdownviewer.run/workspace)
+- 功能总览：[https://markdownviewer.run/features](https://markdownviewer.run/features)
+- 使用场景：[https://markdownviewer.run/use-cases](https://markdownviewer.run/use-cases)
 - README 查看器：[https://markdownviewer.run/use-cases/readme-viewer](https://markdownviewer.run/use-cases/readme-viewer)
 - GitHub Flavored Markdown 查看器：[https://markdownviewer.run/features/github-flavored-markdown-viewer](https://markdownviewer.run/features/github-flavored-markdown-viewer)
+- 在线 Markdown 编辑器：[https://markdownviewer.run/features/markdown-editor-online](https://markdownviewer.run/features/markdown-editor-online)
 - Mermaid Markdown 查看器：[https://markdownviewer.run/features/mermaid-markdown-viewer](https://markdownviewer.run/features/mermaid-markdown-viewer)
 - Markdown 数学公式预览：[https://markdownviewer.run/features/markdown-math-preview](https://markdownviewer.run/features/markdown-math-preview)
 - AI Markdown 查看器：[https://markdownviewer.run/use-cases/ai-markdown-viewer](https://markdownviewer.run/use-cases/ai-markdown-viewer)

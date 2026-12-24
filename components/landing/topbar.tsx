@@ -35,21 +35,15 @@ export function LandingTopbar({
 }: LandingTopbarProps) {
   return (
     <header className="topbar">
-      <BrandLink className="brand" label="Markdownviewer" title="Markdownviewer" />
+      <BrandLink href={localizePath("/", locale)} className="brand" label="Markdownviewer" title="Markdownviewer" />
       <nav className="topbar-actions" aria-label={messages.primary}>
         <div className="topbar-actions__desktop">
-          <SiteThemeSwitcher locale={locale} />
-          {showLanguageSwitcher ? <LanguageSwitcher currentLocale={locale} path={currentPath} /> : null}
-          <a aria-label={messages.github} className="ghost-link ghost-link--icon" href={githubRepositoryUrl}>
-            <GithubMark />
-          </a>
-          <a
-            aria-current={isCurrentPath(currentPath, "/changelog") ? "page" : undefined}
-            className="ghost-link"
-            href={localizePath("/changelog", locale)}
-          >
-            {messages.changelog}
-          </a>
+          {currentPath === "/" && (
+            <>
+              <a className="ghost-link" href="#use-cases">{locale === "zh-CN" ? "使用场景" : "Use cases"}</a>
+              <a className="ghost-link" href="#features">{locale === "zh-CN" ? "功能" : "Features"}</a>
+            </>
+          )}
           <a
             aria-current={isCurrentPath(currentPath, "/pricing") ? "page" : undefined}
             className="ghost-link"
@@ -58,11 +52,25 @@ export function LandingTopbar({
             {messages.pricing}
           </a>
           <a
-            aria-current={isCurrentPath(currentPath, "/privacy") ? "page" : undefined}
+            aria-current={isCurrentPath(currentPath, "/changelog") ? "page" : undefined}
             className="ghost-link"
-            href={localizePath("/privacy", locale)}
+            href={localizePath("/changelog", locale)}
           >
-            {messages.privacy}
+            {messages.changelog}
+          </a>
+          {currentPath !== "/" && (
+            <a
+              aria-current={isCurrentPath(currentPath, "/privacy") ? "page" : undefined}
+              className="ghost-link"
+              href={localizePath("/privacy", locale)}
+            >
+              {messages.privacy}
+            </a>
+          )}
+          <SiteThemeSwitcher locale={locale} />
+          {showLanguageSwitcher ? <LanguageSwitcher currentLocale={locale} path={currentPath} /> : null}
+          <a aria-label={messages.github} className="ghost-link ghost-link--icon" href={githubRepositoryUrl}>
+            <GithubMark />
           </a>
         </div>
         {currentPath === "/" ? (

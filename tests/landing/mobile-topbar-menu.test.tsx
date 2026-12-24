@@ -43,7 +43,9 @@ describe("MobileTopbarMenu", () => {
       link.textContent?.trim()
     );
 
-    expect(primaryLinks).toEqual(["Pricing", "Updates", "Privacy", "GitHub"]);
+    expect(primaryLinks).toEqual(["Use cases", "Features", "Pricing", "Updates", "Privacy", "GitHub"]);
+    expect(within(panel as HTMLElement).getByRole("link", { name: "Use cases" })).toHaveAttribute("href", "#use-cases");
+    expect(within(panel as HTMLElement).getByRole("link", { name: "Features" })).toHaveAttribute("href", "#features");
     expect(panel).not.toBeNull();
     expect(within(panel as HTMLElement).getByRole("link", { name: "中" })).toBeInTheDocument();
     expect((panel as HTMLElement).querySelector(".topbar-breadcrumbs__settings-row")).not.toBeNull();

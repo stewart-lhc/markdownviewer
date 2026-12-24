@@ -2,7 +2,19 @@ import type { MetadataRoute } from "next";
 import { productUpdates } from "@/lib/product-updates";
 import { seoLandingPages } from "@/lib/seo/landing-pages";
 import { siteUrl } from "@/lib/seo/metadata";
+import {
+  featureCardVisuals,
+  featureStudioItems,
+  seoShowcaseBySlug,
+  themeSwatchItems,
+  useCaseCardVisuals,
+  useCaseShowcaseItems
+} from "@/lib/seo/showcase-data";
 import { siteInfoPages } from "@/lib/site-info-pages";
+
+function toAbsoluteImages(paths: readonly string[]): string[] {
+  return Array.from(new Set(paths.map((path) => (path.startsWith("http") ? path : `${siteUrl}${path}`))));
+}
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const latestProductDate = productUpdates[0]?.date ?? "2026-06-11";
@@ -42,14 +54,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified,
       changeFrequency: "weekly",
       priority: 1,
-      alternates: homeAlternates
+      alternates: homeAlternates,
+      images: toAbsoluteImages(["/alps.webp", "/feature-screenshots/live-preview.webp"])
     },
     {
       url: `${siteUrl}/zh-CN`,
       lastModified,
       changeFrequency: "weekly",
       priority: 1,
-      alternates: homeAlternates
+      alternates: homeAlternates,
+      images: toAbsoluteImages(["/alps.webp", "/feature-screenshots/live-preview.webp"])
     },
     {
       url: `${siteUrl}/workspace`,
@@ -97,13 +111,22 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${siteUrl}/features`,
       lastModified,
       changeFrequency: "weekly",
-      priority: 0.8
+      priority: 0.8,
+      images: toAbsoluteImages([
+        ...featureStudioItems.map((item) => item.image),
+        ...themeSwatchItems.map((item) => item.image),
+        ...Object.values(featureCardVisuals).map((item) => item.image)
+      ])
     },
     {
       url: `${siteUrl}/use-cases`,
       lastModified,
       changeFrequency: "weekly",
-      priority: 0.8
+      priority: 0.8,
+      images: toAbsoluteImages([
+        ...useCaseShowcaseItems.map((item) => item.image),
+        ...Object.values(useCaseCardVisuals).map((item) => item.image)
+      ])
     },
     ...siteInfoPages.flatMap((page) => {
       const alternates = {
@@ -135,7 +158,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${siteUrl}${page.path}`,
       lastModified,
       changeFrequency: "monthly" as const,
-      priority: 0.75
+      priority: 0.75,
+      images: toAbsoluteImages((seoShowcaseBySlug[page.slug] ?? []).map((item) => item.image))
     }))
   ];
 }

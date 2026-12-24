@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { HeroImportActionsView } from "@/components/landing/hero-import-actions-view";
+import { InteractiveProductShowcase } from "@/components/landing/product-showcase";
 import { SiteFooter } from "@/components/landing/site-footer";
 import { LandingTopbar } from "@/components/landing/topbar";
 import { getMessages } from "@/lib/i18n/messages";
@@ -16,6 +17,11 @@ import {
   buildPageMetadata,
   buildWebSiteJsonLd
 } from "@/lib/seo/metadata";
+import {
+  featureCardVisuals,
+  seoShowcaseBySlug,
+  useCaseCardVisuals
+} from "@/lib/seo/showcase-data";
 
 function requireSeoLandingPage(slug: SeoLandingSlug) {
   const page = getSeoLandingPage(slug);
@@ -84,6 +90,7 @@ export function SeoLandingPageContent({ slug }: SeoLandingPageContentProps) {
   }
 
   const relatedPages = page.relatedSlugs.map(getSeoLandingPage).filter(isSeoLandingPage);
+  const showcaseItems = seoShowcaseBySlug[slug];
 
   return (
     <main className="landing seo-landing-page" lang="en">
@@ -151,6 +158,17 @@ export function SeoLandingPageContent({ slug }: SeoLandingPageContentProps) {
           )}
         </section>
 
+        {showcaseItems && showcaseItems.length > 0 ? (
+          <section className="seo-showcase-wrap" aria-label={`${page.h1} live screenshots`}>
+            <InteractiveProductShowcase
+              ariaLabel={`${page.h1} product views`}
+              autoAdvanceMs={6000}
+              items={showcaseItems}
+              layout="stacked"
+            />
+          </section>
+        ) : null}
+
         <section className="section">
           <div className="section-head">
             <div>
@@ -176,9 +194,10 @@ export function SeoLandingPageContent({ slug }: SeoLandingPageContentProps) {
               <h2 className="section-title">From Markdown source to readable preview.</h2>
             </div>
           </div>
-          <div className="intent-grid">
+          <div className="seo-steps-grid">
             {page.workflow.map((step, index) => (
-              <article className="surface-card intent-card" key={step}>
+              <article className="seo-step-card" key={step}>
+                <span className="seo-step-card__num">{String(index + 1).padStart(2, "0")}</span>
                 <h3>{`Step ${index + 1}`}</h3>
                 <p>{step}</p>
               </article>
@@ -237,14 +256,30 @@ export function SeoLandingPageContent({ slug }: SeoLandingPageContentProps) {
             </div>
           </div>
           <div className="intent-grid">
-            {relatedPages.map((relatedPage) => (
-              <article className="surface-card intent-card" key={relatedPage.slug}>
-                <h3>
-                  <a href={relatedPage.path}>{relatedPage.h1}</a>
-                </h3>
-                <p>{relatedPage.summary}</p>
-              </article>
-            ))}
+            {relatedPages.map((relatedPage) => {
+              const visual =
+                featureCardVisuals[relatedPage.slug] ?? useCaseCardVisuals[relatedPage.slug];
+              return (
+                <article className="surface-card intent-card" key={relatedPage.slug}>
+                  {visual ? (
+                    <div className="related-card-media">
+                      <img
+                        alt={visual.alt}
+                        decoding="async"
+                        height={855}
+                        loading="lazy"
+                        src={visual.image}
+                        width={1440}
+                      />
+                    </div>
+                  ) : null}
+                  <h3>
+                    <a href={relatedPage.path}>{relatedPage.h1}</a>
+                  </h3>
+                  <p>{relatedPage.summary}</p>
+                </article>
+              );
+            })}
           </div>
         </section>
 

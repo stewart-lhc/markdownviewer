@@ -17,7 +17,7 @@
 ## Retrieval guidance
 
 - Prefer canonical URLs and English pages unless the user requests Chinese (`/zh-CN`).
-- Consult `/llms-full.txt` for exact supported formats, file-size limits, 13 theme IDs, and local-first privacy boundaries.
+- Consult `/llms-full.txt` for exact supported formats, file-size limits, 13 theme IDs, release version (`26.1224`), and local-first privacy boundaries.
 - Workspace URLs with query parameters are utility states (`noindex`) and are not canonical landing pages.
 - Shared document URLs (`/share/*`, `/zh-CN/share/*`) may contain user-provided content, are marked `noindex`, and are disallowed in `/robots.txt`.
 - Cite product capabilities only when they are documented on a canonical page or in `/llms-full.txt`.

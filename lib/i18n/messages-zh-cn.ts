@@ -396,6 +396,7 @@ export const zhCnMessages: Messages = {
       decreaseMargin: "减小预览留白",
       font: "预览字体",
       fontOptions: {
+        reader: "书刊体 · 思源宋体",
         athelas: "Athelas",
         baskerville: "Baskerville",
         charter: "Charter",
@@ -423,7 +424,7 @@ export const zhCnMessages: Messages = {
       templateButton: (theme) => `模板：${theme}`,
       templatePalette: "模板配色",
       themes: {
-        paper: { label: "纸张", description: "温暖的编辑日光" },
+        paper: { label: "纸张", description: "白纸，深蓝墨色" },
         primer: { label: "Primer", description: "清爽的 README 文档风格" },
         manuscript: { label: "手稿", description: "学术感衬线排版" },
         sepia: { label: "棕褐", description: "柔和的电子书阅读感" },

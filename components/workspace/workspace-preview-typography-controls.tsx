@@ -14,6 +14,7 @@ import {
 import type { WorkspaceMessages } from "@/lib/i18n/messages";
 
 export type WorkspacePreviewFont =
+  | "reader"
   | "system"
   | "serif"
   | "mono"
@@ -62,6 +63,11 @@ export const workspacePreviewFontOptions: Array<{
   label: string;
   stack: string;
 }> = [
+  {
+    id: "reader",
+    label: "Newsreader",
+    stack: "var(--reader)"
+  },
   {
     id: "system",
     label: "System",
@@ -166,6 +172,7 @@ export function WorkspacePreviewTypographyControls({
   function selectFont(nextFont: WorkspacePreviewFont) {
     setFontMenuOpen(false);
     onFontChange(nextFont);
+    fontMenuRef.current?.querySelector("button")?.focus({ preventScroll: true });
   }
 
   return (
@@ -191,32 +198,25 @@ export function WorkspacePreviewTypographyControls({
           )}
         </button>
         {fontMenuOpen ? (
-          <>
-            <button
-              aria-label={messages.close}
-              className="workspace-popup-backdrop workspace-menu-backdrop"
-              onClick={() => setFontMenuOpen(false)}
-              type="button"
-            />
-            <div aria-label={messages.font} className="workspace-preview-font-list" role="menu">
-              {workspacePreviewFontOptions.map((option) => (
-                <button
-                  aria-checked={font === option.id}
-                  className="workspace-preview-font-option"
-                  data-active={font === option.id}
-                  key={option.id}
-                  onClick={() => selectFont(option.id)}
-                  role="menuitemradio"
-                  type="button"
-                >
-                  <span>{messages.fontOptions[option.id] ?? option.label}</span>
-                  <span aria-hidden="true" style={{ fontFamily: option.stack }}>
-                    Aa 字
-                  </span>
-                </button>
-              ))}
-            </div>
-          </>
+          <div aria-label={messages.font} className="workspace-preview-font-list" role="menu">
+            {workspacePreviewFontOptions.map((option) => (
+              <button
+                aria-checked={font === option.id}
+                className="workspace-preview-font-option"
+                data-active={font === option.id}
+                key={option.id}
+                onClick={() => selectFont(option.id)}
+                role="menuitemradio"
+                tabIndex={-1}
+                type="button"
+              >
+                <span>{messages.fontOptions[option.id] ?? option.label}</span>
+                <span aria-hidden="true" style={{ fontFamily: option.stack }}>
+                  Aa<span className="font-preview-cjk"> 字</span>
+                </span>
+              </button>
+            ))}
+          </div>
         ) : null}
       </div>
       <div className="workspace-preview-size-control">

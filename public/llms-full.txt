@@ -3,6 +3,7 @@
 > Canonical English URL: https://markdownviewer.run/
 > Canonical Chinese URL: https://markdownviewer.run/zh-CN
 > Repository: https://github.com/stewart-lhc/markdownviewer
+> Latest product update: 26.1224 (2026-12-24)
 > License: MIT
 
 ## 1. Product Identity
@@ -44,7 +45,10 @@
 - **Syntax Highlighting**: Fenced code blocks highlighted with `rehype-highlight` / `prismjs`, with language labels and one-click copy.
 - **Mermaid Diagrams**: Renders `mermaid` code fences directly inside the document preview with interactive zoom, pan, reset, and lightbox inspection.
 - **Math Formulas**: Inline and display math via `remark-math` and `rehype-katex` (KaTeX stylesheet and math pipeline loaded only when math syntax is detected).
-- **Homepage Live Workbench**: Both `/` and `/zh-CN` feature an interactive split-pane Markdown viewer and editor above the fold with preset samples, drag-and-drop `.md` loading, and seamless one-click handoff into `/workspace`.
+- **Homepage Embedded Workspace**: Both `/` and `/zh-CN` embed the full Markdownviewer Workspace (minus the left sidebar rail) directly in the hero with Rich/Raw editing, formatting toolbar, resizable split view, 13 isolated reading themes, typography controls, Immersive Reader, Outline TOC, real Mermaid SVG & KaTeX math, export, share links, sample switching, drag-and-drop `.md` loading, and one-click handoff into `/workspace` without overwriting saved tabs.
+- **Two-Way Split Navigation (`26.1221`)**: Moving the editor caret aligns the matching preview line at the same height; clicking paragraphs, table rows, code lines, Mermaid flowchart nodes/edges/sequence messages, or inline/display math jumps back to the exact Markdown source.
+- **Closed-Tab Recovery**: Reopen up to ten recently closed documents from the sidebar or toast control (restoring a folder document creates an independent draft).
+- **Interactive Real-Screenshot Showcases (`26.1224`)**: `/features`, `/use-cases`, and all eight feature/use-case detail pages feature 24 freshly captured 2x Retina (`1440×855`) workspace screenshots with auto-advancing walkthroughs, a 4-theme swatch switcher, a draggable Paper vs. Night comparison slider, and click-to-zoom native lightbox inspection.
 - **Workspace Modes**: Split view (source + live preview), Preview-only, and Editor-only.
 - **Dual Editors**: Rich syntax-aware editor (`cledit`) with formatting toolbar and raw Markdown textarea fallback.
 - **Navigation & Reading Controls**: Persistent multi-tab bar, collapsible outline/contents panel, immersive reading overlay, and adjustable font family, font size, line height, and preview inline margins.

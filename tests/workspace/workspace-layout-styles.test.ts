@@ -233,9 +233,9 @@ describe("workspace core canvas styles", () => {
     expect(css).toContain(".editor-tools-overflow {");
     expect(css).toContain(".editor-tools-menu {");
     expect(css).toContain(".workspace-reader-body {");
-    expect(css).toContain("--workspace-preview-font-family: var(--body);");
-    expect(css).toContain("--workspace-preview-font-size: 15px;");
-    expect(css).toContain("--workspace-preview-line-height: 1.88;");
+    expect(css).toContain("--workspace-preview-font-family: var(--reader);");
+    expect(css).toContain("--workspace-preview-font-size: 18px;");
+    expect(css).toContain("--workspace-preview-line-height: 1.75;");
     expect(css).toContain("--workspace-preview-inline-margin: 25%;");
     expect(css).toContain("font-family: var(--workspace-preview-font-family);");
     expect(css).toContain("font-size: var(--workspace-preview-font-size);");

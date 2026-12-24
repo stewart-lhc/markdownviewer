@@ -4,6 +4,12 @@ import {
   isImportError,
   normalizeImportError
 } from "@/lib/server/import-errors";
+import {
+  consumeImportRateLimit,
+  importRateLimitExceededError,
+  importRateLimitHeaders,
+  type ImportRateLimitResult
+} from "@/lib/server/import-rate-limit";
 import { loadMarkdownSource } from "@/lib/server/load-markdown-source";
 import { detectSourceType } from "@/lib/workspace/source-parser";
 
@@ -12,16 +18,23 @@ type ImportRequestBody = {
 };
 
 type ImportRouteDependencies = {
+  consumeRateLimit?: typeof consumeImportRateLimit;
   loadSource?: typeof loadMarkdownSource;
 };
 
 export const maxImportRequestBodyBytes = 16_384;
 export const maxImportSourceBytes = 4_096;
 
-function jsonError(error: ReturnType<typeof normalizeImportError>) {
+function jsonError(
+  error: ReturnType<typeof normalizeImportError>,
+  rateLimit?: ImportRateLimitResult
+) {
   return NextResponse.json(
     { code: error.code, error: error.message },
-    { status: error.status }
+    {
+      status: error.status,
+      headers: rateLimit ? importRateLimitHeaders(rateLimit) : undefined
+    }
   );
 }
 
@@ -150,9 +163,22 @@ async function readImportBody(request: Request) {
 }
 
 export function createImportPostHandler(dependencies: ImportRouteDependencies = {}) {
+  const consumeRateLimit = dependencies.consumeRateLimit ?? consumeImportRateLimit;
   const loadSource = dependencies.loadSource ?? loadMarkdownSource;
 
   return async function importPost(request: Request) {
+    let rateLimit: ImportRateLimitResult;
+
+    try {
+      rateLimit = await consumeRateLimit(request.headers);
+    } catch (error) {
+      return jsonError(normalizeImportError(error));
+    }
+
+    if (!rateLimit.allowed) {
+      return jsonError(importRateLimitExceededError(), rateLimit);
+    }
+
     try {
       const source = await readImportBody(request);
       const loaded = await loadSource(source);
@@ -162,9 +188,11 @@ export function createImportPostHandler(dependencies: ImportRouteDependencies = 
         label: loaded.label,
         ...(loaded.resolvedUrl ? { resolvedUrl: loaded.resolvedUrl } : {}),
         ...(loaded.sourceContext ? { sourceContext: loaded.sourceContext } : {})
+      }, {
+        headers: importRateLimitHeaders(rateLimit)
       });
     } catch (error) {
-      return jsonError(normalizeImportError(error));
+      return jsonError(normalizeImportError(error), rateLimit);
     }
   };
 }

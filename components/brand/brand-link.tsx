@@ -26,15 +26,7 @@ export function BrandLink({
       href={href}
       title={title}
     >
-      <svg aria-hidden="true" className="brand-mark" focusable="false" viewBox="0 0 64 64">
-        <path className="brand-mark__page" d="M2 2h43l17 17v43H2z" />
-        <path className="brand-mark__fold" d="M45 2v20h19z" />
-        <path
-          className="brand-mark__monogram"
-          d="M13 54V24h9l10 15 10-15h9v30h-9V39l-7 10h-6l-7-10v15z"
-        />
-        <path className="brand-mark__preview" d="M13 15h25M13 21h17" />
-      </svg>
+      <img alt="" aria-hidden="true" className="brand-mark" width={32} height={32} src="/markdownviewer-icon.svg" />
       {label ? <span className="brand-link__label">{label}</span> : null}
     </a>
   );

@@ -1,4 +1,4 @@
-body:has(.workspace-page) {
+body:has(.workspace-page:not(.workspace-page--embedded)) {
   overflow: hidden;
 }
 
@@ -6,7 +6,8 @@ body:has(.share-shell) {
   overflow: hidden;
 }
 
-html[data-theme="sepia"] {
+html[data-theme="sepia"],
+.workspace-page--embedded[data-theme="sepia"] {
   --bg: #efe2cf;
   --bg-strong: #e7d6bf;
   --panel: rgba(252, 246, 237, 0.78);
@@ -47,7 +48,8 @@ html[data-theme="sepia"] {
   --md-quote-border: rgba(184, 101, 57, 0.22);
 }
 
-html[data-theme="porcelain"] {
+html[data-theme="porcelain"],
+.workspace-page--embedded[data-theme="porcelain"] {
   --bg: #edf1f4;
   --bg-strong: #e5ebf0;
   --panel: rgba(249, 251, 253, 0.76);
@@ -88,7 +90,8 @@ html[data-theme="porcelain"] {
   --md-quote-border: rgba(43, 106, 163, 0.18);
 }
 
-html[data-theme="primer"] {
+html[data-theme="primer"],
+.workspace-page--embedded[data-theme="primer"] {
   --bg: #f6f8fa;
   --bg-strong: #eef2f6;
   --panel: rgba(255, 255, 255, 0.78);
@@ -131,7 +134,8 @@ html[data-theme="primer"] {
   --md-quote-border: #d0d7de;
 }
 
-html[data-theme="manuscript"] {
+html[data-theme="manuscript"],
+.workspace-page--embedded[data-theme="manuscript"] {
   --bg: #f3eee3;
   --bg-strong: #e9dece;
   --panel: rgba(255, 253, 247, 0.78);
@@ -174,7 +178,8 @@ html[data-theme="manuscript"] {
   --md-quote-border: rgba(117, 82, 58, 0.36);
 }
 
-html[data-theme="aurora"] {
+html[data-theme="aurora"],
+.workspace-page--embedded[data-theme="aurora"] {
   --bg: #f7fbff;
   --bg-strong: #f2f0ff;
   --panel: rgba(255, 255, 255, 0.76);
@@ -217,7 +222,8 @@ html[data-theme="aurora"] {
   --md-quote-border: rgba(123, 75, 214, 0.28);
 }
 
-html[data-theme="graphite"] {
+html[data-theme="graphite"],
+.workspace-page--embedded[data-theme="graphite"] {
   --bg: #0f1319;
   --bg-strong: #141922;
   --panel: rgba(20, 25, 33, 0.82);
@@ -309,7 +315,8 @@ html[data-theme="graphite"] {
   --md-code-line: rgba(225, 233, 243, 0.94);
 }
 
-html[data-theme="evergreen"] {
+html[data-theme="evergreen"],
+.workspace-page--embedded[data-theme="evergreen"] {
   --bg: #111714;
   --bg-strong: #17201b;
   --panel: rgba(21, 29, 24, 0.82);
@@ -401,7 +408,8 @@ html[data-theme="evergreen"] {
   --md-code-line: rgba(225, 234, 225, 0.94);
 }
 
-html[data-theme="terminal"] {
+html[data-theme="terminal"],
+.workspace-page--embedded[data-theme="terminal"] {
   --bg: #050b0f;
   --bg-strong: #071117;
   --panel: rgba(7, 16, 24, 0.86);
@@ -493,7 +501,8 @@ html[data-theme="terminal"] {
   --md-code-line: #d8fff1;
 }
 
-html[data-theme="blueprint"] {
+html[data-theme="blueprint"],
+.workspace-page--embedded[data-theme="blueprint"] {
   --bg: #eef5ff;
   --bg-strong: #dae8fb;
   --panel: rgba(247, 251, 255, 0.78);
@@ -584,7 +593,8 @@ html[data-theme="blueprint"] {
   --md-code-line: #153153;
 }
 
-html[data-theme="zine"] {
+html[data-theme="zine"],
+.workspace-page--embedded[data-theme="zine"] {
   --bg: #fff2bc;
   --bg-strong: #f0dc8a;
   --panel: rgba(255, 247, 211, 0.82);
@@ -676,7 +686,8 @@ html[data-theme="zine"] {
   --md-code-line: #27231c;
 }
 
-html[data-theme="signal"] {
+html[data-theme="signal"],
+.workspace-page--embedded[data-theme="signal"] {
   --bg: #02070a;
   --bg-strong: #061119;
   --panel: rgba(4, 13, 18, 0.88);
@@ -2679,8 +2690,7 @@ html[data-theme="signal"] {
 
 .theme-option__swatch[data-theme-id="paper"] {
   background:
-    radial-gradient(circle at 24% 20%, rgba(216, 111, 71, 0.34), transparent 42%),
-    linear-gradient(160deg, #fffaf4 0%, #ecdfcf 100%);
+    linear-gradient(45deg, #fff 72%, #2258d5 72%);
 }
 
 .theme-option__swatch[data-theme-id="primer"] {
@@ -2716,8 +2726,7 @@ html[data-theme="signal"] {
 
 .theme-option__swatch[data-theme-id="night"] {
   background:
-    radial-gradient(circle at 24% 20%, rgba(240, 140, 87, 0.3), transparent 42%),
-    linear-gradient(160deg, #1d2127 0%, #0f1114 100%);
+    linear-gradient(45deg, #121822 72%, #90bcff 72%);
 }
 
 .theme-option__swatch[data-theme-id="graphite"] {
@@ -3062,9 +3071,9 @@ html[data-theme="signal"] {
 
 .workspace-reader-body {
   flex: 1;
-  --workspace-preview-font-family: var(--body);
-  --workspace-preview-font-size: 15px;
-  --workspace-preview-line-height: 1.88;
+  --workspace-preview-font-family: var(--reader);
+  --workspace-preview-font-size: 18px;
+  --workspace-preview-line-height: 1.75;
   --workspace-preview-inline-margin: 25%;
   min-height: 0;
   border-radius: 0;

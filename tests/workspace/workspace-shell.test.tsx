@@ -981,7 +981,7 @@ describe("WorkspaceShell interactions", () => {
     const previewHeader = container.querySelector(".workspace-pane-header--preview") as HTMLElement;
     expect(within(editorHeader).getByRole("button", { name: /expand tabs sidebar/i })).toBeInTheDocument();
     expect(within(previewHeader).queryByRole("button", { name: /expand tabs sidebar/i })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/markdownviewer home/i)).not.toBeInTheDocument();
+    expect(within(editorHeader).getByRole("link", { name: /markdownviewer home/i })).toHaveAttribute("href", "/");
     expect(screen.queryByRole("complementary", { name: /open tabs/i })).not.toBeInTheDocument();
 
     await waitFor(() => {
@@ -1102,7 +1102,7 @@ describe("WorkspaceShell interactions", () => {
     const typography = screen.getByRole("button", { name: /^typography$/i });
     expect(typography.closest(".workspace-pane-header--preview")).not.toBeNull();
     await user.click(typography);
-    expect(screen.getByLabelText(/preview font size/i, { selector: "output" })).toHaveTextContent("15");
+    expect(screen.getByLabelText(/preview font size/i, { selector: "output" })).toHaveTextContent("18");
     await user.keyboard("{Escape}");
     expect(typography).toHaveFocus();
   });
@@ -1363,7 +1363,7 @@ describe("WorkspaceShell interactions", () => {
     await user.click(within(previewPanel).getByRole("button", { name: /increase preview font size/i }));
     await user.click(within(previewPanel).getByRole("button", { name: /increase preview line height/i }));
     expect(previewRegion).toHaveStyle({
-      "--workspace-preview-line-height": "1.93",
+      "--workspace-preview-line-height": "1.8",
       "--workspace-preview-inline-margin": "25%"
     });
 
@@ -1371,13 +1371,13 @@ describe("WorkspaceShell interactions", () => {
 
     expect(previewRegion).toHaveStyle({
       "--workspace-preview-font-family": "Georgia, 'Times New Roman', serif",
-      "--workspace-preview-font-size": "17px",
-      "--workspace-preview-line-height": "1.93",
+      "--workspace-preview-font-size": "20px",
+      "--workspace-preview-line-height": "1.8",
       "--workspace-preview-inline-margin": "22%"
     });
     expect(window.localStorage.getItem("markdownviewer.workspace.preview.font")).toBe("serif");
-    expect(window.localStorage.getItem("markdownviewer.workspace.preview.fontSize")).toBe("17");
-    expect(window.localStorage.getItem("markdownviewer.workspace.preview.lineHeight.v1")).toBe("193");
+    expect(window.localStorage.getItem("markdownviewer.workspace.preview.fontSize")).toBe("20");
+    expect(window.localStorage.getItem("markdownviewer.workspace.preview.lineHeight.v1")).toBe("180");
     expect(window.localStorage.getItem("markdownviewer.workspace.preview.margin.v3")).toBe("6");
   });
 

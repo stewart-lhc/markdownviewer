@@ -5,12 +5,13 @@
 - 规范地址：https://markdownviewer.run/zh-CN
 - 英文版：https://markdownviewer.run/
 - 开源仓库：https://github.com/stewart-lhc/markdownviewer
+- 最新产品版本：26.1224（2026-12-24）
 
 ## 核心入口
 
-- [在线 Markdown 工作区](https://markdownviewer.run/zh-CN/workspace) — 支持分栏/预览/编辑三模式、多标签持久化、13 套阅读主题与 HTML/PDF 导出。
-- [功能总览](https://markdownviewer.run/features) — 查看 GFM、Mermaid 图表、KaTeX 公式、主题与导出能力（英文专题）。
-- [使用场景](https://markdownviewer.run/use-cases) — 面向 README、AI 输出、本地 `.md` 文件与文档转换的工作流（英文专题）。
+- [在线 Markdown 工作区](https://markdownviewer.run/zh-CN/workspace) — 首页 Hero 已内嵌无左侧栏完整工作区（主题与会话隔离）；完整工作区另提供多标签持久化、双向源码/预览定位、最近关闭恢复、本地文件夹读写与 HTML/PDF 导出。
+- [功能总览](https://markdownviewer.run/features) — 搭载真实 2x Retina 产品截图的交互式演示、4 主题色板切换、Paper/Night 对比滑块、GFM、Mermaid 图表与 KaTeX 公式（英文专题）。
+- [使用场景](https://markdownviewer.run/use-cases) — 面向 README、AI 输出、本地 `.md` 文件与文档转换的真实截图交互工作流（英文专题）。
 - [定价与 Waitlist](https://markdownviewer.run/zh-CN/pricing) — 当前免费工作区范围，以及 Share Pro 与 Converter API 早期访问 waitlist。
 - [更新日志](https://markdownviewer.run/zh-CN/changelog) — 按部署日期记录已上线功能与修复。
 

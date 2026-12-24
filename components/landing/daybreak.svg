@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 780" preserveAspectRatio="none">
+  <defs>
+    <radialGradient id="sky" cx="15%" cy="49%" r="52%" gradientTransform="translate(0 .15) scale(1 .7)">
+      <stop stop-color="#a5ceff" stop-opacity=".68"/>
+      <stop offset="1" stop-color="#bceaff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="dawn" cx="95%" cy="48%" r="53%" gradientTransform="translate(0 .05) scale(1 .86)">
+      <stop stop-color="#ffcfbd"/>
+      <stop offset=".48" stop-color="#f2d6ef" stop-opacity=".6"/>
+      <stop offset="1" stop-color="#f7ddff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ice" x2=".25" y2="1">
+      <stop stop-color="#98c9ff" stop-opacity=".55"/>
+      <stop offset=".4" stop-color="#6baaff" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#e6eaff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="silk" x1="1" x2=".78" y2="1">
+      <stop stop-color="#cfa6f1" stop-opacity=".44"/>
+      <stop offset=".52" stop-color="#8199ff" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#9dbfff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="edge" x1=".07" x2="1" y2="0">
+      <stop stop-color="#fff" stop-opacity=".78"/>
+      <stop offset=".4" stop-color="#e7f7ff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".8"/>
+    </linearGradient>
+    <linearGradient id="mist" x1="0" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity=".67"/>
+      <stop offset=".24" stop-color="#ddeaff" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#80afff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1440v780H0z"/>
+  <path fill="url(#dawn)" d="M0 0h1440v780H0z"/>
+  <path fill="url(#ice)" stroke="url(#edge)" d="M-10 152C282 381 393 435 720 459L770 710H-10Z"/>
+  <path fill="url(#silk)" stroke="url(#edge)" d="M1450 208C1219 338 1208 487 757 508L690 751H1450Z"/>
+  <path fill="url(#ice)" d="M-10 295C129 324 311 480 671 517L773 780H-10Z"/>
+  <path fill="url(#mist)" stroke="url(#edge)" d="M-10 343C250 326 404 413 715 437S1242 450 1450 347V780H-10Z"/>
+  <path fill="url(#silk)" d="M1450 393C1322 492 1208 521 780 562L668 724H1450Z"/>
+  <path fill="url(#mist)" d="M-10 548Q324 448 650 553T1450 466V734H-10Z"/>
+</svg>
